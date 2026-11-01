@@ -113,7 +113,8 @@
 
 // Privacy mode (toggled from the topbar): every amount is blurred, not removed,
 // so the layout stays identical and a click on the eye brings it all back.
-:root[data-privacy='on'] :is(.num, .display-num, .value, ui-variation) {
+// `.privacy-mask` is put on the element holding an amount by `PrivacyService`.
+:root[data-privacy='on'] :is(.privacy-mask, .display-num) {
   filter: blur(7px);
   user-select: none;
 }

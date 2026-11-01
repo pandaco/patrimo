@@ -58,4 +58,60 @@ describe('PrivacyService', () => {
       Storage.prototype.setItem = original;
     }
   });
+
+  describe('masking the amounts of the page', () => {
+    function addLine(html: string): HTMLElement {
+      const host = document.createElement('div');
+      host.innerHTML = html;
+      document.body.appendChild(host);
+      return host;
+    }
+
+    afterEach(() => document.body.replaceChildren());
+
+    it('marks the element holding a euro amount, whatever its class, and leaves the rest alone', () => {
+      const host = addLine('<span id="a">12 345,67 €</span><span id="b">28 titres</span><span id="c">+3,5 %</span>');
+      const privacy = create();
+      privacy.toggle();
+      TestBed.tick();
+
+      expect(host.querySelector('#a')?.classList.contains('privacy-mask')).toBe(true);
+      expect(host.querySelector('#b')?.classList.contains('privacy-mask')).toBe(false);
+      expect(host.querySelector('#c')?.classList.contains('privacy-mask')).toBe(false);
+    });
+
+    it('masks an amount that appears after the mode was switched on', async () => {
+      const privacy = create();
+      privacy.toggle();
+      TestBed.tick();
+
+      const host = addLine('<p id="late">Il reste 5 400,00 € disponibles</p>');
+      await Promise.resolve();
+
+      expect(host.querySelector('#late')?.classList.contains('privacy-mask')).toBe(true);
+    });
+
+    it('masks the amount a text node turns into when its value is updated in place', async () => {
+      const host = addLine('<span id="live">en attente</span>');
+      const privacy = create();
+      privacy.toggle();
+      TestBed.tick();
+
+      host.querySelector('#live')!.firstChild!.textContent = '1 000 €';
+      await Promise.resolve();
+
+      expect(host.querySelector('#live')?.classList.contains('privacy-mask')).toBe(true);
+    });
+
+    it('removes every mark when the amounts are shown again', () => {
+      const host = addLine('<span>12 €</span><span>34 €</span>');
+      const privacy = create();
+      privacy.toggle();
+      TestBed.tick();
+      privacy.toggle();
+      TestBed.tick();
+
+      expect(host.querySelectorAll('.privacy-mask')).toHaveLength(0);
+    });
+  });
 });
