@@ -6,7 +6,10 @@ import { EtfDto, EtfMetadataDto } from '@patrimo/contracts';
 import { Etf, EtfService, TauxChangeService, PerformanceService, PreferencesService, ToastService } from '@patrimo/data-access';
 import { EtfDialogComponent, TipDirective, TransactionDialogComponent, formatNumber, formatQuantity, formatPercent, formatPercentRaw } from '@patrimo/ui';
 
+import { projectFees } from './fees-projection';
+
 const MAX_SELECTION = 4;
+const PROJECTION_HORIZONS = [10, 20, 30];
 
 @Component({
   selector: 'app-compare',
@@ -28,6 +31,28 @@ export class CompareComponent {
   protected readonly fees         = this.performanceService.fees;
   protected readonly loadingStats = this.performanceService.loadingStats;
   protected readonly loadingFees  = this.performanceService.loadingFees;
+
+  // Coût des frais de gestion sur le long terme : le rendement brut est une
+  // hypothèse choisie par l'utilisateur, jamais une prévision.
+  protected readonly projectionHorizons = PROJECTION_HORIZONS;
+  protected readonly projectionYears = signal(30);
+  protected readonly projectionReturnPct = signal(5);
+  protected readonly feeProjection = computed(() =>
+    projectFees(
+      this.fees().byEtf.map(row => ({ value: row.value, ter: row.ter })),
+      {
+        monthlyContribution: this.preferencesService.current().monthlyTarget,
+        annualReturnPct: this.projectionReturnPct(),
+        years: this.projectionYears(),
+      },
+    ),
+  );
+  protected readonly monthlyContribution = computed(() => this.preferencesService.current().monthlyTarget);
+
+  protected setProjectionReturn(event: Event): void {
+    const value = Number((event.target as HTMLInputElement).value);
+    if (Number.isFinite(value)) this.projectionReturnPct.set(Math.min(15, Math.max(0, value)));
+  }
 
   // Human label of the user-selected benchmark, e.g. "CW8 — Amundi MSCI World".
   protected readonly benchmarkLabel = computed(() => {
