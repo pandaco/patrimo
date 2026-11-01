@@ -1,0 +1,26 @@
+.goal-list { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
+
+.goal { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.goal-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.goal-head h2 { font-size: 17px; margin: 0; flex: 1 1 auto; font-weight: 600; letter-spacing: -0.02em; }
+.goal-actions { display: inline-flex; gap: 2px; }
+
+.goal-status {
+  font-size: 11.5px; padding: 2px 9px; border-radius: 999px; background: var(--paper-2); color: var(--ink-2);
+  &.reached, &.on-track { background: var(--gain-bg, #e6f4ea); color: var(--gain); }
+  &.late { background: var(--loss-bg, #fdecea); color: var(--loss); }
+}
+
+.goal-figures { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.goal-current { font-size: 22px; }
+.goal-pct { margin-left: auto; color: var(--ink-3); }
+.goal-line { margin: 0; }
+
+.goal-form { padding: 18px 20px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 16px; }
+.goal-form-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.goal-envelopes { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.goal-envelopes legend { padding: 0; margin-bottom: 8px; font-size: 12.5px; }
+.check { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; cursor: pointer; }
+.goal-form-actions { display: flex; gap: 10px; }
+
+.empty { padding: 28px; text-align: center; }

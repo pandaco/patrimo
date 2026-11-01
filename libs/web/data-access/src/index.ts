@@ -27,3 +27,4 @@ export * from './lib/glossary.service';
 export * from './lib/taux-change.service';
 export * from './lib/toast.service';
 export * from './lib/liability.service';
+export * from './lib/goal.service';

@@ -24,6 +24,7 @@ const NAV_SIMPLE: NavGroup[] = [
       { id: 'dashboard', label: 'Mon patrimoine',  route: '/dashboard',      icon: 'dashboard', shortcut: 'D' },
       { id: 'transaction',        label: 'Mes opérations',  route: '/transactions',   icon: 'transaction',        shortcut: 'T' },
       { id: 'alloc',     label: 'Mon plan',        route: '/allocation',     icon: 'alloc',     shortcut: 'L' },
+      { id: 'goals',     label: 'Mes objectifs',   route: '/goals',          icon: 'goal' },
       { id: 'tips',      label: 'Conseils',        route: '/tools/tips',     icon: 'tips',      shortcut: 'I' },
       { id: 'glossary',  label: 'Glossaire',       route: '/tools/glossary', icon: 'glossary',  shortcut: 'R' },
     ],
@@ -36,6 +37,7 @@ const NAV_EXPERT: NavGroup[] = [
     items: [
       { id: 'dashboard',   label: 'Tableau de bord', route: '/dashboard',   icon: 'dashboard', shortcut: 'D' },
       { id: 'wealth',      label: 'Patrimoine',       route: '/wealth',      icon: 'wealth',    shortcut: 'W' },
+      { id: 'goals',       label: 'Objectifs',        route: '/goals',       icon: 'goal' },
     ],
   },
   {

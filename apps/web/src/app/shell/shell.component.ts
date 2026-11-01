@@ -12,6 +12,7 @@ import { GModeBadgeComponent, KeyboardShortcutService } from '@patrimo/ui';
 const CRUMB_MAP: Record<string, string[]> = {
   '/dashboard':      ['Aperçu',   'Tableau de bord'],
   '/wealth':         ['Aperçu',   'Patrimoine'],
+  '/goals':          ['Aperçu',   'Objectifs'],
   '/portfolio':      ['Investir', 'Portefeuille'],
   '/transactions':   ['Investir', 'Opérations'],
   '/allocation':     ['Investir', 'Allocation'],

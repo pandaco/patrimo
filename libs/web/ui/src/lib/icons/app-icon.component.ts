@@ -3,9 +3,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export type AppIconName =
   | 'dashboard' | 'wealth' | 'portfolio' | 'transaction' | 'alloc' | 'perf'
   | 'dca' | 'calendar' | 'compare' | 'alert' | 'glossary' | 'settings'
-  | 'search' | 'plus' | 'bell' | 'chevron' | 'upload' | 'liability' | 'cashflow' | 'projection' | 'report' | 'tips' | 'analyses';
+  | 'search' | 'plus' | 'bell' | 'chevron' | 'upload' | 'liability' | 'cashflow' | 'projection' | 'report' | 'tips' | 'analyses' | 'goal';
 
 const PATHS: Record<AppIconName, string> = {
+  goal:      'M8 2.5 A5.5 5.5 0 1 0 8 13.5 A5.5 5.5 0 1 0 8 2.5 Z M8 5.5 A2.5 2.5 0 1 0 8 10.5 A2.5 2.5 0 1 0 8 5.5 Z M8 8 H8.01',
   dashboard: 'M2 8 L8 3 L14 8 M3.5 7 V13.5 H6.5 V10 H9.5 V13.5 H12.5 V7',
   wealth:    'M2.5 13.5 V5.5 L8 2.5 L13.5 5.5 V13.5 M5.5 13.5 V8.5 H10.5 V13.5',
   portfolio: 'M2.5 4 H13.5 V12.5 H2.5 Z M2.5 7 H13.5 M5.5 10 H8 M5.5 12 H8',

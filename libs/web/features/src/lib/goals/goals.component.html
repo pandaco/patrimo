@@ -1,0 +1,101 @@
+<div class="page" data-testid="goals-page">
+  <div class="page-head row" style="justify-content:space-between;align-items:flex-start">
+    <div>
+      <div class="page-eyebrow">Aperçu</div>
+      <h1 class="page-title">Mes <em>objectifs</em></h1>
+      <p class="page-sub">
+        Ce que tu veux atteindre, et le mois où tu y arrives à ton rythme d'épargne.
+        L'estimation ne suppose aucun rendement : elle ne dépend que de ce que tu mets de côté.
+      </p>
+    </div>
+    <button class="btn primary" (click)="openNew()" data-testid="goal-add">+ Nouvel objectif</button>
+  </div>
+
+  @if (formOpen()) {
+    <form class="card goal-form" (submit)="$event.preventDefault(); save()" data-testid="goal-form">
+      <div class="goal-form-grid">
+        <label class="field">
+          <span>Nom</span>
+          <input id="goal-name" type="text" maxlength="128" [value]="draft().name" (input)="setField('name', $event)" placeholder="Apport maison" />
+        </label>
+        <label class="field">
+          <span>Montant visé (€)</span>
+          <input id="goal-target" type="number" min="1" inputmode="decimal" [value]="draft().targetAmount" (input)="setField('targetAmount', $event)" />
+        </label>
+        <label class="field">
+          <span>Pour le (facultatif)</span>
+          <input id="goal-date" type="date" [value]="draft().targetDate" (input)="setField('targetDate', $event)" />
+        </label>
+        <label class="field">
+          <span>Mis de côté par mois (€)</span>
+          <input id="goal-monthly" type="number" min="0" inputmode="decimal" [value]="draft().monthlyContribution" (input)="setField('monthlyContribution', $event)" />
+        </label>
+      </div>
+
+      <fieldset class="goal-envelopes">
+        <legend>Comptes concernés <span class="muted small">— aucun coché : tout le patrimoine financier</span></legend>
+        @for (envelope of envelopes(); track envelope.id) {
+          <label class="check">
+            <input type="checkbox" [checked]="draft().envelopeIds.includes(envelope.id)" (change)="toggleEnvelope(envelope.id)" />
+            {{ envelope.label }} <span class="muted small">{{ envelope.broker }}</span>
+          </label>
+        }
+      </fieldset>
+
+      <div class="goal-form-actions">
+        <button class="btn primary" type="submit" [disabled]="!canSave() || saving()" data-testid="goal-save">
+          {{ editingId() ? 'Enregistrer' : 'Ajouter l\'objectif' }}
+        </button>
+        <button class="btn ghost" type="button" (click)="closeForm()">Annuler</button>
+      </div>
+    </form>
+  }
+
+  @if (cards().length === 0 && !formOpen()) {
+    <div class="card empty">
+      @if (loading()) {
+        <p class="muted">Chargement…</p>
+      } @else {
+        <p>Aucun objectif pour l'instant.</p>
+        <p class="muted small">Un apport, une réserve de précaution, un voyage : donne un montant et une échéance, Patrimo dit où tu en es.</p>
+      }
+    </div>
+  }
+
+  <div class="goal-list">
+    @for (card of cards(); track card.goal.id) {
+      <article class="card goal" data-testid="goal-card" [attr.data-status]="card.progress.status">
+        <header class="goal-head">
+          <h2>{{ card.goal.name }}</h2>
+          <span class="goal-status" [class]="'goal-status ' + card.progress.status">{{ statusLabel(card.progress.status) }}</span>
+          <span class="goal-actions">
+            <button class="btn icon ghost" (click)="openEdit(card.goal)" aria-label="Modifier l'objectif" title="Modifier">✎</button>
+            <button class="btn icon ghost danger" (click)="remove(card.goal)" aria-label="Supprimer l'objectif" title="Supprimer">×</button>
+          </span>
+        </header>
+
+        <div class="goal-figures">
+          <span class="num goal-current">{{ formatEuro(card.current) }}</span>
+          <span class="muted">sur</span>
+          <span class="num">{{ formatEuro(card.goal.targetAmount) }}</span>
+          <span class="goal-pct num">{{ card.progress.pct }} %</span>
+        </div>
+        <ui-bar [pct]="card.progress.pct" />
+
+        <p class="goal-line muted small">{{ card.scope }}</p>
+        <p class="goal-line">
+          @if (card.progress.status === 'reached') {
+            Objectif atteint.
+          } @else if (card.progress.reachMonth) {
+            À {{ formatEuro(card.goal.monthlyContribution) }} par mois, atteint vers <b>{{ monthLabel(card.progress.reachMonth) }}</b>.
+          } @else {
+            Indique ce que tu mets de côté chaque mois pour obtenir une date estimée.
+          }
+          @if (card.goal.targetDate && card.progress.status !== 'reached' && card.progress.requiredMonthly !== null) {
+            Pour tenir l'échéance, il faudrait <b>{{ formatEuro(card.progress.requiredMonthly) }}</b> par mois.
+          }
+        </p>
+      </article>
+    }
+  </div>
+</div>
