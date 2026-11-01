@@ -170,6 +170,36 @@ test.describe('Patrimo E2E Tests', () => {
     await expect(chips.filter({ hasText: 'SXR8' }).locator('span[title="Détenu en portefeuille"]')).toHaveCount(0);
   });
 
+  test('should open an envelope from the Patrimoine page and show its detail', async ({ page }) => {
+    await page.goto(DEV_LOGIN_URL);
+    await page.waitForURL(/\/dashboard(\?|#|$)/);
+    await createEnvelope(page);
+
+    await page.goto('/wealth');
+    await page.locator('a[href^="/wealth/"]').filter({ hasText: 'PEA test' }).first().click();
+
+    await expect(page.getByTestId('envelope-detail')).toBeVisible();
+    await expect(page.locator('h1.page-title')).toContainText('PEA test');
+    await expect(page.getByTestId('envelope-summary')).toBeVisible();
+    await expect(page.getByTestId('envelope-totals')).toBeVisible();
+  });
+
+  test('should create a goal and estimate when it is reached', async ({ page }) => {
+    await page.goto(DEV_LOGIN_URL);
+    await page.waitForURL(/\/dashboard(\?|#|$)/);
+
+    await page.goto('/goals');
+    await page.getByTestId('goal-add').click();
+    await page.fill('#goal-name', 'Voiture');
+    await page.fill('#goal-target', '20000');
+    await page.fill('#goal-monthly', '500');
+    await page.getByTestId('goal-save').click();
+
+    const card = page.getByTestId('goal-card').filter({ hasText: 'Voiture' });
+    await expect(card).toBeVisible();
+    await expect(card).toContainText('atteint vers');
+  });
+
   test('should allow creating a transaction and reflect it in transactions list', async ({ page }) => {
     // Authenticate
     await page.goto(DEV_LOGIN_URL);
