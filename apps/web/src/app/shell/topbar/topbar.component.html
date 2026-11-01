@@ -35,6 +35,13 @@
             [style.animation]="refreshing() ? 'rotate 0.8s linear infinite' : null">↻</span>
     </button>
 
+    <button class="btn icon ghost" (click)="privacy.toggle()"
+            [attr.aria-pressed]="privacy.hidden()"
+            [attr.aria-label]="privacy.hidden() ? 'Afficher les montants' : 'Masquer les montants'"
+            [title]="privacy.hidden() ? 'Afficher les montants' : 'Masquer les montants'">
+      <span aria-hidden="true" style="display:inline-flex;font-size:18px;line-height:1">{{ privacy.hidden() ? '🙈' : '👁' }}</span>
+    </button>
+
     <div class="notif-wrap" [class.open]="notifOpen()">
       <button class="btn icon ghost notif-btn"
               (click)="toggleNotif()"

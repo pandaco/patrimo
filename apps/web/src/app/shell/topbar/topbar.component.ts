@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject, input, output, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertService, EtfService } from '@patrimo/data-access';
-import { AppIconComponent, KeyboardShortcutService } from '@patrimo/ui';
+import { AppIconComponent, KeyboardShortcutService, PrivacyService } from '@patrimo/ui';
 
 @Component({
   selector: 'app-topbar',
@@ -21,6 +21,7 @@ export class TopbarComponent {
   private readonly alertService = inject(AlertService);
   private readonly keyboardShortcuts = inject(KeyboardShortcutService);
   private readonly router = inject(Router);
+  protected readonly privacy = inject(PrivacyService);
 
   protected navigateToAlerts(event: Event): void {
     event.preventDefault();

@@ -18,3 +18,4 @@ export * from './lib/keyboard/shortcuts-dialog.component';
 export * from './lib/envelope-dialog/envelope-dialog.component';
 export * from './lib/etf-dialog/etf-dialog.component';
 export * from './lib/transaction-dialog/transaction-dialog.component';
+export * from './lib/privacy/privacy.service';

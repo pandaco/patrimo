@@ -110,3 +110,10 @@
   .actions { display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
 }
 
+
+// Privacy mode (toggled from the topbar): every amount is blurred, not removed,
+// so the layout stays identical and a click on the eye brings it all back.
+:root[data-privacy='on'] :is(.num, .display-num, .value, ui-variation) {
+  filter: blur(7px);
+  user-select: none;
+}
