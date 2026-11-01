@@ -9,3 +9,4 @@ export * from './strategy-version.entity';
 export * from './audit-log.entity';
 export * from './wealth-snapshot.entity';
 export * from './liability.entity';
+export * from './goal.entity';

@@ -14,9 +14,11 @@ import {
   USER_REPOSITORY,
   WEALTH_SNAPSHOT_REPOSITORY,
   LIABILITY_REPOSITORY,
+  GOAL_REPOSITORY,
 } from './repository-tokens';
 import { TypeOrmWealthSnapshotRepository } from './repositories/typeorm-wealth-snapshot.repository';
 import { TypeOrmLiabilityRepository } from './repositories/typeorm-liability.repository';
+import { TypeOrmGoalRepository } from './repositories/typeorm-goal.repository';
 import { TypeOrmAlertRuleRepository } from './repositories/typeorm-alert-rule.repository';
 import { TypeOrmAuditLogRepository } from './repositories/typeorm-audit-log.repository';
 import { TypeOrmDcaPlanRepository } from './repositories/typeorm-dca-plan.repository';
@@ -49,6 +51,7 @@ import { TypeOrmUserRepository } from './repositories/typeorm-user.repository';
     { provide: AUDIT_LOG_REPOSITORY,        useClass: TypeOrmAuditLogRepository },
     { provide: WEALTH_SNAPSHOT_REPOSITORY,  useClass: TypeOrmWealthSnapshotRepository },
     { provide: LIABILITY_REPOSITORY,        useClass: TypeOrmLiabilityRepository },
+    { provide: GOAL_REPOSITORY,             useClass: TypeOrmGoalRepository },
   ],
   exports: [
     USER_REPOSITORY,
@@ -62,6 +65,7 @@ import { TypeOrmUserRepository } from './repositories/typeorm-user.repository';
     AUDIT_LOG_REPOSITORY,
     WEALTH_SNAPSHOT_REPOSITORY,
     LIABILITY_REPOSITORY,
+    GOAL_REPOSITORY,
   ],
 })
 export class PersistenceModule {}

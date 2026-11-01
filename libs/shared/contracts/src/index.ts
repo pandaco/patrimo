@@ -14,3 +14,4 @@ export * from './lib/strategy-version.dto';
 export * from './lib/audit-log.dto';
 export * from './lib/income.dto';
 export * from './lib/liability.dto';
+export * from './lib/goal.dto';

@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module';
 import { DcaModule } from './dca/dca.module';
 import { EnvelopeModule } from './envelopes/envelope.module';
 import { EtfModule } from './etfs/etf.module';
+import { GoalModule } from './goals/goal.module';
 import { LiabilityModule } from './liability/liability.module';
 import { MarketModule } from './market/market.module';
 import { PerformanceModule } from './performance/performance.module';
@@ -28,6 +29,7 @@ import { TransactionModule } from './transactions/transaction.module';
     StrategyModule,
     AuditModule,
     LiabilityModule,
+    GoalModule,
   ],
   exports: [
     AuthModule,
@@ -43,6 +45,7 @@ import { TransactionModule } from './transactions/transaction.module';
     StrategyModule,
     AuditModule,
     LiabilityModule,
+    GoalModule,
   ],
 })
 export class ApplicationModule {}

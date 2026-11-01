@@ -29,6 +29,8 @@ import { AddWealthSnapshot1782172800000 } from './migrations/1782172800000-AddWe
 import { WealthSnapshotOrmEntity } from './orm-entities/wealth-snapshot.orm-entity';
 import { AddLiability1782259200000 } from './migrations/1782259200000-AddLiability';
 import { LiabilityOrmEntity } from './orm-entities/liability.orm-entity';
+import { GoalOrmEntity } from './orm-entities/goal.orm-entity';
+import { AddGoalList1785024000000 } from './migrations/1785024000000-AddGoalList';
 import { DropEtfWatchOnly1783987200000 } from './migrations/1783987200000-DropEtfWatchOnly';
 import { AlertReadUnique1784141530365 } from './migrations/1784141530365-alert_read_unique';
 import { AddGoals1784558006795 } from './migrations/1784558006795-AddGoals';
@@ -46,6 +48,7 @@ export const ORM_ENTITIES = [
   AuditLogOrmEntity,
   WealthSnapshotOrmEntity,
   LiabilityOrmEntity,
+  GoalOrmEntity,
 ] as const;
 
 export const ORM_MIGRATIONS = [
@@ -70,6 +73,7 @@ export const ORM_MIGRATIONS = [
   DropEtfWatchOnly1783987200000,
   AlertReadUnique1784141530365,
   AddGoals1784558006795,
+  AddGoalList1785024000000,
 ];
 
 export function buildDataSourceOptions(databaseUrl: string): DataSourceOptions {
