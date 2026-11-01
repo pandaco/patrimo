@@ -53,6 +53,7 @@ export class ShellComponent {
 
   protected readonly crumbs = computed(() => {
     const path = this.currentUrl().split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+    if (path.startsWith('/wealth/')) return ['Aperçu', 'Patrimoine', 'Enveloppe'];
     return CRUMB_MAP[path] ?? ['Patrimo'];
   });
 

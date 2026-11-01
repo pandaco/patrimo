@@ -46,6 +46,13 @@ export const appRoutes: Route[] = [
           ),
       },
       {
+        path: 'wealth/:id',
+        loadComponent: () =>
+          import('@patrimo/features').then(
+            (m) => m.EnvelopeDetailComponent,
+          ),
+      },
+      {
         path: 'portfolio',
         loadComponent: () =>
           import('@patrimo/features').then(

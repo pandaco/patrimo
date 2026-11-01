@@ -24,3 +24,4 @@ export * from './lib/projection/projection.component';
 export * from './lib/report/report.component';
 export * from './lib/indicators/indicators.component';
 export * from './lib/analyses/analyses.component';
+export * from './lib/envelope-detail/envelope-detail.component';
