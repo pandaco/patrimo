@@ -5,6 +5,9 @@ import { workspaceRoot } from '@nx/devkit';
 // For CI, you may want to set BASE_URL to the deployed application.
 const baseURL = process.env['BASE_URL'] || 'http://localhost:4200';
 const apiURL = process.env['API_URL'] || 'http://localhost:3333';
+// The E2E API runs on its own database (created by `npm run db:e2e:prepare`),
+// so the tests never write into the development data.
+const e2eDatabaseUrl = process.env['E2E_DATABASE_URL'] || 'postgres://patrimo:patrimo@localhost:5432/patrimo_e2e';
 
 /**
  * Read environment variables from file.
@@ -17,6 +20,7 @@ const apiURL = process.env['API_URL'] || 'http://localhost:3333';
  */
 export default defineConfig({
   ...nxE2EPreset(__filename, { testDir: './src' }),
+  globalSetup: require.resolve('./src/global-setup'),
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     baseURL,
@@ -35,7 +39,9 @@ export default defineConfig({
     {
       command: 'npx nx run api:serve',
       url: `${apiURL}/api`,
-      reuseExistingServer: true,
+      // Never reuse a running API: it would be the development one, on the development database.
+      reuseExistingServer: false,
+      env: { DATABASE_URL: e2eDatabaseUrl, FRONTEND_URL: baseURL },
       cwd: workspaceRoot,
       timeout: 120_000,
     },
