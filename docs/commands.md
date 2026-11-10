@@ -38,7 +38,7 @@ Build = compile sans démarrer de serveur. Production par défaut (optimisé, mi
 | Commande | Effet |
 |---|---|
 | `npm run build` | build prod web + api → `dist/` |
-| `npx nx build web` / `npx nx build api` | build d'un seul projet |
+| `npm run build:web` / `npm run build:api` | build d'un seul projet |
 
 ---
 
@@ -55,9 +55,9 @@ Tests une seule fois par défaut (mode CI). Les runners sont séparés par couch
 | `npm run db:e2e:prepare` | Recréer la base `patrimo_e2e` (vide, migrée) utilisée par les E2E ; la base de dev n'est jamais touchée |
 | `npm run test:e2e` | Préparer la base E2E puis lancer les tests E2E sur tous les navigateurs (nécessite `ALLOW_DEV_LOGIN=true` dans `.env` ; l'API de dev ne doit pas tourner sur le port 3333, les E2E démarrent la leur) |
 | `npm run test:e2e:fast` | Idem, uniquement sur Chromium (plus rapide) |
-| `npx nx e2e web-e2e --ui` | Ouvre l'interface de Playwright pour visualiser le navigateur en direct et déboguer les tests E2E |
-| `npx nx test web` | un seul projet |
-| `npx nx test web --testFile=path/to/file.spec.ts` | un seul fichier |
+| `npm run test:e2e:ui` | Prépare la base E2E puis ouvre l'interface Playwright pour déboguer les tests |
+| `npm run test:web` / `npm run test:api` | tests d'un seul projet |
+| `npm run test:web -- --testFile=path/to/file.spec.ts` | un seul fichier web |
 
 ---
 
@@ -126,8 +126,8 @@ Versioning + changelog auto depuis Conventional Commits.
 | Commande | Effet |
 |---|---|
 | `npm run graph` | UI navigable du dependency graph (utile pour comprendre les boundaries) |
-| `npx nx show projects` | liste tous les projets Nx (api, web, ui, data-access, …) |
-| `npx nx reset` | vide le cache Nx (à utiliser si une commande renvoie un vieux résultat) |
+| `npm run projects` | liste tous les projets Nx (api, web, ui, data-access, …) |
+| `npm run nx:reset` | vide le cache Nx (à utiliser si une commande renvoie un vieux résultat) |
 
 ---
 
@@ -147,5 +147,5 @@ npm run validate
 npm run lint:affected && npm run test:affected
 
 # Wipe complet et repartir from scratch
-npm run docker:reset && npx nx reset && npm install && npm run db:reset
+npm run docker:reset && npm run nx:reset && npm install && npm run db:reset
 ```

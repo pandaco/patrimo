@@ -1,11 +1,11 @@
 # Patrimo — Design Prototype
 
-Clickable HTML/JSX prototype handed off from Claude Design (claude.ai/design). Source of truth for visual design, layout, copy and interactions until the Angular implementation lands.
+Clickable HTML/JSX prototype handed off from Claude Design (claude.ai/design). It records the original visual direction and early flows; the shipped Angular app is now the source of truth for current routes and behavior.
 
 > ⚠️ **This is a design prototype, not production code.**
 > React + Babel are used in the browser only as a render engine to make the screens clickable. The real implementation target is **Angular 21.2** (standalone, signals, SCSS) — already shipped in `apps/web`. See the root [`README.md`](../README.md) for the live stack.
 >
-> 📱 **Responsive scope.** The prototype is **fixed to 1440 px wide** (`<meta name="viewport" content="width=1440">`) on purpose — it's the desktop design source of truth. The Angular implementation adapts down to **360 px** and up to wide desktops (5 breakpoints: 360 / 600 / 900 / 1200 / 1440, mobile-first with bottom navigation under 900 px).
+> 📱 **Responsive scope.** The prototype is **fixed to 1440 px wide** (`<meta name="viewport" content="width=1440">`) on purpose. The Angular implementation supports layouts down to **360 px**, with breakpoints at 600 / 900 / 1200 px and a mobile bottom navigation below 600 px.
 >
 > 🏷️ **Brand name.** `shell.jsx` still shows `Patrimo<em>nia</em>` (old name). The project was renamed **Patrimo**. The Angular shell uses `Patrimo`.
 >
@@ -39,14 +39,7 @@ python3 -m http.server 8080
 open http://localhost:8080/Patrimo.html
 ```
 
-### Option 2 — npx serve
-
-```bash
-cd design
-npx serve -p 8080 .
-```
-
-### Option 3 — VS Code Live Server
+### Option 2 — VS Code Live Server
 
 Right-click `Patrimo.html` → *Open with Live Server*.
 
@@ -54,7 +47,7 @@ Right-click `Patrimo.html` → *Open with Live Server*.
 
 ## What you'll see
 
-11 clickable screens — sidebar groups *Aperçu / Investir / Outils* — plus a new-transaction modal and a keyboard cheatsheet (`?`):
+11 clickable screens in this prototype (the Angular app also includes goals, onboarding, settings and other routes) — sidebar groups *Aperçu / Investir / Outils* — plus a new-transaction modal and a keyboard cheatsheet (`?`):
 
 | Group | Screens |
 |---|---|
@@ -82,7 +75,7 @@ Keyboard:
 - **Hierarchy** — driven by weight (700 hero) and size (48 px page title, 58 px hero number), not by serif/sans contrast.
 - **Accessibility** — WCAG 2.2 AA contrast across the palette, `:focus-visible` rings, skip link, `prefers-reduced-motion` and `prefers-contrast: more` honored, full keyboard nav, ARIA landmarks and `aria-current="page"`.
 
-All values are defined as CSS custom properties at the top of `app.css` — they will port directly to SCSS tokens in the Angular implementation.
+The original palette is defined as CSS custom properties at the top of `app.css`; the current Angular tokens live in `apps/web/src/styles/_tokens.scss`.
 
 ## Mock data
 
@@ -101,11 +94,11 @@ Persona used throughout the prototype:
 
 Mock data is centralised in `data.jsx` and exposed on `window` for cross-module access.
 
-## Out-of-scope screens (designed directly in Angular)
+## Additional Angular routes
 
-Two screens are **not** part of this prototype (they would have hidden the logged-in flow that the prototype focuses on) and will be designed directly in Angular following the same design tokens (`app.css`):
+The prototype covers only its 11 listed screens. Additional production routes are designed directly in Angular, including Goals, Welcome onboarding, Settings, Analyses, Report, Tips and envelope detail.
 
 - **`LoginComponent`** — single-CTA "Continue with Google" centered card.
 - **`AuthCallbackComponent`** — invisible safety-net route, only reached on edge cases.
 
-The topbar has an **avatar dropdown** on the right (logout, profile, settings).
+In this prototype, the user avatar is in the sidebar footer. In the Angular app, the user menu is also in the sidebar; the topbar is reserved for search, notifications and quick actions.

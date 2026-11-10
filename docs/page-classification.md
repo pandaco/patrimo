@@ -11,14 +11,20 @@ Every route-level page in `libs/web/features`, classified so that any later prun
 |---|---|---|
 | `dashboard` | `/dashboard` | Headline financial wealth, curve, period performance and best/worst strip. The landing page. |
 | `wealth` | `/wealth` | Patrimoine: envelopes, their families and their period variation. Where envelopes are created. |
+| `envelope-detail` | `/wealth/:id` | Details and operations for one envelope, reached from Patrimoine. |
+| `goals` | `/goals` | Tracks progress toward the user's financial goals and helps prioritize next steps. |
 | `portfolio` | `/portfolio` | Positions table: value, PV latente and period variation per line. |
 | `transactions` | `/transactions` | The source of truth: every figure is replayed from these operations. |
 | `performance` | `/performance` | Returns per period vs benchmark, the long-run view of the same question. |
 | `allocation` | `/allocation` | Target allocation and drift, the "what to do next" side of the portfolio. |
 | `login` | `/login` | Google OAuth entry point. |
 | `auth-callback` | `/auth/callback` | Completes the OAuth flow. |
-| `welcome` | `/welcome` | First-run onboarding (investor profile) for an empty account. |
-| `settings` | `/settings/*` | General preferences (display currency, benchmark, risk profile), goals, allocation targets and audit log, all read by the core pages. |
+| `welcome` | `/welcome` | First-run investor-profile onboarding, required before the main app journey. |
+| `settings-layout` | `/settings` | Shared settings navigation; redirects to general settings by default. |
+| `general-settings` | `/settings/general` | Display currency, benchmark, risk profile and other preferences used by core pages. |
+| `goals-settings` | `/settings/goals` | Edits the goal assumptions used by goal progress and projections. |
+| `allocation-settings` | `/settings/allocation` | Edits strategic and tactical allocation targets. |
+| `audit-settings` | `/settings/audit` | Reviews recent account mutations for transparency and troubleshooting. |
 
 ## Peripheral
 

@@ -221,7 +221,7 @@ Catégories disponibles :
 |---|---|
 | Démarrer | `npm start` · `start:web` · `start:api` · `ports:free` |
 | Build | `npm run build` (prod web + api) |
-| Tests | `npm test` · `test:affected` · `test:integration` · `npx nx e2e web-e2e` |
+| Tests | `npm test` · `npm run test:affected` · `npm run test:integration` · `npm run test:e2e` |
 | Qualité | `npm run lint` · `lint:fix` · `lint:affected` · `typecheck` |
 | Base de données | `npm run db:migrate` · `db:revert` · `db:show` · `db:reset` |
 | Docker | `npm run docker:up` · `docker:down` · `docker:reset` |
@@ -259,7 +259,7 @@ npm install
 
 **Le cache Nx me renvoie un vieux build**
 ```bash
-npx nx reset
+npm run nx:reset
 ```
 
 **L'API boote mais toutes les routes renvoient 401**
