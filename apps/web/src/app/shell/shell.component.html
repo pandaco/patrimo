@@ -21,23 +21,28 @@
 }
 
 <nav class="bottom-nav" aria-label="Navigation rapide">
-  <a routerLink="/dashboard"    routerLinkActive="active" aria-label="Tableau de bord">
+  <a routerLink="/dashboard"    routerLinkActive="active" ariaCurrentWhenActive="page"
+     aria-label="Tableau de bord" data-testid="bottom-navigation-dashboard">
     <span class="ico" aria-hidden="true"><app-ico name="dashboard" /></span>
     <span>Aperçu</span>
   </a>
-  <a routerLink="/portfolio"    routerLinkActive="active" aria-label="Portefeuille">
+  <a routerLink="/portfolio"    routerLinkActive="active" ariaCurrentWhenActive="page"
+     aria-label="Portefeuille" data-testid="bottom-navigation-portfolio">
     <span class="ico" aria-hidden="true"><app-ico name="portfolio" /></span>
     <span>Portef.</span>
   </a>
-  <a routerLink="/transactions" routerLinkActive="active" aria-label="Opérations">
+  <a routerLink="/transactions" routerLinkActive="active" ariaCurrentWhenActive="page"
+     aria-label="Opérations" data-testid="bottom-navigation-transactions">
     <span class="ico" aria-hidden="true"><app-ico name="transaction" /></span>
     <span>Transaction</span>
   </a>
-  <a routerLink="/allocation"   routerLinkActive="active" aria-label="Allocation">
+  <a routerLink="/allocation"   routerLinkActive="active" ariaCurrentWhenActive="page"
+     aria-label="Allocation" data-testid="bottom-navigation-allocation">
     <span class="ico" aria-hidden="true"><app-ico name="alloc" /></span>
     <span>Alloc.</span>
   </a>
-  <a routerLink="/tools/alerts" routerLinkActive="active" aria-label="Alertes">
+  <a routerLink="/tools/alerts" routerLinkActive="active" ariaCurrentWhenActive="page"
+     aria-label="Alertes" data-testid="bottom-navigation-alerts">
     <span class="ico" aria-hidden="true"><app-ico name="alert" /></span>
     <span>Alertes</span>
   </a>

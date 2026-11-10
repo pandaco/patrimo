@@ -2,7 +2,8 @@
   <button class="btn ghost burger" type="button" (click)="toggleDrawer.emit()"
           aria-label="Ouvrir la navigation"
           [attr.aria-expanded]="drawerOpen()"
-          aria-controls="app-sidebar">
+          aria-controls="app-sidebar"
+          data-testid="navigation-drawer-trigger">
     <span aria-hidden="true" style="display:inline-flex;font-size:18px;line-height:1">☰</span>
   </button>
 
@@ -20,7 +21,8 @@
   </nav>
 
   <div class="topbar-right">
-    <button class="search search-trigger" (click)="openSearch()" aria-keyshortcuts="Meta+K Control+K" aria-label="Recherche globale (⌘K)">
+    <button class="search search-trigger" (click)="openSearch()" aria-keyshortcuts="Meta+K Control+K"
+            aria-label="Recherche globale (⌘K)" data-testid="global-search-trigger">
       <span aria-hidden="true" style="display:inline-flex">
         <app-ico name="search" />
       </span>
@@ -29,7 +31,8 @@
     </button>
 
     <button class="btn icon ghost" (click)="refresh()" [disabled]="refreshing()"
-            aria-label="Rafraîchir les prix" title="Rafraîchir les prix (bypass cache)">
+            aria-label="Rafraîchir les prix" title="Rafraîchir les prix (bypass cache)"
+            data-testid="refresh-prices">
       <span aria-hidden="true"
             style="display:inline-flex;font-size:18px;line-height:1"
             [style.animation]="refreshing() ? 'rotate 0.8s linear infinite' : null">↻</span>
@@ -38,7 +41,8 @@
     <button class="btn icon ghost" (click)="privacy.toggle()"
             [attr.aria-pressed]="privacy.hidden()"
             [attr.aria-label]="privacy.hidden() ? 'Afficher les montants' : 'Masquer les montants'"
-            [title]="privacy.hidden() ? 'Afficher les montants' : 'Masquer les montants'">
+            [title]="privacy.hidden() ? 'Afficher les montants' : 'Masquer les montants'"
+            data-testid="toggle-privacy">
       <span aria-hidden="true" style="display:inline-flex;font-size:18px;line-height:1">{{ privacy.hidden() ? '🙈' : '👁' }}</span>
     </button>
 
@@ -46,8 +50,11 @@
       <button class="btn icon ghost notif-btn"
               (click)="toggleNotif()"
               [attr.aria-expanded]="notifOpen()"
+              [attr.aria-controls]="notifOpen() ? 'notification-panel' : null"
+              aria-haspopup="dialog"
               [attr.aria-label]="unreadCount() > 0 ? (unreadCount() + ' notifications non lues') : 'Notifications'"
-              title="Notifications">
+              title="Notifications"
+              data-testid="notifications-trigger">
         <span aria-hidden="true" style="display:inline-flex">
           <app-ico name="bell" />
         </span>
@@ -57,10 +64,11 @@
       </button>
 
       @if (notifOpen()) {
-        <div class="notif-panel" role="dialog" aria-label="Notifications">
+        <div class="notif-panel" id="notification-panel" role="dialog" aria-label="Notifications">
           <div class="notif-panel-head">
             <span class="notif-panel-title">Notifications</span>
-            <a href="/tools/alerts" class="notif-panel-link" (click)="navigateToAlerts($event)">
+            <a href="/tools/alerts" class="notif-panel-link" (click)="navigateToAlerts($event)"
+               data-testid="notifications-view-all">
               Tout voir
             </a>
           </div>
@@ -79,7 +87,8 @@
                     <button class="notif-dismiss"
                             (click)="dismiss(alert.id, $event)"
                             title="Ignorer"
-                            aria-label="Ignorer cette alerte">×</button>
+                            aria-label="Ignorer cette alerte"
+                            [attr.data-testid]="'dismiss-notification-' + alert.id">×</button>
                   </li>
                 }
               }
@@ -90,7 +99,8 @@
     </div>
 
     <button class="btn primary" (click)="newTransaction.emit()" aria-keyshortcuts="n"
-            aria-label="Nouvelle opération" title="Nouvelle opération — Raccourci : N">
+            aria-label="Nouvelle opération" title="Nouvelle opération — Raccourci : N"
+            data-testid="new-transaction">
       <app-ico name="plus" aria-hidden="true" />
       <span class="btn-label">Nouvelle opération</span>
     </button>

@@ -1,16 +1,14 @@
 // ============================================
 // Global stylesheet — composed from focused partials under ./styles/.
 //
-// Each partial owns one concern (see its banner). Load order is the cascade
-// order, so it must stay: Material theme first, then design tokens + base,
-// then shell/page chrome, then components, then responsive overrides last.
+// Chaque partial a une responsabilité. L'ordre de cascade doit rester stable :
+// thème Material, tokens, chrome et pages, composants, responsive, accessibilité, impression.
 //
-// Visual identity is ported verbatim from design/app.css (the source of truth);
-// splitting the former 1193-line monolith changed file layout only, not output.
+// Les tokens et la direction visuelle viennent du prototype ; les raffinements
+// propres à l'application Angular évoluent ici.
 // ============================================
 @use 'styles/material';
 @use 'styles/tokens';
-@use 'styles/a11y';
 @use 'styles/shell';
 @use 'styles/page';
 @use 'styles/cards';
@@ -19,4 +17,5 @@
 @use 'styles/hero';
 @use 'styles/nav';
 @use 'styles/responsive';
+@use 'styles/a11y';
 @use 'styles/print';

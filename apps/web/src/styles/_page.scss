@@ -17,10 +17,11 @@
   .dot.closed { background: var(--ink-3); }
 }
 .page-title {
-  font-size: 48px;
+  font-size: clamp(2rem, 3.8vw, 3rem);
   font-weight: 700;
-  line-height: 1.02;
+  line-height: 1.04;
   letter-spacing: -0.04em;
+  font-optical-sizing: auto;
   margin: 0;
   em { font-style: normal; color: var(--ink-3); font-weight: 700; }
 }
@@ -60,4 +61,3 @@
 }
 .section-sub { font-size: 12.5px; color: var(--ink-3); }
 .section-right { margin-left: auto; display: flex; gap: 8px; }
-
