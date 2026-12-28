@@ -88,7 +88,7 @@ export class GainCurveComponent {
   protected readonly area = computed(() => `${this.line()}L${WIDTH} ${this.floor()}L0 ${this.floor()}Z`);
 
   protected readonly description = computed(() =>
-    `Gain depuis le ${pointDate(this.labels(), 0)} : ${this.format()(this.series().at(-1) ?? 0)}`);
+    `Plus-value depuis le ${pointDate(this.labels(), 0)} : ${this.format()(this.series().at(-1) ?? 0)}`);
 
   protected readonly hover = computed(() => {
     const index = this.hovered();

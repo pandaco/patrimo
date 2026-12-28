@@ -206,7 +206,7 @@ describe('HomeComponent', () => {
     expect(root().querySelector('[data-testid="fund-detail"]')).toBeNull();
     press('BNP S&P 500');
     // 1 000 € de valeur, 250 € de gain depuis l'achat, 10 parts.
-    expect(text('[data-testid="fund-detail"]')).toContain('Parts10Prix d’achat moyen75 €Cours100 €Gain depuis l’achat+250 €');
+    expect(text('[data-testid="fund-detail"]')).toContain('Parts10Prix d’achat moyen75 €Cours100 €Plus-value depuis l’achat+250 €');
     expect(text('[data-testid="fund-detail"]')).toContain('Frais par an0,12 %');
   });
 

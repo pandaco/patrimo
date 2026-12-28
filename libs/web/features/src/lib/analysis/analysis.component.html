@@ -20,7 +20,7 @@
             {{ caption() }}
           </p>
         } @else {
-          <p class="muted">Pas de cours de l’indice sur toute la période : seul ton gain s’affiche.</p>
+          <p class="muted">Pas de cours de l’indice sur toute la période : seule ta plus-value s’affiche.</p>
         }
         <ul class="legend">
           <li><span class="key mine" aria-hidden="true"></span>Tes fonds <b [class]="money.tone(result.mine)">{{ money.signed(result.mine) }}</b></li>
@@ -95,7 +95,7 @@
       <dl>
         <div><dt>Intérêts et dividendes reçus</dt><dd [class]="money.tone(yearly().income)">{{ money.signed(yearly().income) }}</dd></div>
         <div>
-          <dt>{{ yearly().sales < 0 ? 'Pertes' : 'Gains' }} sur tes ventes <ui-info text="La différence entre le prix de vente et le prix d’achat, frais compris, pour ce que tu as vendu cette année." /></dt>
+          <dt>{{ yearly().sales < 0 ? 'Moins-value' : 'Plus-value' }} sur tes ventes <ui-info text="La différence entre le prix de vente et le prix d’achat, frais compris, pour ce que tu as vendu cette année." /></dt>
           <dd [class]="money.tone(yearly().sales)">{{ money.signed(yearly().sales) }}</dd>
         </div>
         <div>

@@ -82,8 +82,8 @@ export function envelopeTax(envelope: EnvelopeLike, now = new Date()): EnvelopeT
           ? 'Retraits partiels libres, sans fermer le plan ; les versements restent possibles.'
           : 'Avant 5 ans, un retrait ferme le plan (sauf exceptions : licenciement, invalidité, retraite anticipée, création d’entreprise).',
         taxation: milestone.reached
-          ? `Gains exonérés d’impôt sur le revenu ; prélèvements sociaux ${percent(social)}.`
-          : `Gains taxés à ${flat} (${percent(INCOME_TAX_RATE)} d’impôt + ${percent(social)} sociaux).`,
+          ? `Plus-value exonérée d’impôt sur le revenu ; prélèvements sociaux ${percent(social)}.`
+          : `Plus-value taxée à ${flat} (${percent(INCOME_TAX_RATE)} d’impôt + ${percent(social)} sociaux).`,
         note: glyph === 'pea'
           ? 'Versements plafonnés à 150 000 €.'
           : 'Plafond de 225 000 €, partagé avec le PEA.',
@@ -94,10 +94,10 @@ export function envelopeTax(envelope: EnvelopeLike, now = new Date()): EnvelopeT
       return {
         ...base,
         milestone,
-        withdrawal: 'Rachat (retrait) possible à tout moment ; seule la part de gains du rachat est imposée.',
+        withdrawal: 'Rachat (retrait) possible à tout moment ; seule la part de plus-value du rachat est imposée.',
         taxation: milestone.reached
-          ? `Abattement annuel de 4 600 € de gains (9 200 € pour un couple), puis 7,5 % jusqu’à 150 000 € de versements (12,8 % au-delà), plus ${percent(social)} de prélèvements sociaux.`
-          : `Gains taxés à ${flat} (${percent(INCOME_TAX_RATE)} d’impôt + ${percent(social)} sociaux).`,
+          ? `Abattement annuel de 4 600 € de plus-value (9 200 € pour un couple), puis 7,5 % jusqu’à 150 000 € de versements (12,8 % au-delà), plus ${percent(social)} de prélèvements sociaux.`
+          : `Plus-value taxée à ${flat} (${percent(INCOME_TAX_RATE)} d’impôt + ${percent(social)} sociaux).`,
         note: 'Succession : 152 500 € exonérés par bénéficiaire pour les versements faits avant 70 ans.',
       };
     }

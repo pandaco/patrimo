@@ -79,7 +79,7 @@
               <div><dt>{{ detail.quoted ? 'Cours' : 'Valeur d’une part' }}</dt><dd>{{ cents(detail.price!) }}</dd></div>
             }
             @if (line.unrealisedGain !== null && line.value > 0) {
-              <div><dt>Gain depuis l’achat</dt><dd [class]="tone(line.unrealisedGain)">{{ signed(line.unrealisedGain) }}</dd></div>
+              <div><dt>{{ line.unrealisedGain < 0 ? 'Moins-value' : 'Plus-value' }} depuis l’achat</dt><dd [class]="tone(line.unrealisedGain)">{{ signed(line.unrealisedGain) }}</dd></div>
             }
             <div><dt>Frais par an</dt><dd>{{ detail.ter === null ? 'À compléter' : yearlyFee(detail.ter) }}</dd></div>
           </dl>
