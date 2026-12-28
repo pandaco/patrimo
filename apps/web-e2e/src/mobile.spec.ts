@@ -19,65 +19,32 @@ test.describe('Mobile shell & responsive smoke', () => {
   // eslint-disable-next-line playwright/no-skipped-test
   test.skip(({ isMobile }) => !isMobile, 'mobile viewport only');
 
-  test.beforeEach(async ({ page }) => {
-    // The Google Fonts stylesheet is render-blocking: abort it so navigations
-    // stay fast even without direct internet access or in headless browsers.
-    await page.route('https://fonts.googleapis.com/**', route => route.abort());
-  });
-
   test('bottom nav is visible and navigates', async ({ page }) => {
     await login(page);
 
     const bottomNav = page.locator('.bottom-nav');
     await expect(bottomNav).toBeVisible();
-    await expect(bottomNav.locator('a')).toHaveCount(5);
+    await expect(bottomNav.locator('a')).toHaveText(['Patrimoine', 'Opérations', 'Objectifs', 'Outils']);
 
-    await bottomNav.locator('a[href="/portfolio"]').click();
-    await page.waitForURL(/\/portfolio(\?|#|$)/);
-    await expect(bottomNav.locator('a[href="/portfolio"]')).toHaveClass(/active/);
-  });
+    await page.getByTestId('bottom-navigation-tools').click();
+    await page.waitForURL(/\/tools(\?|#|$)/);
+    await expect(page.getByTestId('bottom-navigation-tools')).toHaveClass(/active/);
 
-  test('burger opens the drawer; Escape, backdrop and navigation close it', async ({ page }) => {
-    await login(page);
-
-    const sidebar = page.locator('.sidebar');
-    const backdrop = page.locator('.drawer-backdrop');
-    const burger = page.locator('.burger');
-
-    await expect(burger).toBeVisible();
-    await expect(sidebar).toBeHidden();
-
-    // Open: full sidebar (labels visible, not the icon rail) + backdrop.
-    await burger.click();
-    await expect(sidebar).toBeVisible();
-    await expect(sidebar.locator('.nav-label').first()).toBeVisible();
-    await expect(backdrop).toBeVisible();
-
-    // Escape closes.
-    await page.keyboard.press('Escape');
-    await expect(sidebar).toBeHidden();
-    await expect(backdrop).toBeHidden();
-
-    // Backdrop click closes.
-    await burger.click();
-    await expect(sidebar).toBeVisible();
-    await backdrop.click({ position: { x: 300, y: 100 } });
-    await expect(sidebar).toBeHidden();
-
-    // Navigating from a drawer link closes it too.
-    await burger.click();
-    await sidebar.locator('a[href="/allocation"]').click();
+    // Every other page is one tap away from the hub, and keeps its section lit.
+    await page.locator('main a[href="/allocation"]').click();
     await page.waitForURL(/\/allocation(\?|#|$)/);
-    await expect(sidebar).toBeHidden();
+    await expect(page.getByTestId('bottom-navigation-tools')).toHaveClass(/active/);
+    await page.getByTestId('navigation-back').click();
+    await page.waitForURL(/\/tools(\?|#|$)/);
   });
 
   test('key pages never overflow the viewport horizontally', async ({ page }) => {
     await login(page);
 
-    for (const route of ['/dashboard', '/portfolio', '/transactions', '/allocation', '/tools/indicators']) {
+    for (const route of ['/dashboard', '/wealth', '/portfolio', '/transactions', '/goals', '/tools', '/allocation', '/tools/indicators']) {
       await page.goto(route);
       // Let the async resources render their widest content.
-      await expect(page.locator('h1.page-title')).toBeVisible();
+      await expect(page.locator('h1').first()).toBeVisible();
       expect(await pageOverflow(page), `horizontal overflow on ${route}`).toBeLessThanOrEqual(1);
     }
   });
@@ -126,20 +93,23 @@ test.describe('Mobile shell & responsive smoke', () => {
     await card.locator('button.card-button').click();
     await expect(cards.getByText("Détails de l'instrument")).toBeVisible();
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+
+    // Deep link used by the dashboard strip: the same detail opens by itself.
+    await page.goto('/portfolio?isin=IE00B4L5Y983');
+    await expect(cards.getByText("Détails de l'instrument")).toBeVisible();
   });
 
-  test('the transaction dialog fits the viewport', async ({ page }) => {
+  test('the entry dialog fits the viewport', async ({ page }) => {
     await login(page);
     await page.goto('/transactions');
 
-    await page.click('[data-testid="open-transaction-dialog"]');
-    const modal = page.locator('.transaction-dialog-panel .modal');
-    await expect(modal).toBeVisible();
+    await page.getByTestId('new-transaction').click();
+    const dialog = page.getByTestId('entry-dialog');
+    await expect(dialog).toBeVisible();
 
     const viewport = page.viewportSize() as { width: number; height: number };
-    const box = (await modal.boundingBox()) as { width: number; height: number };
+    const box = (await dialog.boundingBox()) as { width: number; height: number };
     expect(box.width).toBeLessThanOrEqual(viewport.width);
-    // The type picker wraps instead of cramming 3 fixed columns.
-    await expect(page.locator('.type-picker button').first()).toBeVisible();
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
   });
 });

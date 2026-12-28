@@ -3,15 +3,11 @@ import { test, expect, type Page } from '@playwright/test';
 const API_URL = process.env['API_URL'] ?? 'http://localhost:3333';
 const DEV_LOGIN_URL = `${API_URL}/api/auth/dev-login`;
 
-/**
- * Reads the total transaction count from the journal eyebrow text.
- * Waits for the text to render so callers don't race the async signal hydration.
- */
-
-
 async function navigateTo(page: Page, href: string) {
   await page.locator(`a[href="${href}"]`).filter({ visible: true }).first().click();
 }
+
+const PEA = { code: 'PEA', glyph: 'pea', label: 'PEA test', broker: 'Test', openedAt: '2024-01-01', plafond: 150000 };
 
 /**
  * The database ships empty (no seed), so tests that need an envelope create
@@ -19,22 +15,21 @@ async function navigateTo(page: Page, href: string) {
  * after authenticating, then reload the target page so the frontend resource
  * refetches the new envelope.
  */
-async function createEnvelope(page: Page): Promise<void> {
+async function createEnvelope(page: Page, data: Record<string, unknown> = PEA): Promise<void> {
   const cookies = await page.context().cookies();
   const csrf = cookies.find(c => c.name === 'patrimo_csrf')?.value ?? '';
   await page.request.post(`${API_URL}/api/envelopes`, {
     headers: { 'X-CSRF-Token': csrf },
-    data: { code: 'PEA', glyph: 'pea', label: 'PEA test', broker: 'Test', openedAt: '2024-01-01', plafond: 150000 },
+    data,
   });
 }
 
-test.describe('Patrimo E2E Tests', () => {
-  test.beforeEach(async ({ page }) => {
-    // The Google Fonts stylesheet is render-blocking: abort it so navigations
-    // stay fast even without direct internet access or in headless browsers.
-    await page.route('https://fonts.googleapis.com/**', route => route.abort());
-  });
+/** A web address outside the application itself. */
+function isForeign(url: string, own: string[]): boolean {
+  return url.startsWith('http') && !own.some(address => new URL(address).host === new URL(url).host);
+}
 
+test.describe('Patrimo E2E Tests', () => {
   test('should redirect unauthenticated users to the login page', async ({ page }) => {
     // Navigate to root (which requires auth)
     await page.goto('/');
@@ -54,7 +49,7 @@ test.describe('Patrimo E2E Tests', () => {
     // The "Comment ça marche" block lives below the Google CTA and contains 3 steps.
     await expect(page.locator('h3', { hasText: 'Comment ça marche' })).toBeVisible();
     await expect(page.locator('.step-num')).toHaveCount(3);
-    await expect(page.locator('li', { hasText: 'Déclare tes enveloppes' })).toBeVisible();
+    await expect(page.locator('li', { hasText: 'Déclare tes comptes' })).toBeVisible();
     await expect(page.locator('li', { hasText: 'Importe ou saisis tes opérations' })).toBeVisible();
     await expect(page.locator('li', { hasText: 'Pilote en un coup d\'œil' })).toBeVisible();
 
@@ -69,17 +64,63 @@ test.describe('Patrimo E2E Tests', () => {
     // Wait for the redirects to complete and land on /dashboard
     await page.waitForURL(/\/dashboard(\?|#|$)/);
 
-    // Verify page content shows the seeded user first name "Antoine"
-    await expect(page.locator('h1.page-title')).toContainText('Bonjour Antoine.');
+    await createEnvelope(page);
+    await page.reload();
 
-    // Verify some parts of the dashboard are loaded: the financial-wealth
-    // headline (sidebar), the period tabs (1J … MAX), the selection's
-    // performance line and the best/worst positions strip.
-    await expect(page.locator('.hero-networth')).toContainText('Patrimoine financier');
-    await expect(page.locator('.hero-networth-value')).toBeVisible();
-    await expect(page.locator('.tabs[aria-label="Période"] button')).toHaveCount(10);
-    await expect(page.locator('.perf-line')).toBeVisible();
-    await expect(page.getByTestId('performance-strip')).toBeVisible();
+    // Total, gain, eleven periods, and the holdings by type or by account.
+    await expect(page.getByTestId('home-total')).toContainText('€');
+    await expect(page.getByTestId('home-gain')).toBeVisible();
+    const periods = page.getByRole('group', { name: 'Période' }).getByRole('button');
+    await expect(periods).toHaveText(['1J', '3J', '1S', '1M', '3M', '6M', 'YTD', '1A', '3A', '5A', 'Max']);
+    await periods.filter({ hasText: '3J' }).click();
+    await expect(page.locator('.hero .caption')).toHaveText('sur 3 jours');
+
+    await page.getByRole('button', { name: 'Par compte' }).click();
+    const account = page.getByTestId('home-holdings').getByRole('button', { name: /PEA test/ }).first();
+    await account.click();
+    await expect(page.getByTestId('holding-panel')).toContainText('PEA test');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('holding-panel')).toBeHidden();
+  });
+
+  test('should show a loading screen while the amounts are on their way', async ({ page }) => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/performance/overview**', async route => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(DEV_LOGIN_URL);
+    await expect(page.getByTestId('home-loading')).toContainText('Je récupère tes comptes');
+    release();
+    await expect(page.getByTestId('home-loading')).toBeHidden();
+  });
+
+  test('should show what was paid in, the room left and the gain since the opening', async ({ page }, testInfo) => {
+    await page.goto(DEV_LOGIN_URL);
+    await page.waitForURL(/\/dashboard(\?|#|$)/);
+    const label = `LDDS ${testInfo.project.name}`;
+    // Aucun plafond envoyé : le plafond légal se déduit du nom du livret.
+    await createEnvelope(page, {
+      code: label, glyph: 'livret', label, broker: 'Test', openedAt: '2024-01-01', declaredValue: 5000, declaredContributions: 4800,
+    });
+    await page.reload();
+
+    await page.getByRole('button', { name: 'Par compte' }).click();
+    await page.getByTestId('home-holdings').getByRole('button', { name: label }).click();
+    const panel = page.getByTestId('holding-panel');
+    await expect(panel.getByTestId('contributions')).toContainText(/5\s000\s€ placés sur 12\s000\s€/);
+    await expect(panel.getByTestId('contributions')).toContainText(/Tu peux encore verser 7\s000\s€/);
+    await expect(panel.getByTestId('gain-since-opening')).toContainText(/\+200\s€ depuis l’ouverture/);
+  });
+
+  test('should never call a third-party host', async ({ page, baseURL }) => {
+    const urls: string[] = [];
+    page.on('request', request => urls.push(request.url()));
+    await page.goto(DEV_LOGIN_URL);
+    await page.waitForURL(/\/dashboard(\?|#|$)/);
+    await expect(page.getByRole('button', { name: 'Ajouter' }).first()).toBeVisible();
+    expect(urls.filter(url => isForeign(url, [baseURL as string, API_URL]))).toEqual([]);
   });
 
   test('should show the 11 KPI tiles on the Indicateurs page', async ({ page }) => {
@@ -218,34 +259,24 @@ test.describe('Patrimo E2E Tests', () => {
     // Wait for the data to finish loading
     await expect(page.locator('.page[data-loaded="true"]')).toBeVisible();
 
-    await expect(page.locator('.page-eyebrow')).toHaveText(/Journal — \d+/);
-    const text = (await page.locator('.page-eyebrow').textContent()) as string;
-    const match = /Journal — (\d+)/.exec(text) as RegExpExecArray;
-    const initialCount = Number(match[1]);
+    const count = page.getByTestId('transaction-count');
+    await expect(count).toHaveText(/^\d+$/);
+    const initialCount = Number(await count.textContent());
 
-    // Open transaction dialog via stable test-id (not relying on French button label).
-    await page.click('[data-testid="open-transaction-dialog"]');
+    await page.getByTestId('new-transaction').click();
+    const dialog = page.getByTestId('entry-dialog');
+    await expect(dialog).toBeVisible();
+    await page.getByTestId('entry-choice-cash').click();
+    await page.getByTestId('entry-amount').fill('1250');
+    await page.getByTestId('entry-save').click();
 
-    // Wait for dialog overlay to open
-    await expect(page.locator('.transaction-dialog-panel')).toBeVisible();
-
-    // Select type "DEPOSIT"
-    await page.click('.type-picker button:has-text("Dépôt")');
-
-    // Fill in amount
-    await page.fill('#transaction-amount', '1250');
-
-    // Click save via stable test-id (not relying on French label which carries a `→` suffix).
-    await page.click('[data-testid="transaction-save"]');
-
-    // Dialog should close
-    await expect(page.locator('.transaction-dialog-panel')).toBeHidden();
-
-    // Eyebrow count must increment by exactly one
-    await expect(page.locator('.page-eyebrow')).toContainText(`Journal — ${initialCount + 1} opération`);
+    await expect(dialog).toBeHidden();
+    await expect(count).toHaveText(String(initialCount + 1));
   });
 
   test('should expand a portfolio row to show details and chart', async ({ page, isMobile }) => {
+    // eslint-disable-next-line playwright/no-skipped-test
+    test.skip(isMobile, 'positions are cards on a phone: see mobile.spec.ts');
     const catalog = [
       {
         isin: 'IE00B4L5Y983', ticker: 'IWDA', name: 'iShares Core MSCI World',
@@ -267,17 +298,6 @@ test.describe('Patrimo E2E Tests', () => {
 
     await page.goto('/portfolio');
     await page.waitForURL(/\/portfolio(\?|#|$)/);
-
-    // On a phone the positions are cards, not table rows (see mobile.spec.ts).
-    if (isMobile) {
-      const cards = page.locator('[data-testid="positions-cards"]');
-      await cards.locator('ui-position-card button.card-button').first().click();
-      await expect(cards).toContainText('ISIN');
-      await expect(cards).toContainText('TER');
-      await page.goto('/portfolio?isin=IE00B4L5Y983');
-      await expect(cards).toContainText('ISIN');
-      return;
-    }
 
     // Verify row is present — the Total row comes first, skip it
     const row = page.locator('[data-testid="positions-table"] tbody tr:not([data-testid="positions-total"])').first();
