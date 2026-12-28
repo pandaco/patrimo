@@ -32,7 +32,7 @@
     <!-- ENVELOPE + DATE -->
     <div class="field-row">
       <div class="field">
-        <label for="transaction-envelope">{{ isTransfer() ? 'Depuis l\'enveloppe' : 'Enveloppe' }}</label>
+        <label for="transaction-envelope">{{ isTransfer() ? 'Depuis le compte' : 'Compte' }}</label>
         <select id="transaction-envelope" [ngModel]="envelopeId()" (ngModelChange)="envelopeId.set($event)">
           @for (env of envelopes(); track env.id) {
             <option [value]="env.id">{{ env.label }} — {{ env.broker }}</option>
@@ -48,7 +48,7 @@
     <!-- TRANSFER TARGET -->
     @if (isTransfer()) {
       <div class="field">
-        <label for="transaction-target-env">Vers l'enveloppe</label>
+        <label for="transaction-target-env">Vers le compte</label>
         <select id="transaction-target-env" [ngModel]="targetEnvelopeId()" (ngModelChange)="targetEnvelopeId.set($event)">
           <option value="" disabled>Choisir…</option>
           @for (env of envelopes(); track env.id) {

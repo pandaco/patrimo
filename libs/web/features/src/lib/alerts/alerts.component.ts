@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AlertService } from '@patrimo/data-access';
 import { AlertType } from '@patrimo/contracts';
+import { InfoComponent } from '@patrimo/ui';
+import { alertRoute } from './alert-route';
 
 type Tab = 'all' | 'unread' | 'archived';
 
@@ -33,7 +36,7 @@ const METAS: RuleMeta[] = [
 @Component({
   selector: 'app-alerts',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink, InfoComponent],
   templateUrl: './alerts.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -41,6 +44,7 @@ export class AlertsComponent {
   private readonly alertService = inject(AlertService);
   @ViewChild('rulesTable', { read: ElementRef }) private rulesTableRef?: ElementRef;
 
+  protected readonly alertRoute     = alertRoute;
   protected readonly activeTab      = signal<Tab>('unread');
   protected readonly editingType    = signal<AlertType | null>(null);
   protected readonly editingValue   = signal<number | null>(0);

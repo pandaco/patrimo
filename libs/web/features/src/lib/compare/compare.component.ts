@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { EtfDto, EtfMetadataDto } from '@patrimo/contracts';
 import { Etf, EtfService, ExchangeRateService, PerformanceService, PreferencesService, ToastService } from '@patrimo/data-access';
-import { EtfDialogComponent, TipDirective, TransactionDialogComponent, formatNumber, formatQuantity, formatPercent, formatPercentRaw } from '@patrimo/ui';
+import { InfoComponent, EtfDialogComponent, TipDirective, TransactionDialogComponent, formatNumber, formatQuantity, formatPercent, formatPercentRaw } from '@patrimo/ui';
 
 import { projectFees } from './fees-projection';
 
@@ -14,7 +14,7 @@ const PROJECTION_HORIZONS = [10, 20, 30];
 @Component({
   selector: 'app-compare',
   standalone: true,
-  imports: [FormsModule, RouterLink, TipDirective],
+  imports: [FormsModule, RouterLink, TipDirective, InfoComponent],
   templateUrl: './compare.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

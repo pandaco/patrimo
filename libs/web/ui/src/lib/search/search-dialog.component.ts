@@ -75,8 +75,8 @@ export class SearchDialogComponent implements OnInit {
         key: e.id,
         primary: e.label,
         secondary: e.glyph.toUpperCase(),
-        badge: 'Enveloppe',
-        route: '/wealth',
+        badge: 'Compte',
+        route: `/wealth/${e.id}`,
       }));
 
     const txResults: SearchResult[] = this.transactionService.all()
@@ -91,7 +91,7 @@ export class SearchDialogComponent implements OnInit {
         key: t.id,
         primary: t.etf ? `${t.etf} · ${t.type}` : t.type,
         secondary: `${t.date} · ${t.amount.toFixed(2)} €`,
-        badge: 'Transaction',
+        badge: 'Opération',
         route: '/transactions',
       }));
 

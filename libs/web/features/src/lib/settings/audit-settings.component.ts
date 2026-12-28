@@ -3,7 +3,7 @@ import { AuditLogEntryDto } from '@patrimo/contracts';
 import { AuditLogService } from '@patrimo/data-access';
 
 const RESOURCE_LABELS: Record<string, string> = {
-  Envelope:    'Enveloppe',
+  Envelope:    'Compte',
   Transaction: 'Opération',
   Etf:         'ETF',
   Dca:         'Plan DCA',

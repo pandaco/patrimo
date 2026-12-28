@@ -2,7 +2,7 @@
 
   <div class="page-head row" style="justify-content:space-between;align-items:flex-start">
     <div>
-      <h1 class="page-title">Bilan <em>patrimonial</em></h1>
+      <h1 class="page-title">Bilan</h1>
       <p class="page-sub">{{ firstName() }} · {{ todayLabel }}</p>
     </div>
     <button class="btn primary no-print" (click)="print()">Exporter en PDF</button>
@@ -17,13 +17,13 @@
 
   <div class="card" style="padding:4px 12px;margin-bottom:20px">
     <div class="card-head" style="padding-top:12px">
-      <div class="card-title">Répartition par enveloppe</div>
+      <div class="card-title">Répartition par compte</div>
     </div>
     <div class="table-scroll">
     <table class="tbl tbl-compact">
       <thead>
         <tr>
-          <th>Enveloppe</th>
+          <th>Compte</th>
           <th class="r">Valeur</th>
           <th class="r">Part</th>
         </tr>
@@ -79,7 +79,7 @@
         <div class="sub">IR {{ formatEuro(taxEstimate().incomeTax, 0) }} + PS {{ formatEuro(taxEstimate().socialTax, 0) }}</div>
       </div>
       <div class="stat-block">
-        <div class="k"><span data-tip="Plus-values réalisées dans tes enveloppes fiscalement avantagées (PEA, AV, PER, PEE). Non imposées dans l'année — l'impôt est différé, et souvent réduit, au moment du retrait.">PV différée</span></div>
+        <div class="k"><span data-tip="Plus-values réalisées dans tes comptes à fiscalité avantageuse (PEA, AV, PER, PEE). Non imposées dans l'année — l'impôt est différé, et souvent réduit, au moment du retrait.">PV différée</span></div>
         <div class="v">{{ formatEuro(taxEstimate().deferredRealizedYtd, 2) }}</div>
         <div class="sub">PEA · AV · PER · PEE</div>
       </div>
@@ -120,7 +120,7 @@
           <tr>
             <th style="width:90px">Date</th>
             <th>Type</th>
-            <th>Enveloppe</th>
+            <th>Compte</th>
             <th class="r">Montant</th>
           </tr>
         </thead>
@@ -132,8 +132,8 @@
               <td class="muted small">{{ formatDate(transaction.date) }}</td>
               <td>{{ typeLabel.label }}</td>
               <td>{{ env?.label || '—' }}</td>
-              <td class="r num" [class.position]="typeLabel.dir === '+'" [class.neg]="typeLabel.dir === '−'">
-                {{ typeLabel.dir }}{{ formatEuro(transaction.amount, 2) }}
+              <td class="r num" >
+                {{ formatEuro(transaction.amount, 2) }}
               </td>
             </tr>
           }

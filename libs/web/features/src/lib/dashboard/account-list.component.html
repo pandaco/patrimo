@@ -1,7 +1,7 @@
 @if (accounts().length > 0) {
   <section aria-labelledby="account-list-title" data-testid="account-list">
     <div class="head">
-      <h2 id="account-list-title">Tous mes <em>comptes</em></h2>
+      <h2 id="account-list-title">Si je retire tout aujourd’hui</h2>
       @if (hasLifeInsurance()) {
         <label class="household small muted">
           Impôts déclarés
@@ -46,8 +46,9 @@
                 } @else { — }
               </td>
               <td class="amount num" data-label="Gain"
-                  [class.position]="(account.position.gain ?? 0) > 0" [class.neg]="(account.position.gain ?? 0) < 0">
-                {{ account.position.gain === null ? '—' : formatEuro(account.position.gain) }}
+                  [class.position]="!account.position.inconsistent && (account.position.gain ?? 0) > 0"
+                  [class.neg]="!account.position.inconsistent && (account.position.gain ?? 0) < 0">
+                {{ account.position.gain === null || account.position.inconsistent ? '—' : formatEuro(account.position.gain) }}
               </td>
               <td class="amount num" data-label="Impôt si je retire" [attr.title]="account.position.note">
                 {{ account.position.tax === null ? '—' : formatEuro(account.position.tax) }}

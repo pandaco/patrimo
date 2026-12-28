@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { API_BASE_URL, Etf, etfCost, etfDayPct, etfPnl, etfPnlPct, EtfService, etfValue, ExposureService, PERIOD_OPTIONS, PeriodService, PerformanceService, ExchangeRateService, TransactionService, EnvelopeService } from '@patrimo/data-access';
 import type { PerformancePeriod, VariationDto } from '@patrimo/contracts';
-import { BarComponent, DeltaComponent, PositionCardComponent, SparklineComponent, TermComponent, TipDirective, VariationComponent, formatNumber, formatQuantity, formatPercentRaw } from '@patrimo/ui';
+import { InfoComponent, BarComponent, DeltaComponent, PositionCardComponent, SparklineComponent, TipDirective, VariationComponent, formatNumber, formatQuantity, formatPercentRaw } from '@patrimo/ui';
 import { PerfChartComponent } from '../dashboard/perf-chart.component';
 import { firstValueFrom } from 'rxjs';
 import { computeRealized, startOfYearISO } from './realized-plusValue';
@@ -18,7 +18,7 @@ type AllocFilter = 'Toutes' | 'Core' | 'Satellite' | 'Obligations';
 @Component({
   selector: 'app-portfolio',
   standalone: true,
-  imports: [NgTemplateOutlet, BarComponent, DeltaComponent, PositionCardComponent, SparklineComponent, TermComponent, TipDirective, VariationComponent, PerfChartComponent],
+  imports: [NgTemplateOutlet, BarComponent, DeltaComponent, PositionCardComponent, SparklineComponent, TipDirective, VariationComponent, PerfChartComponent, InfoComponent],
   templateUrl: './portfolio.component.html',
   styleUrl: './portfolio.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

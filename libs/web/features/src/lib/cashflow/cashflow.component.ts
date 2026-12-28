@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ExchangeRateService, TransactionService } from '@patrimo/data-access';
-import { formatNumber } from '@patrimo/ui';
+import { InfoComponent, formatNumber } from '@patrimo/ui';
 import { computeMonthlyCashflow } from '../portfolio/cashflow';
 
 @Component({
   selector: 'app-cashflow',
   standalone: true,
-  imports: [],
+  imports: [InfoComponent],
   templateUrl: './cashflow.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

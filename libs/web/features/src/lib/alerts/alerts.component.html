@@ -1,11 +1,7 @@
 <div class="page">
 
   <div class="page-head">
-    <div class="page-eyebrow">{{ tabCounts().all }} alertes actives · {{ rulesWithMeta().length }} types de règles</div>
-    <h1 class="page-title">Le tracker te <em>prévient</em><br>quand quelque chose bouge.</h1>
-    <p class="page-sub">
-      Tu décides quoi surveiller, avec quels seuils, et par quel canal. Évaluation toutes les heures.
-    </p>
+    <h1 class="page-title">Alertes <ui-info text="Tu choisis quoi surveiller et à partir de quel seuil. Vérifié toutes les heures." /></h1>
   </div>
 
   <div class="grid split-l">
@@ -41,7 +37,7 @@
             </div>
             <div class="actions">
               <button class="btn sm" (click)="dismiss(alert.id)">Ignorer</button>
-              <button class="btn sm primary">{{ alert.cta }}</button>
+              <a class="btn sm primary" [routerLink]="alertRoute(alert.type)">{{ alert.cta }}</a>
             </div>
           </div>
         } @empty {

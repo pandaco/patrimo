@@ -2,17 +2,14 @@
 <div>
 
   <div class="page-head">
-    <h1 class="page-title">Indicateurs <em>clés</em></h1>
-    <p class="page-sub">
-      Les 11 métriques pour piloter ton patrimoine — réordonne les tuiles secondaires à ta guise.
-    </p>
+    <h1 class="page-title">Indicateurs</h1>
   </div>
 
   @if (isEmpty()) {
     <div class="card" style="padding:28px;background:var(--paper-2)">
       <h2 style="font-size:16px;margin:0 0 8px">Pas encore de données</h2>
       <p class="muted" style="margin:0 0 14px">
-        Ces indicateurs se calculent à partir de tes enveloppes et de tes opérations.
+        Ces indicateurs se calculent à partir de tes comptes et de tes opérations.
       </p>
       <a class="btn sm primary" routerLink="/transactions">Saisir une première opération →</a>
     </div>

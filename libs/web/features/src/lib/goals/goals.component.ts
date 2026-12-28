@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CreateGoalDto, GoalDto } from '@patrimo/contracts';
 import { EnvelopeService, GoalService, PerformanceService, ExchangeRateService, ToastService } from '@patrimo/data-access';
-import { BarComponent } from '@patrimo/ui';
+import { InfoComponent, BarComponent } from '@patrimo/ui';
 import { GoalProgress, GoalStatus, goalProgress } from './goal-progress';
 
 interface Draft {
@@ -33,7 +33,7 @@ interface GoalCard {
 @Component({
   selector: 'app-goals',
   standalone: true,
-  imports: [BarComponent],
+  imports: [BarComponent, InfoComponent],
   templateUrl: './goals.component.html',
   styleUrl: './goals.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,12 +1,7 @@
 <div class="page">
 
   <div class="page-head">
-    <div class="page-eyebrow">Stratégie · étape {{ step() }}/{{ steps.length }}</div>
-    <h1 class="page-title">Cibles <em>d'allocation</em></h1>
-    <p class="page-sub">
-      Définis tes cibles niveau par niveau. Chaque section doit sommer à 100 %
-      (sauf ETF / enveloppe que tu peux laisser vides pour les ignorer).
-    </p>
+    <h1 class="page-title">Répartition cible <ui-info text="Chaque étape doit faire 100 %. Les cibles par fonds et par compte sont facultatives." /></h1>
   </div>
 
   <!-- STEPPER -->
@@ -173,33 +168,33 @@
     <!-- STEP 4 — PER ENVELOPE -->
     @if (step() === 4) {
       <h3 style="font-size:13px;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink-3);margin:0 0 10px">
-        Par enveloppe
+        Par compte
         <span class="num small" [class.position]="envSum() === 100" [class.neg]="envSum() > 0 && envSum() !== 100"
               style="margin-left:8px">Σ = {{ envSum() }} %</span>
         <span class="muted tiny" style="margin-left:8px">(laisse tout à 0 pour ignorer)</span>
       </h3>
       <p class="muted small" style="margin:0 0 14px">
-        Répartition cible par type d'enveloppe (PEA, CTO, AV, …). Utile si tu veux piloter
+        Répartition cible par type de compte (PEA, CTO, AV, …). Utile si tu veux piloter
         l'optimisation fiscale en plus du couple actions/obligations.
       </p>
       <details class="explainer" style="margin:0 0 16px">
-        <summary>Comprendre la répartition par enveloppe</summary>
+        <summary>Comprendre la répartition par compte</summary>
         <div class="explainer-body">
-          <p>Une <b>enveloppe</b> est le contenant fiscal (PEA, CTO, assurance-vie, PER, livret). Le même ETF n'est pas imposé pareil selon où tu le loges.</p>
+          <p>Un <b>compte</b> est le contenant fiscal (PEA, CTO, assurance-vie, PER, livret). Le même ETF n'est pas imposé pareil selon où tu le loges.</p>
           <p>Repères : privilégie le <b>PEA</b> pour les actions éligibles (gains exonérés d'impôt sur le revenu après 5 ans), le <b>CTO</b> pour ce qui n'entre pas en PEA, l'<b>AV / PER</b> pour le long terme et la transmission, les <b>livrets</b> pour l'épargne de précaution disponible.</p>
         </div>
       </details>
       @if (envTargets().length === 0) {
         <div style="padding:4px 0">
-          <p class="muted small" style="margin:0 0 10px">Aucune enveloppe trouvée — commence par déclarer où ton argent est placé.</p>
-          <a class="btn sm" routerLink="/wealth">+ Créer une enveloppe</a>
+          <p class="muted small" style="margin:0 0 10px">Aucun compte trouvé — commence par déclarer où ton argent est placé.</p>
+          <a class="btn sm" routerLink="/wealth">+ Créer un compte</a>
         </div>
       } @else {
         <div class="table-scroll">
         <table class="tbl" style="font-size:13px">
           <thead>
             <tr>
-              <th>Enveloppe</th>
+              <th>Compte</th>
               <th class="r" style="width:120px">Cible %</th>
               <th class="r" style="width:60px"></th>
             </tr>

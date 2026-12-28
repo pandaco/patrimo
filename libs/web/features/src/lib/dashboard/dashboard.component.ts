@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AlertService, AuthService, EnvelopeService, EtfService, ExchangeRateService, PERIOD_OPTIONS, PeriodService, PerformanceService, PreferencesService, TransactionService, etfCost, etfValue } from '@patrimo/data-access';
-import { AlertType, PerformancePeriod, PerformanceSeriesDto, WealthCategory, WealthReturnKey, WealthSeriesDto } from '@patrimo/contracts';
+import { PerformancePeriod, PerformanceSeriesDto, WealthCategory, WealthReturnKey, WealthSeriesDto } from '@patrimo/contracts';
 import { SparklineComponent, TermComponent, TipDirective, VariationComponent, formatNumber, formatPercent } from '@patrimo/ui';
 import { alertRoute } from '../alerts/alert-route';
 import { PerfChartComponent } from './perf-chart.component';
@@ -55,7 +55,6 @@ export class DashboardComponent {
   private readonly router     = inject(Router);
   protected readonly exchangeRateService       = inject(ExchangeRateService);
 
-  protected readonly firstName      = computed(() => this.auth.user()?.firstName ?? '');
   protected readonly fxRate         = this.exchangeRateService.rate;
   protected readonly displayCurrency = this.exchangeRateService.displayCurrency;
 
@@ -111,7 +110,7 @@ export class DashboardComponent {
   // "Configuration X/5" checklist — derived live, disappears at 5/5.
   protected readonly configSteps = computed(() => [
     { label: 'Définir ton profil investisseur', done: this.preferences.current().onboardingDone,           route: '/welcome' },
-    { label: 'Créer ta première enveloppe',     done: this.envelopes.all().length > 0,               route: '/wealth' },
+    { label: 'Créer ton premier compte',     done: this.envelopes.all().length > 0,               route: '/wealth' },
     { label: 'Saisir ta première opération',    done: this.txService.all().length > 0,               route: '/transactions' },
     { label: 'Choisir ton allocation cible',    done: this.preferences.current().allocationTargets !== null, route: '/settings/allocation' },
     { label: 'Fixer ton épargne mensuelle',     done: this.preferences.current().monthlyTarget > 0,        route: '/settings/preferences' },

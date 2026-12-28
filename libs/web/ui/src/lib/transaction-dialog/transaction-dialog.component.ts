@@ -209,12 +209,12 @@ export class TransactionDialogComponent {
     this.error.set(null);
 
     const env = this.selectedEnv();
-    if (!env) { this.error.set('Aucune enveloppe sélectionnée'); return false; }
+    if (!env) { this.error.set('Aucun compte sélectionné'); return false; }
 
     if (this.isTransfer()) {
       const target = this.targetEnvelopeId();
       if (!target || target === env.id) {
-        this.error.set('Choisis une enveloppe de destination différente');
+        this.error.set('Choisis un autre compte de destination');
         return false;
       }
       if ((this.amount() ?? 0) <= 0) { this.error.set('Montant invalide'); return false; }

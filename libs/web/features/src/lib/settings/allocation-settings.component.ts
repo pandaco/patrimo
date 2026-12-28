@@ -5,7 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
 import { AllocationTargetsDto, UpdateUserPreferencesDto } from '@patrimo/contracts';
 import { EnvelopeService, EtfService, PreferencesService } from '@patrimo/data-access';
-import { EtfDialogComponent } from '@patrimo/ui';
+import { InfoComponent, EtfDialogComponent } from '@patrimo/ui';
 
 interface EtfTargetRow { ticker: string; pct: number }
 interface EnvTargetRow { glyph:  string; pct: number }
@@ -44,13 +44,13 @@ const WIZARD_STEPS: WizardStep[] = [
   { id: 1, label: 'Stratégique', hint: 'Actions vs Obligations'        },
   { id: 2, label: 'Tactique',    hint: 'Core / Satellite / Obligations' },
   { id: 3, label: 'Par ETF',     hint: 'Poids cible par ligne'          },
-  { id: 4, label: 'Par enveloppe', hint: 'Répartition par contenant'    },
+  { id: 4, label: 'Par compte', hint: 'Répartition par contenant'    },
 ];
 
 @Component({
   selector: 'app-allocation-settings',
   standalone: true,
-  imports: [FormsModule, UpperCasePipe, RouterLink],
+  imports: [FormsModule, UpperCasePipe, RouterLink, InfoComponent],
   templateUrl: './allocation-settings.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -258,7 +258,7 @@ export class AllocationSettingsComponent {
       this.error.set('La cible ETF doit sommer à 100 % (ou être vide).'); return;
     }
     if (this.envSum() > 0 && Math.abs(this.envSum() - 100) > 0.01) {
-      this.error.set('La cible enveloppe doit sommer à 100 % (ou être vide).'); return;
+      this.error.set('La cible par compte doit sommer à 100 % (ou être vide).'); return;
     }
 
     const allocationTargets: AllocationTargetsDto = {

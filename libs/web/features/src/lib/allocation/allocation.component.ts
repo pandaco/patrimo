@@ -6,7 +6,7 @@ import {
   PreferencesService, StrategyVersionService, ToastService, TransactionService,
 } from '@patrimo/data-access';
 import { AllocationTargetsDto, RebalancePlanDto, StrategyVersionDto } from '@patrimo/contracts';
-import { DeltaComponent, DonutComponent, TermComponent, TipDirective, formatNumber, formatQuantity, formatPercent } from '@patrimo/ui';
+import { InfoComponent, DeltaComponent, DonutComponent, TermComponent, TipDirective, formatNumber, formatQuantity, formatPercent } from '@patrimo/ui';
 
 interface SliceRow { label: string; value: number; pct: number; color: string }
 
@@ -45,7 +45,7 @@ const CURRENCY_COLORS: Record<string, string> = {
 @Component({
   selector: 'app-allocation',
   standalone: true,
-  imports: [RouterLink, DeltaComponent, DonutComponent, TermComponent, TipDirective],
+  imports: [RouterLink, DeltaComponent, DonutComponent, TermComponent, TipDirective, InfoComponent],
   templateUrl: './allocation.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -291,7 +291,7 @@ export class AllocationComponent {
       { ok: Math.abs(sumStrat  - 100) < 0.01, warn: false, label: 'Somme stratégique = 100 %', detail: `${t.strategic.stocks} + ${t.strategic.bonds}` },
       { ok: Math.abs(sumTactic - 100) < 0.01, warn: false, label: 'Somme tactique = 100 %',    detail: `${t.tactic.core} + ${t.tactic.satellite} + ${t.tactic.bonds}` },
       { ok: etfValues.length === 0 || Math.abs(sumEtf - 100) < 0.01, warn: false, label: 'Somme ETF = 100 %', detail: etfValues.length ? etfValues.join(' + ') : '—' },
-      { ok: envValues.length === 0 || Math.abs(sumEnv - 100) < 0.01, warn: false, label: 'Somme enveloppes = 100 %', detail: envValues.length ? envValues.join(' + ') : 'non définie' },
+      { ok: envValues.length === 0 || Math.abs(sumEnv - 100) < 0.01, warn: false, label: 'Somme des comptes = 100 %', detail: envValues.length ? envValues.join(' + ') : 'non définie' },
       { ok: !drift5, warn: drift5, label: 'Drift ETF < 5 pts', detail: drift5 ? 'Drift > 5 pts détecté' : 'Tous dans la tolérance' },
     ];
   });

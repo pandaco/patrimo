@@ -1,13 +1,7 @@
 <div class="page">
 
   <div class="page-head">
-    <div class="page-eyebrow">Calendrier · fenêtre navigable</div>
-    <h1 class="page-title">Les <em>événements</em> qui<br>comptent pour ton patrimoine.</h1>
-    <p class="page-sub">
-      Reconstruit depuis ton historique d'opérations : dividendes reçus,
-      jalons d'enveloppe (anniversaires PEA / PEA-PME). Les versements futurs
-      arriveront quand le module DCA programmé sera en place.
-    </p>
+    <h1 class="page-title">Dividendes et dates clés <ui-info text="Reconstruit depuis tes opérations : dividendes reçus et anniversaires de tes PEA." /></h1>
   </div>
 
   <!-- SUMMARY STATS -->
@@ -18,7 +12,7 @@
       <div class="muted small" style="margin-top:4px">{{ divCount() }} paiement{{ divCount() === 1 ? '' : 's' }}</div>
     </div>
     <div class="card tight">
-      <div class="eyebrow" style="margin-bottom:6px">Jalons d'enveloppe</div>
+      <div class="eyebrow" style="margin-bottom:6px">Jalons de compte</div>
       <div class="serif" style="font-size:26px;line-height:1;letter-spacing:-0.01em">{{ milestoneCount() }}</div>
       <div class="muted small" style="margin-top:4px">PEA / PEA-PME · 5 ans</div>
     </div>
@@ -223,7 +217,7 @@
     </span>
     <span class="row gap-12">
       <span style="width:10px;height:10px;border-radius:3px;background:var(--warn)"></span>
-      Jalon enveloppe
+      Jalon compte
     </span>
     <span class="muted" style="margin-left:auto;font-size:11px">
       Les événements à venir sont semi-transparents.

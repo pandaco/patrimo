@@ -3,7 +3,7 @@
   <div class="modal-head">
     <div>
       <div style="font-size:11.5px;font-weight:500;color:var(--ink-3);margin-bottom:4px">
-        {{ editing ? 'Modifier l\'enveloppe' : 'Nouvelle enveloppe' }}
+        {{ editing ? 'Modifier le compte' : 'Nouveau compte' }}
       </div>
       <div class="modal-title" id="env-modal-title">
         {{ editing ? 'Édite ton ' : 'Ajoute un ' }}<em>compte</em>
@@ -82,7 +82,7 @@
   <div class="modal-foot">
     <button class="btn ghost"  (click)="close()" [disabled]="submitting()">Annuler</button>
     <button class="btn primary" (click)="save()"  [disabled]="submitting()">
-      {{ submitting() ? 'Enregistrement…' : (editing ? 'Mettre à jour' : 'Créer l\'enveloppe') }}
+      {{ submitting() ? 'Enregistrement…' : (editing ? 'Mettre à jour' : 'Créer le compte') }}
     </button>
   </div>
 

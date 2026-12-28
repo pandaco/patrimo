@@ -3,21 +3,10 @@
   <div class="page-head">
     <div class="row">
       <div class="grow">
-        <div class="page-eyebrow">
-          Journal — {{ totalCount() }} opérations
-          @if (loading() && totalCount() > 0) {
-            <span class="muted tiny" aria-live="polite" style="margin-left:8px">· mise à jour…</span>
-          }
-        </div>
-        <h1 class="page-title">Toutes les <em>opérations</em></h1>
-        <p class="page-sub">
-          Une seule source de vérité.
-          <span data-tip="Prix de Revient Unitaire : prix moyen d'achat de tes parts, frais inclus. Recalculé à chaque achat.">PRU</span>,
-          cash, positions, plus-values latentes —
-          tout est recalculé à la volée depuis cette table.
-        </p>
+        <h1 class="page-title">
+          Opérations <span class="muted" data-testid="transaction-count">{{ totalCount() }}</span>
+        </h1>
       </div>
-      <button class="btn primary" data-testid="open-transaction-dialog" (click)="openNewTx()">+ Nouvelle opération</button>
     </div>
   </div>
 
@@ -46,16 +35,16 @@
   <div class="row" style="margin-bottom:16px;gap:8px;flex-wrap:wrap">
     <input
       type="search"
-      placeholder="Filtrer : ticker, enveloppe, courtier…"
+      placeholder="Filtrer : ticker, compte, courtier…"
       [value]="searchQuery()"
       (input)="searchQuery.set($any($event.target).value)"
       aria-label="Recherche dans le journal"
       style="flex:1;min-width:180px;max-width:320px;padding:6px 10px;font-size:12.5px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);color:var(--ink)"
     />
     <select [value]="envelopeFilter()" (change)="envelopeFilter.set($any($event.target).value)"
-            aria-label="Filtrer par enveloppe"
+            aria-label="Filtrer par compte"
             style="padding:6px 10px;font-size:12.5px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);color:var(--ink)">
-      <option value="" [selected]="envelopeFilter() === ''">Toutes les enveloppes</option>
+      <option value="" [selected]="envelopeFilter() === ''">Tous les comptes</option>
       @for (env of envelopes(); track env.id) {
         <option [value]="env.id" [selected]="envelopeFilter() === env.id">{{ env.label }} — {{ env.broker }}</option>
       }
@@ -102,7 +91,7 @@
       } @else {
         <span class="pill"><span class="dot"></span>À compléter</span>
         <span class="muted small">
-          {{ unfunded().length }} enveloppe{{ unfunded().length > 1 ? 's ont' : ' a' }} des achats sans versement saisi :
+          {{ unfunded().length }} compte{{ unfunded().length > 1 ? 's ont' : ' a' }} des achats sans versement saisi :
           ajoute les virements pour suivre tes apports et ton cash.
         </span>
       }
@@ -115,12 +104,12 @@
         <table class="tbl" style="font-size:12px">
           <thead>
             <tr>
-              <th>Enveloppe</th>
+              <th>Compte</th>
               <th class="r">Dépôts</th>
               <th class="r">Retraits</th>
               <th class="r">Achats</th>
               <th class="r">Ventes</th>
-              <th class="r" data-tip="Dividendes et intérêts encaissés — ils augmentent le cash de l'enveloppe.">Div/Int</th>
+              <th class="r" data-tip="Dividendes et intérêts encaissés — ils augmentent le cash du compte.">Div/Int</th>
               <th class="r" data-tip="Dépôts − retraits − achats + ventes + dividendes. Négatif = achat non financé par un dépôt.">Solde cash</th>
             </tr>
           </thead>
@@ -129,12 +118,12 @@
               @let env = getEnv(row.envId);
               <tr>
                 <td>{{ env?.code ?? row.envId }}</td>
-                <td class="r num small position">+{{ formatEuro(row.deposits, 0) }}</td>
-                <td class="r num small neg">−{{ formatEuro(row.withdrawals, 0) }}</td>
-                <td class="r num small neg">−{{ formatEuro(row.buys, 0) }}</td>
-                <td class="r num small position">+{{ formatEuro(row.sells, 0) }}</td>
+                <td class="r num small">+{{ formatEuro(row.deposits, 0) }}</td>
+                <td class="r num small">−{{ formatEuro(row.withdrawals, 0) }}</td>
+                <td class="r num small">−{{ formatEuro(row.buys, 0) }}</td>
+                <td class="r num small">+{{ formatEuro(row.sells, 0) }}</td>
                 <td class="r num small position">+{{ formatEuro(row.dividends, 0) }}</td>
-                <td class="r num" [class.position]="row.cashBalance >= 0" [class.neg]="row.cashBalance < 0">
+                <td class="r num bold">
                   {{ formatEuro(row.cashBalance, 2) }}
                 </td>
               </tr>
@@ -180,9 +169,6 @@
       <div class="row" style="padding:0 4px 8px;border-bottom:1px solid var(--rule)">
         <span class="serif-italic" style="font-size:18px;text-transform:capitalize">{{ group.label }}</span>
         <span class="muted small">{{ group.transactions.length }} opération{{ group.transactions.length > 1 ? 's' : '' }}</span>
-        <span style="margin-left:auto" class="num" [class.position]="group.total >= 0" [class.neg]="group.total < 0">
-          {{ group.total >= 0 ? '+' : '−' }} {{ formatEuro(abs(group.total), 2) }}
-        </span>
       </div>
       <div class="table-scroll">
       <table class="tbl tbl-compact">
@@ -191,7 +177,7 @@
             <th style="width:80px">Date</th>
             <th style="width:36px"></th>
             <th>Opération</th>
-            <th style="width:110px">Enveloppe</th>
+            <th style="width:110px">Compte</th>
             <th class="r" style="width:70px">Qté</th>
             <th class="r" style="width:90px">Prix</th>
             <th class="r" style="width:70px">Frais</th>
@@ -209,8 +195,7 @@
                 <div class="num small">{{ formatDate(transaction.date) }}</div>
               </td>
               <td style="width:36px">
-                <span class="env-glyph" style="width:24px;height:24px;font-size:11px"
-                  [style.background]="typeSymBg(transaction.type)">{{ typeLabel.sym }}</span>
+                <span class="type-symbol" [class.income]="isIncome(transaction.type)" aria-hidden="true">{{ typeLabel.sym }}</span>
               </td>
               <td>
                 <div style="font-size:14px">
@@ -240,15 +225,15 @@
                 @if (transaction.fees > 0) { <span class="num small muted">{{ formatNumber(transaction.fees, 2) }} €</span> }
               </td>
               <td class="r" style="width:130px">
-                <span class="num" [class.position]="typeLabel.dir === '+'" [class.neg]="typeLabel.dir === '−'">
-                  {{ typeLabel.dir === '+' ? '+' : '−' }} {{ formatEuro(transaction.amount, 2) }}
+                <span class="num" [class.position]="isIncome(transaction.type)">
+                  {{ isIncome(transaction.type) ? '+ ' : '' }}{{ formatEuro(transaction.amount, 2) }}
                 </span>
               </td>
               <td style="width:104px" class="r">
                 <div style="display:inline-flex;gap:4px;align-items:center">
                   @if (transaction.transferId) {
                     <span class="muted" style="font-size:13px;cursor:help"
-                          data-tip="Jambe d'un transfert entre enveloppes — non éditable. La suppression retire les deux jambes.">⇄</span>
+                          data-tip="Jambe d'un transfert entre comptes — non éditable. La suppression retire les deux jambes.">⇄</span>
                   } @else {
                     <button class="btn icon ghost" (click)="openDuplicateTx(transaction)"
                             aria-label="Dupliquer l'opération" title="Dupliquer (mêmes champs, date du jour)">⧉</button>

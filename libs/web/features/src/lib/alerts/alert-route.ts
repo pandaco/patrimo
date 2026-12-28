@@ -1,7 +1,5 @@
-import { AlertType } from '@patrimo/contracts';
-
 /** Page où l'on traite ce que l'alerte signale. */
-export function alertRoute(type: AlertType): string {
+export function alertRoute(type: string): string {
   switch (type) {
     case 'CASH_IDLE':         return '/tools/dca';
     case 'PLAFOND_NEAR':      return '/wealth';

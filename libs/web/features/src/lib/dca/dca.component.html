@@ -1,13 +1,7 @@
 <div class="page">
 
   <div class="page-head">
-    <div class="page-eyebrow">Dollar Cost Averaging</div>
-    <h1 class="page-title">Lance ton <em><span data-tip="Dollar Cost Averaging — stratégie d'investissement régulier d'un montant fixe, quelle que soit la valorisation du marché. Lisse le risque d'entrer au mauvais moment.">DCA</span></em> du mois.</h1>
-    <p class="page-sub">
-      Indique un montant, l'app le répartit selon ta cible. Avec correction,
-      elle privilégie les ETF sous-pondérés ; sans correction, elle applique
-      simplement la cible globale.
-    </p>
+    <h1 class="page-title">Achat régulier <ui-info text="Indique un montant : il est réparti selon ta cible. Avec la correction, les fonds en retard passent d’abord." /></h1>
   </div>
 
   <details class="explainer">
@@ -73,7 +67,7 @@
       </div>
 
       <div class="field" style="margin-bottom:14px">
-        <label for="dca-env">Enveloppe cible</label>
+        <label for="dca-env">Compte</label>
         <select id="dca-env" [ngModel]="envelopeId()" (ngModelChange)="envelopeId.set($event)">
           @for (env of envelopes(); track env.id) {
             <option [value]="env.id">{{ env.label }} — {{ env.broker }}</option>

@@ -1,0 +1,7 @@
+.type-symbol {
+  display: inline-grid; place-items: center;
+  width: 26px; height: 26px; border-radius: 8px;
+  background: var(--brand-soft); color: var(--brand-ink);
+  font-size: 12px; font-weight: 600;
+  &.income { background: var(--gain-soft); color: var(--gain); }
+}

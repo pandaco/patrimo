@@ -13,7 +13,7 @@ import { AuthService } from '@patrimo/data-access';
           <div class="brand-mark" style="margin:0 auto 20px" aria-hidden="true">P</div>
           <h1 class="page-title" style="font-size:32px;margin-bottom:8px">Patrimo</h1>
           <p class="muted" style="margin-bottom:28px">
-            Le tableau de bord patrimonial pour suivre toutes tes enveloppes
+            Le tableau de bord patrimonial pour suivre tous tes comptes
             (PEA, CTO, AV…), tes ETF et ton cash en un seul endroit.
           </p>
         </div>
@@ -46,7 +46,7 @@ import { AuthService } from '@patrimo/data-access';
           <li style="display:flex;gap:14px;align-items:flex-start">
             <span class="step-num">1</span>
             <div>
-              <div style="font-size:13.5px;font-weight:500;color:var(--ink)">Déclare tes enveloppes</div>
+              <div style="font-size:13.5px;font-weight:500;color:var(--ink)">Déclare tes comptes</div>
               <div class="muted tiny" style="margin-top:2px">
                 Saisis tes comptes (PEA, CTO, AV, Livret A…) — nom du courtier
                 et solde de départ. Tu peux modifier à tout moment.

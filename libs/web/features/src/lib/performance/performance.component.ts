@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { EnvelopeService, EtfService, ExchangeRateService, PERIOD_OPTIONS, PerformanceService, PreferencesService, TransactionService } from '@patrimo/data-access';
 import { PerformancePeriod } from '@patrimo/contracts';
-import { DeltaComponent, TipDirective, formatNumber, formatPercent, formatPercentRaw } from '@patrimo/ui';
+import { InfoComponent, DeltaComponent, TipDirective, formatNumber, formatPercent, formatPercentRaw } from '@patrimo/ui';
 import { PerfChartComponent } from '../dashboard/perf-chart.component';
 import { computeTri } from '../portfolio/tri';
 
@@ -35,7 +35,7 @@ function shortFr(iso: string): string {
 @Component({
   selector: 'app-performance',
   standalone: true,
-  imports: [RouterLink, DeltaComponent, PerfChartComponent, TipDirective],
+  imports: [RouterLink, DeltaComponent, PerfChartComponent, TipDirective, InfoComponent],
   templateUrl: './performance.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,16 +1,15 @@
 <div class="page" data-testid="envelope-detail">
   @if (envelope(); as env) {
     <div class="page-head">
-      <div class="page-eyebrow"><a routerLink="/wealth" class="back-link">← Patrimoine</a></div>
       <h1 class="page-title">
         <ui-env-glyph [env]="env" [size]="34" />
         {{ env.label }} <em>{{ env.broker }}</em>
       </h1>
-      <p class="page-sub">Ouverte le {{ formatDate(env.openedAt) }}</p>
+      <p class="page-sub">Ouvert le {{ formatDate(env.openedAt) }}</p>
     </div>
 
     <div class="section-head">
-      <h2 class="section-title">Où en <em>est-elle ?</em></h2>
+      <h2 class="section-title">Évolution</h2>
       <div class="section-right">
         <div class="tabs" role="tablist" aria-label="Période de la variation">
           @for (option of periodOptions; track option.id) {
@@ -57,7 +56,7 @@
     </div>
     <div class="card" style="padding:4px 12px;margin-bottom:24px">
       @if (detail().positions.length === 0) {
-        <p class="muted small empty">Aucune position : cette enveloppe ne détient pas de titre.</p>
+        <p class="muted small empty">Aucune position : ce compte ne détient pas de titre.</p>
       } @else {
         <div class="table-scroll">
           <table class="tbl" data-testid="envelope-positions">
@@ -94,7 +93,7 @@
     </div>
     <div class="card" style="padding:4px 12px;margin-bottom:24px">
       @if (detail().recent.length === 0) {
-        <p class="muted small empty">Aucune opération saisie sur cette enveloppe.</p>
+        <p class="muted small empty">Aucune opération saisie sur ce compte.</p>
       } @else {
         <div class="table-scroll">
           <table class="tbl" data-testid="envelope-recent">
@@ -117,8 +116,8 @@
   } @else {
     <div class="page-head">
       <div class="page-eyebrow"><a routerLink="/wealth" class="back-link">← Patrimoine</a></div>
-      <h1 class="page-title">Enveloppe <em>introuvable</em></h1>
-      <p class="page-sub">Elle a peut-être été supprimée. Revenez au Patrimoine pour choisir une enveloppe.</p>
+      <h1 class="page-title">Compte <em>introuvable</em></h1>
+      <p class="page-sub">Il a peut-être été supprimé.</p>
     </div>
   }
 </div>

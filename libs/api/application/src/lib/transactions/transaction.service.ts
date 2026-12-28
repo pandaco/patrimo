@@ -190,7 +190,7 @@ export class TransactionService {
       const envelopeId = envelopeIds.get(envelope.toLowerCase());
       const etfIsin = instrument ? isins.get(instrument.toLowerCase()) : undefined;
       if (!envelopeId) {
-        errors.push({ line, reason: `enveloppe inconnue « ${envelope} »` });
+        errors.push({ line, reason: `compte inconnu « ${envelope} »` });
         continue;
       }
       if (instrument && !etfIsin) {

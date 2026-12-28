@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { MatDialog } from '@angular/material/dialog';
 import { API_BASE_URL, EnvelopeService, EtfService, ExchangeRateService, ToastService, Transaction, TransactionService, TransactionType } from '@patrimo/data-access';
-import { EntryDialogComponent, EnvGlyphComponent, formatDate, formatNumber, formatQuantity, TipDirective, TransactionDialogComponent } from '@patrimo/ui';
+import { EnvGlyphComponent, formatDate, formatNumber, formatQuantity, TipDirective, TransactionDialogComponent } from '@patrimo/ui';
 import { firstValueFrom } from 'rxjs';
 
 type FilterType = TransactionType | 'ALL';
@@ -22,7 +22,6 @@ const FILTER_OPTIONS: { id: FilterType; label: string }[] = [
 export interface TxGroup {
   month: string;
   label: string;
-  total: number;
   transactions: Transaction[];
 }
 
@@ -31,6 +30,7 @@ export interface TxGroup {
   standalone: true,
   imports: [EnvGlyphComponent, TipDirective],
   templateUrl: './transactions.component.html',
+  styleUrl: './transactions.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TransactionsComponent {
@@ -105,7 +105,6 @@ export class TransactionsComponent {
   }
 
   protected readonly groups = computed<TxGroup[]>(() => {
-    const lbls = this.labels;
     const filtered = this.filtered();
 
     const map = new Map<string, Transaction[]>();
@@ -122,8 +121,7 @@ export class TransactionsComponent {
         const d = new Date(month + '-01');
         const label = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
         const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
-        const total = sorted.reduce((a, t) => a + (lbls[t.type].dir === '+' ? 1 : -1) * t.amount, 0);
-        return { month, label, total, transactions: sorted };
+        return { month, label, transactions: sorted };
       });
   });
 
@@ -190,7 +188,6 @@ export class TransactionsComponent {
   protected readonly formatNumber  = formatNumber;
   protected readonly formatQuantity  = formatQuantity;
   protected readonly formatDate = formatDate;
-  protected readonly abs     = Math.abs;
 
   protected getEnv(id: string) {
     return this.envelopes().find(e => e.id === id);
@@ -200,17 +197,9 @@ export class TransactionsComponent {
     return isin ? this.etfs().find(e => e.isin === isin) : null;
   }
 
-  protected typeSymBg(type: TransactionType): string {
-    return ['BUY','SELL'].includes(type) ? 'var(--ink)'
-      : this.labels[type].dir === '+' ? 'var(--gain)' : 'var(--loss)';
-  }
-
-  protected async openNewTx(): Promise<void> {
-    this.dialog.open(EntryDialogComponent, {
-      panelClass: 'transaction-dialog-panel',
-      maxWidth: 'min(580px, calc(100vw - 24px))',
-      width: '100%',
-    });
+  /** Seuls ces encaissements sont un gain : un versement ou une vente ne l'est pas. */
+  protected isIncome(type: TransactionType): boolean {
+    return type === 'DIVIDEND' || type === 'INTEREST';
   }
 
   protected async openDuplicateTx(transaction: Transaction): Promise<void> {

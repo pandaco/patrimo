@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EnvelopeService, ExchangeRateService, PreferencesService, TransactionService } from '@patrimo/data-access';
-import { formatNumber } from '@patrimo/ui';
+import { InfoComponent, formatNumber } from '@patrimo/ui';
 import { computeProjection } from '../portfolio/projection';
 import { computeTri } from '../portfolio/tri';
 import { WealthChartComponent } from '../dashboard/wealth-chart.component';
@@ -9,7 +9,7 @@ import { WealthChartComponent } from '../dashboard/wealth-chart.component';
 @Component({
   selector: 'app-projection',
   standalone: true,
-  imports: [FormsModule, WealthChartComponent],
+  imports: [FormsModule, WealthChartComponent, InfoComponent],
   templateUrl: './projection.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

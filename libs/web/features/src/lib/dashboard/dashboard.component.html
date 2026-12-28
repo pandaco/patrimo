@@ -6,7 +6,7 @@
       <span class="dot" [class.open]="marketOpen()" [class.closed]="!marketOpen()"></span>
       {{ todayLabel() }} · {{ marketLabel() }}
     </div>
-    <h1 class="page-title">Bonjour <em>{{ firstName() || '…' }}.</em></h1>
+    <h1 class="page-title">Vue détaillée</h1>
     @if (!isEmpty()) {
       <p class="page-sub">
         @let day = greeting();
@@ -35,7 +35,7 @@
       <ol class="grid cols-3" style="list-style:none;padding:0;margin:0 0 18px">
         <li class="onboarding-step">
           <span class="onboarding-num">1</span>
-          <h3>Crée tes enveloppes</h3>
+          <h3>Crée tes comptes</h3>
           <p>PEA, CTO, AV, Livret A — décris où ton argent dort déjà.</p>
           <a class="btn sm primary" routerLink="/wealth">Ouvrir Patrimoine →</a>
         </li>
@@ -60,7 +60,7 @@
         <ui-term term="TER">TER</ui-term>, <ui-term term="Capitalisant">capitalisant</ui-term>
         ou <ui-term term="Drift">drift</ui-term> — ou ouvre
         <a routerLink="/tools/glossary" style="color:var(--ink)">le glossaire</a>
-        pour la fiscalité enveloppe par enveloppe.
+        pour la fiscalité compte par compte.
       </p>
     </div>
   } @else {
@@ -76,7 +76,7 @@
                       role="tab" [attr.aria-selected]="chartMode() === 'perf'">vs indice %</button>
             </div>
             @if (chartMode() === 'wealth') {
-              <select class="wealth-category-select" (change)="setWealthFilter($event)" aria-label="Filtrer par catégorie ou enveloppe">
+              <select class="wealth-category-select" (change)="setWealthFilter($event)" aria-label="Filtrer par catégorie ou compte">
                 <option value="all" [selected]="wealthFilter() === 'all'">Patrimoine financier</option>
                 <optgroup label="Catégories">
                   @for (cat of wealthFilterCategories; track cat.id) {
@@ -84,7 +84,7 @@
                   }
                 </optgroup>
                 @if (wealthFilterEnvelopes().length > 0) {
-                  <optgroup label="Enveloppes">
+                  <optgroup label="Comptes">
                     @for (env of wealthFilterEnvelopes(); track env.id) {
                       <option [value]="env.id" [selected]="env.id === wealthFilter()">{{ env.label }}</option>
                     }
@@ -201,7 +201,7 @@
 
         @if (portfolioCost() > 0) {
           <div class="hero-metric">
-            <div class="hero-metric-label"><span data-tip="L'argent réellement sorti de ta poche : tes dépôts (moins les retraits) quand tu les saisis, sinon tes achats nets — par enveloppe, sans jamais compter deux fois le même euro. Les virements entre enveloppes sont ignorés.">Montant versé</span></div>
+            <div class="hero-metric-label"><span data-tip="L'argent réellement sorti de ta poche : tes dépôts (moins les retraits) quand tu les saisis, sinon tes achats nets — par compte, sans jamais compter deux fois le même euro. Les virements entre comptes sont ignorés.">Montant versé</span></div>
             <div class="hero-metric-value">{{ formatEuro(totalContributed(), 0) }}</div>
             <div class="hero-metric-cap">dépôts et achats · depuis le début</div>
           </div>
@@ -348,7 +348,7 @@
         </div>
         <div class="actions">
           <button class="btn sm" (click)="dismissAlert(alert.id)">Ignorer</button>
-          <a class="btn sm primary" [routerLink]="alertRoute($any(alert.type))">{{ alert.cta }}</a>
+          <a class="btn sm primary" [routerLink]="alertRoute(alert.type)">{{ alert.cta }}</a>
         </div>
       </div>
     }

@@ -229,9 +229,9 @@ export class WealthComponent {
 
   protected async deleteEnvelope(env: Envelope): Promise<void> {
     if (!confirm(
-      `Supprimer l'enveloppe « ${env.label} » ?\n\n` +
+      `Supprimer le compte « ${env.label} » ?\n\n` +
       `Cette action est irréversible et supprime AUSSI toutes les opérations ` +
-      `enregistrées sur cette enveloppe.`,
+      `enregistrées sur ce compte.`,
     )) return;
     try {
       // EnvelopeService.remove() fans the cascade reload (transactions + positions)

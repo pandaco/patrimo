@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DcaPlanService, DividendService, EnvelopeService, EtfService, ExchangeRateService, IncomeService, TransactionService } from '@patrimo/data-access';
 import { DcaPlanDto, DividendDto } from '@patrimo/contracts';
-import { TipDirective } from '@patrimo/ui';
+import { InfoComponent, TipDirective } from '@patrimo/ui';
 
 type EventType = 'DIV' | 'MARK' | 'DCA';
 
@@ -38,7 +38,7 @@ function buildGrid(y: number, m: number, events: CalEvent[]): CalCell[] {
 @Component({
   selector: 'app-calendar',
   standalone: true,
-  imports: [TipDirective],
+  imports: [TipDirective, InfoComponent],
   templateUrl: './calendar.component.html',
   styleUrl: './calendar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -52,7 +52,7 @@ const TIPS: Tip[] = [
     category: 'fiscalite',
     title: 'Maximise le Livret A + LDDS + LEP avant tout le reste',
     takeaway: 'Capital garanti, intérêts exonérés, liquidité immédiate. Le LEP rapporte 6 %/an (2026) si tu y as droit.',
-    body: 'Avant d\'investir en bourse, sature ces enveloppes : Livret A (22 950 € à ~3 %), LDDS (12 000 € à ~3 %), LEP (10 000 € à ~6 % si RFR < seuil). C\'est ton épargne de précaution — l\'équivalent de 3 à 6 mois de dépenses, accessibles sans pénalité.',
+    body: 'Avant d\'investir en bourse, sature ces comptes : Livret A (22 950 € à ~3 %), LDDS (12 000 € à ~3 %), LEP (10 000 € à ~6 % si RFR < seuil). C\'est ton épargne de précaution — l\'équivalent de 3 à 6 mois de dépenses, accessibles sans pénalité.',
     caveat: 'Les taux sont révisés deux fois par an. Vérifie les seuils RFR pour le LEP — ils changent chaque année.',
   },
   {

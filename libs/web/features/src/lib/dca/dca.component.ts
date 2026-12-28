@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DatePipe, KeyValuePipe } from '@angular/common';
 import { AllocationService, DcaPlanService, EnvelopeService, EtfService, etfValue, ExchangeRateService, ToastService, TransactionService } from '@patrimo/data-access';
-import { BarComponent, brokerageFee, formatNumber, formatPercentRaw, TipDirective } from '@patrimo/ui';
+import { InfoComponent, BarComponent, brokerageFee, formatNumber, formatPercentRaw, TipDirective } from '@patrimo/ui';
 
 // Glyphs eligible as a DCA destination — securities-bearing envelopes only
 // (livret / crypto / immo / metal cannot host an ETF buy).
@@ -12,7 +12,7 @@ const INVESTABLE_GLYPHS = new Set(['pea', 'peapme', 'cto', 'av', 'per', 'pee']);
 @Component({
   selector: 'app-dca',
   standalone: true,
-  imports: [FormsModule, RouterLink, BarComponent, DatePipe, KeyValuePipe, TipDirective],
+  imports: [FormsModule, RouterLink, BarComponent, DatePipe, KeyValuePipe, TipDirective, InfoComponent],
   templateUrl: './dca.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
