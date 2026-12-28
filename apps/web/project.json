@@ -20,7 +20,10 @@
             "input": "apps/web/public"
           }
         ],
-        "styles": ["apps/web/src/styles.scss"]
+        "styles": [
+          "node_modules/@fontsource-variable/geist/wght.css",
+          "apps/web/src/styles.scss"
+        ]
       },
       "configurations": {
         "production": {

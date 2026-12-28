@@ -1,21 +1,21 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject, input, output, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AlertService, EtfService } from '@patrimo/data-access';
 import { AppIconComponent, KeyboardShortcutService, PrivacyService } from '@patrimo/ui';
+import { NavigationEntry } from '../navigation';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [AppIconComponent],
+  imports: [AppIconComponent, RouterLink],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TopbarComponent {
-  crumbs = input.required<string[]>();
-  drawerOpen = input(false);
-  newTransaction = output<void>();
-  toggleDrawer = output<void>();
+  /** Page du menu à laquelle revenir, quand on est descendu d'un niveau. */
+  readonly parent = input<NavigationEntry | null>(null);
+  readonly newTransaction = output<void>();
 
   private readonly etfService   = inject(EtfService);
   private readonly alertService = inject(AlertService);

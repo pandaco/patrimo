@@ -8,6 +8,8 @@ const NAV_MAP: Record<string, string> = {
   w: '/wealth',
   p: '/portfolio',
   t: '/transactions',
+  o: '/goals',
+  u: '/tools',
   l: '/allocation',
   f: '/performance',
   c: '/tools/calendar',

@@ -1,53 +1,32 @@
 <header class="topbar" role="banner">
-  <button class="btn ghost burger" type="button" (click)="toggleDrawer.emit()"
-          aria-label="Ouvrir la navigation"
-          [attr.aria-expanded]="drawerOpen()"
-          aria-controls="app-sidebar"
-          data-testid="navigation-drawer-trigger">
-    <span aria-hidden="true" style="display:inline-flex;font-size:18px;line-height:1">☰</span>
-  </button>
-
-  <nav aria-label="Fil d'Ariane" class="crumb">
-    @for (crumb of crumbs(); track $index; let i = $index, last = $last) {
-      @if (i > 0) {
-        <span aria-hidden="true" style="margin:0 8px;opacity:.4">/</span>
-      }
-      @if (last) {
-        <b aria-current="page">{{ crumb }}</b>
-      } @else {
-        {{ crumb }}
-      }
-    }
-  </nav>
+  @if (parent(); as page) {
+    <a class="btn ghost back" [routerLink]="page.route" data-testid="navigation-back">
+      <app-ico name="back" aria-hidden="true" /> {{ page.label }}
+    </a>
+  }
 
   <div class="topbar-right">
-    <button class="search search-trigger" (click)="openSearch()" aria-keyshortcuts="Meta+K Control+K"
-            aria-label="Recherche globale (⌘K)" data-testid="global-search-trigger">
-      <span aria-hidden="true" style="display:inline-flex">
-        <app-ico name="search" />
-      </span>
-      <span class="search-placeholder">Rechercher ETF, ISIN, transaction…</span>
-      <span class="kbd" aria-hidden="true">⌘K</span>
+    <button type="button" class="btn icon ghost" (click)="openSearch()" aria-keyshortcuts="Meta+K Control+K"
+            aria-label="Rechercher" title="Rechercher (⌘K)" data-testid="global-search-trigger">
+      <app-ico name="search" aria-hidden="true" />
     </button>
 
-    <button class="btn icon ghost" (click)="refresh()" [disabled]="refreshing()"
-            aria-label="Rafraîchir les prix" title="Rafraîchir les prix (bypass cache)"
-            data-testid="refresh-prices">
-      <span aria-hidden="true"
-            style="display:inline-flex;font-size:18px;line-height:1"
-            [style.animation]="refreshing() ? 'rotate 0.8s linear infinite' : null">↻</span>
+    <button type="button" class="btn icon ghost" (click)="refresh()" [disabled]="refreshing()"
+            [class.refreshing]="refreshing()"
+            aria-label="Actualiser les cours" title="Actualiser les cours" data-testid="refresh-prices">
+      <app-ico name="refresh" aria-hidden="true" />
     </button>
 
-    <button class="btn icon ghost" (click)="privacy.toggle()"
+    <button type="button" class="btn icon ghost" (click)="privacy.toggle()"
             [attr.aria-pressed]="privacy.hidden()"
             [attr.aria-label]="privacy.hidden() ? 'Afficher les montants' : 'Masquer les montants'"
             [title]="privacy.hidden() ? 'Afficher les montants' : 'Masquer les montants'"
             data-testid="toggle-privacy">
-      <span aria-hidden="true" style="display:inline-flex;font-size:18px;line-height:1">{{ privacy.hidden() ? '🙈' : '👁' }}</span>
+      <app-ico [name]="privacy.hidden() ? 'eye-off' : 'eye'" aria-hidden="true" />
     </button>
 
     <div class="notif-wrap" [class.open]="notifOpen()">
-      <button class="btn icon ghost notif-btn"
+      <button type="button" class="btn icon ghost notif-btn"
               (click)="toggleNotif()"
               [attr.aria-expanded]="notifOpen()"
               [attr.aria-controls]="notifOpen() ? 'notification-panel' : null"
@@ -55,9 +34,7 @@
               [attr.aria-label]="unreadCount() > 0 ? (unreadCount() + ' notifications non lues') : 'Notifications'"
               title="Notifications"
               data-testid="notifications-trigger">
-        <span aria-hidden="true" style="display:inline-flex">
-          <app-ico name="bell" />
-        </span>
+        <app-ico name="bell" aria-hidden="true" />
         @if (unreadCount() > 0) {
           <span class="notif-badge" aria-hidden="true">{{ unreadCount() }}</span>
         }
@@ -74,7 +51,7 @@
           </div>
 
           @if (alerts().length === 0) {
-            <div class="notif-empty">Aucune alerte active.</div>
+            <div class="notif-empty">Rien à signaler.</div>
           } @else {
             <ul class="notif-list">
               @for (alert of alerts().slice(0, 5); track alert.id) {
@@ -84,11 +61,13 @@
                       <div class="notif-item-title">{{ alert.title }}</div>
                       <div class="notif-item-date">{{ alert.date }}</div>
                     </div>
-                    <button class="notif-dismiss"
+                    <button type="button" class="notif-dismiss"
                             (click)="dismiss(alert.id, $event)"
                             title="Ignorer"
                             aria-label="Ignorer cette alerte"
-                            [attr.data-testid]="'dismiss-notification-' + alert.id">×</button>
+                            [attr.data-testid]="'dismiss-notification-' + alert.id">
+                      <app-ico name="close" aria-hidden="true" />
+                    </button>
                   </li>
                 }
               }
@@ -98,11 +77,9 @@
       }
     </div>
 
-    <button class="btn primary" (click)="newTransaction.emit()" aria-keyshortcuts="n"
-            aria-label="Nouvelle opération" title="Nouvelle opération — Raccourci : N"
-            data-testid="new-transaction">
-      <app-ico name="plus" aria-hidden="true" />
-      <span class="btn-label">Nouvelle opération</span>
+    <button type="button" class="btn primary add" (click)="newTransaction.emit()" aria-keyshortcuts="n"
+            title="Ajouter (N)" data-testid="new-transaction">
+      <app-ico name="plus" aria-hidden="true" /> Ajouter
     </button>
   </div>
 </header>

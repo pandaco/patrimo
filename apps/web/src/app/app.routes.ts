@@ -39,6 +39,17 @@ export const appRoutes: Route[] = [
           ),
       },
       {
+        path: 'tools',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('@patrimo/features').then((m) => m.ToolsComponent),
+      },
+      {
+        path: 'tools/overview',
+        loadComponent: () =>
+          import('@patrimo/features').then((m) => m.DashboardComponent),
+      },
+      {
         path: 'wealth',
         loadComponent: () =>
           import('@patrimo/features').then(

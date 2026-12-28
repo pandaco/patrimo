@@ -19,8 +19,7 @@
 }
 .field input:focus-visible,
 .field select:focus-visible,
-.field textarea:focus-visible,
-.search:focus-within {
+.field textarea:focus-visible {
   outline: none;
   border-color: var(--focus);
   box-shadow: 0 0 0 4px var(--focus-glow);
@@ -46,8 +45,6 @@
   }
 
   .btn:active:not(:focus-visible),
-  .nav-item:active:not(:focus-visible),
-  .user-trigger:active:not(:focus-visible),
   .bottom-nav a:active:not(:focus-visible) {
     transform: none;
   }
@@ -55,9 +52,9 @@
 
 @media (prefers-contrast: more) {
   :root {
-    --ink-3: #3F3E3A;
-    --ink-4: #5C5A53;
-    --rule: #B8B5A8;
+    --ink-3: #34375A;
+    --ink-4: #4A4E6B;
+    --rule: #9A9EB8;
   }
 
   .topbar,
@@ -68,11 +65,7 @@
     backdrop-filter: none;
   }
 
-  .topbar {
-    border-bottom: 1px solid var(--ink);
-
-    &::after { display: none; }
-  }
+  .topbar { border-bottom: 1px solid var(--ink); }
 }
 
 @media (prefers-reduced-transparency: reduce) {

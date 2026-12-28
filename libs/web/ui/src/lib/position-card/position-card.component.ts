@@ -43,7 +43,7 @@ import { VariationComponent } from '../variation/variation.component';
     .head { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .ticker {
       font-family: var(--font-mono); font-size: 11.5px; font-weight: 500;
-      padding: 3px 9px; border-radius: 999px; background: var(--ink); color: #fff;
+      padding: 3px 9px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-ink);
     }
     .name { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .chevron { font-size: 10px; color: var(--ink-3); }

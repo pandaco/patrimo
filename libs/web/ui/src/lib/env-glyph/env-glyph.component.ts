@@ -29,16 +29,16 @@ function codeToChar(code: string): string {
       display: grid; place-items: center;
       font-weight: 700; font-size: 12px; color: #fff;
       background: var(--ink); flex-shrink: 0; letter-spacing: -0.02em;
-      &.pea    { background: #16A34A; }
-      &.peapme { background: #15803D; }
-      &.cto    { background: #EA580C; }
-      &.av     { background: #7C3AED; }
-      &.per    { background: #475569; }
-      &.pee    { background: #0284C7; }
-      &.livret { background: #CA8A04; }
-      &.crypto { background: #18181B; }
-      &.immo   { background: #DC2626; }
-      &.metal  { background: #B45309; }
+      &.pea    { background: #5558E8; }
+      &.peapme { background: #7A5AE0; }
+      &.cto    { background: #C2541E; }
+      &.av     { background: #00839B; }
+      &.per    { background: #5B5F7A; }
+      &.pee    { background: #0F6CBD; }
+      &.livret { background: #8A5AC8; }
+      &.crypto { background: #34375A; }
+      &.immo   { background: #B4472E; }
+      &.metal  { background: #A86F00; }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

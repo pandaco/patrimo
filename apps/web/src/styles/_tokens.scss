@@ -1,54 +1,74 @@
 // ============================================
 // PATRIMO — Design tokens & global styles
-// Tokens visuels issus à l'origine de design/app.css.
+//
+// Une couleur d'accent, l'indigo. Le vert et le rouge sont réservés aux gains et
+// aux pertes : ils ne servent jamais de décoration.
 // ============================================
 
-// Fonts (Geist, Geist Mono) are loaded via <link rel="preconnect"> + <link rel="stylesheet">
-// in apps/web/src/index.html — avoids render-blocking @import and gets connection warm-up.
+// Geist est embarquée (paquet @fontsource-variable/geist, chargé par project.json) :
+// aucune requête ne part vers un serveur de polices.
 
 :root {
-  /* Neutrals — warm-stone, contrast-tuned for WCAG AA */
-  --paper:       #F4F3EF;
-  --paper-2:     #ECEAE2;
+  /* Fonds et encres */
+  --paper:       #F5F6FC;
+  --paper-2:     #EBEDF7;
   --surface:     #FFFFFF;
-  --surface-2:   #F8F7F3;
-  --ink:         #09090A;   /* 19:1 on paper */
-  --ink-2:       #2E2D2A;   /* 12.5:1 */
-  --ink-3:       #5C5A53;   /* 6.3:1 — AA for normal text */
-  --ink-4:       #8A887F;   /* 4.6:1 — decorative only */
-  --rule:        #D5D2C7;
-  --rule-soft:   #E5E2D8;
+  --surface-2:   #F7F8FD;
+  --ink:         #12142B;   /* 17:1 sur paper */
+  --ink-2:       #34375A;   /* 10:1 */
+  --ink-3:       #5B5F7A;   /* 5.7:1, texte secondaire */
+  --ink-4:       #8286A0;   /* décoratif seulement */
+  --rule:        #D8DBEC;
+  --rule-soft:   #E6E8F4;
 
-  /* Vivid financial accent + semantic (all hit 4.5:1+ on their soft bg or paper) */
-  --brand:       #0F8B3F;   /* darker than vivid green so white text passes 4.5:1 */
-  --brand-ink:   #0A6630;
-  --brand-soft:  #DCFCE7;
-  --brand-glow:  #BBF7D0;
-  --gain:        #15803D;   /* 4.8:1 on white, 6.0:1 on gain-soft */
-  --gain-soft:   #DCFCE7;
-  --loss:        #B91C1C;   /* 6.5:1 on white */
-  --loss-soft:   #FEE2E2;
-  --warn:        #A16207;   /* 5.2:1 on white, 6.0:1 on warn-soft */
-  --warn-soft:   #FEF3C7;
-  --info:        #1D4ED8;   /* 6.5:1 on white */
-  --info-soft:   #DBEAFE;
-  --hi:          #FDE047;
+  /* Accent */
+  --brand:       #4F46E5;   /* 6.3:1 sur blanc */
+  --brand-ink:   #4338CA;
+  --brand-soft:  #ECEBFE;
+  --brand-glow:  #D9D8FF;
+
+  /* Sens */
+  --gain:        #0B7A4B;
+  --gain-soft:   #D6F7E5;
+  --loss:        #C02637;
+  --loss-soft:   #FFE6E9;
+  --warn:        #8A5A00;
+  --warn-soft:   #FFF3D6;
+  --info:        #0B6E99;
+  --info-soft:   #DDF1FA;
+  --hi:          #FFE9A8;
+
+  /* Types d'actif : une couleur fixe par type, texte blanc lisible dessus */
+  --asset-stocks:         #5558E8;
+  --asset-bonds:          #0F6CBD;
+  --asset-commodities:    #A86F00;
+  --asset-euro-fund:      #00839B;
+  --asset-private-equity: #C4347A;
+  --asset-savings:        #7A5AE0;
+  --asset-cash:           #5B5F7A;
+  --asset-real-estate:    #C2541E;
+  --asset-crypto:         #34375A;
 
   /* Focus ring */
-  --focus:       #0F8B3F;
-  --focus-glow:  rgba(15, 139, 63, 0.25);
+  --focus:       #4F46E5;
+  --focus-glow:  rgba(79, 70, 229, 0.22);
 
-  /* Type */
-  --font-sans: "Geist", "Helvetica Neue", "Arial", sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
+  /* Type. Les chiffres gardent la même famille, alignés par `tabular-nums`. */
+  --font-sans: "Geist Variable", "Helvetica Neue", "Arial", sans-serif;
+  --font-mono: var(--font-sans);
 
   /* Mouvement */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
+  /* Ombres */
+  --shadow-sm: 0 8px 24px -8px rgba(18, 20, 43, 0.18), 0 2px 6px rgba(18, 20, 43, 0.06);
+  --shadow-lg: 0 30px 80px -20px rgba(18, 20, 43, 0.35);
+
   /* Layout */
-  --shell-w: 248px;
-  --r: 7px;
-  --r-lg: 12px;
+  --shell-w: 216px;
+  --r: 10px;
+  --r-md: 12px;
+  --r-lg: 18px;
 }
 
 * { box-sizing: border-box; }
@@ -57,7 +77,8 @@ body {
   font-family: var(--font-sans);
   background: var(--paper);
   color: var(--ink);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
   line-height: 1.5;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;

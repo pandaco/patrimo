@@ -6,6 +6,7 @@ export * from './lib/settings/allocation-settings.component';
 export * from './lib/wealth/wealth.component';
 export * from './lib/calendar/calendar.component';
 export * from './lib/alerts/alerts.component';
+export * from './lib/tools/tools.component';
 export * from './lib/dashboard/dashboard.component';
 export * from './lib/transactions/transactions.component';
 export * from './lib/auth-callback/auth-callback.component';

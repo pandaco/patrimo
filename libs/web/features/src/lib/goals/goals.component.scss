@@ -7,8 +7,8 @@
 
 .goal-status {
   font-size: 11.5px; padding: 2px 9px; border-radius: 999px; background: var(--paper-2); color: var(--ink-2);
-  &.reached, &.on-track { background: var(--gain-bg, #e6f4ea); color: var(--gain); }
-  &.late { background: var(--loss-bg, #fdecea); color: var(--loss); }
+  &.reached, &.on-track { background: var(--gain-soft); color: var(--gain); }
+  &.late { background: var(--loss-soft); color: var(--loss); }
 }
 
 .goal-figures { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }

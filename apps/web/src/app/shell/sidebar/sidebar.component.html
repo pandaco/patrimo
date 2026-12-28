@@ -1,80 +1,48 @@
 <aside class="sidebar" aria-label="Navigation principale">
-  <div class="brand">
-    <div class="brand-mark" aria-hidden="true">P</div>
-    <div class="brand-text">
-      <div class="brand-name">Patrimo</div>
-      <div class="brand-sub">Tracker · v0.1</div>
-    </div>
-  </div>
+  <a class="brand" routerLink="/dashboard" aria-label="Patrimo, accueil">
+    <span class="brand-mark" aria-hidden="true">P</span>
+    <span class="brand-name">Patrimo</span>
+  </a>
 
-  @for (group of navGroups(); track group.label) {
-    <nav class="nav-group" [attr.aria-label]="group.label">
-      <div class="nav-label">{{ group.label }}</div>
-      @for (item of group.items; track item.id) {
-        <a
-          class="nav-item"
-          [routerLink]="item.route"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          [attr.data-testid]="'navigation-link-' + item.id"
-          [attr.aria-keyshortcuts]="item.shortcut ? 'g ' + item.shortcut.toLowerCase() : null"
-          [attr.title]="item.label + (item.shortcut ? ' — Raccourci : G puis ' + item.shortcut : '')"
-        >
-          <span class="ico" aria-hidden="true">
-            <app-ico [name]="item.icon" />
-          </span>
-          <span class="nav-item-label">{{ item.label }}</span>
-          @let b = badge(item.id);
-          @if (b) {
-            <span class="badge" [attr.aria-label]="b + ' en attente'">{{ b }}</span>
-          }
-          @if (item.shortcut) {
-            <span class="nav-kbd" aria-hidden="true">G·{{ item.shortcut }}</span>
-          }
-        </a>
-      }
-    </nav>
-  }
+  <nav class="nav-group" aria-label="Menu principal">
+    @for (item of navigation; track item.id) {
+      <a
+        class="nav-item"
+        [routerLink]="item.route"
+        [class.active]="section() === item.id"
+        [attr.aria-current]="section() === item.id ? 'page' : null"
+        [attr.data-testid]="'navigation-link-' + item.id"
+        [attr.aria-keyshortcuts]="'g ' + item.shortcut.toLowerCase()"
+      >
+        <span class="ico" aria-hidden="true"><app-ico [name]="item.icon" /></span>
+        <span class="nav-item-label">{{ item.label }}</span>
+      </a>
+    }
+  </nav>
 
   @if (user(); as u) {
-  <div class="sidebar-footer" style="position:relative">
-    <button class="user-trigger" (click)="toggleMenu($event)" aria-label="Menu utilisateur"
-            [attr.aria-controls]="menuOpen() ? 'user-menu' : null"
-            [attr.aria-expanded]="menuOpen()"
-            data-testid="user-menu-trigger">
-      <div class="avatar" aria-hidden="true">{{ u.initials }}</div>
-      <div class="user-meta" style="flex:1;text-align:left">
-        <div class="user-name">{{ u.firstName }} {{ u.lastName }}</div>
-        <div class="user-role" title="Profil de risque retenu pour piloter ton allocation">
-          <span class="muted tiny" aria-hidden="true">Profil&nbsp;·&nbsp;</span>{{ u.riskProfile }}
-        </div>
-      </div>
-      <span aria-hidden="true" style="opacity:.5;margin-left:8px">⋯</span>
-    </button>
+    <div class="sidebar-footer">
+      <button class="user-trigger" type="button" (click)="toggleMenu($event)" aria-label="Menu utilisateur"
+              [attr.aria-controls]="menuOpen() ? 'user-menu' : null"
+              [attr.aria-expanded]="menuOpen()"
+              data-testid="user-menu-trigger">
+        <span class="avatar" aria-hidden="true">{{ u.initials }}</span>
+        <span class="user-name">{{ u.firstName }}</span>
+      </button>
 
-    @if (menuOpen()) {
-      <div class="user-dropdown" id="user-menu">
-        <a routerLink="/settings" class="dropdown-item" (click)="menuOpen.set(false)"
-           data-testid="user-menu-settings">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-          Paramètres
-        </a>
-        <button class="dropdown-item" (click)="openShortcuts.emit(); menuOpen.set(false)"
-                data-testid="user-menu-shortcuts">
-          <span class="ico" aria-hidden="true"><app-ico name="calendar" /></span>
-          Raccourcis clavier
-        </button>
-        <button class="dropdown-item" (click)="toggleUiMode()" data-testid="user-menu-toggle-mode">
-          <span class="ico" aria-hidden="true"><app-ico name="settings" /></span>
-          @if (uiMode() === 'simple') { Mode expert (tout afficher) }
-          @else { Mode simple (l'essentiel) }
-        </button>
-        <div class="divider"></div>
-        <button class="dropdown-item" (click)="logout()" data-testid="user-menu-logout">
-          Déconnexion
-        </button>
-      </div>
-    }
-  </div>
+      @if (menuOpen()) {
+        <div class="user-dropdown" id="user-menu">
+          <a routerLink="/settings" class="dropdown-item" (click)="menuOpen.set(false)" data-testid="user-menu-settings">
+            <app-ico name="settings" aria-hidden="true" /> Paramètres
+          </a>
+          <button type="button" class="dropdown-item" (click)="openShortcuts.emit(); menuOpen.set(false)" data-testid="user-menu-shortcuts">
+            <app-ico name="glossary" aria-hidden="true" /> Raccourcis clavier
+          </button>
+          <button type="button" class="dropdown-item" (click)="logout()" data-testid="user-menu-logout">
+            <app-ico name="logout" aria-hidden="true" /> Déconnexion
+          </button>
+        </div>
+      }
+    </div>
   }
 </aside>

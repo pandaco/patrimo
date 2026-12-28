@@ -9,7 +9,7 @@
   border-radius: 10px;
   font-size: 13px;
 }
-.reminder.warn { border-left-color: #CA8A04; }
+.reminder.warn { border-left-color: var(--warn); }
 
 .tax-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; }
 .tax-card { padding: 16px 18px; }
@@ -17,7 +17,7 @@ header { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
 .tax-title { font-weight: 600; font-size: 15px; color: inherit; text-decoration: none; }
 a.tax-title:hover { text-decoration: underline; }
 .milestone { margin: 0 0 6px; font-size: 13px; }
-.milestone.reached { color: #16A34A; }
+.milestone.reached { color: var(--gain); }
 .track { height: 4px; margin-bottom: 12px; }
 dl { margin: 0; font-size: 12.5px; line-height: 1.45; }
 dt { font-size: 11px; color: var(--ink-3); }

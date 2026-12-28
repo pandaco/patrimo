@@ -1,61 +1,27 @@
-// Sidebar layout is handled globally in styles.scss (.sidebar, .nav-item, etc.)
-// Component-specific overrides only.
+// La mise en place de la barre (.sidebar, .brand…) est globale : voir styles/_shell.scss.
+@use '../../../styles/breakpoints' as *;
+
+.brand { text-decoration: none; color: var(--ink); }
 
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
   border-radius: var(--r);
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 500;
-  color: var(--ink-2);
+  color: var(--ink-3);
   text-decoration: none;
-  border: none;
-  background: none;
-  width: 100%;
-  min-height: 40px;
-  letter-spacing: -0.01em;
-  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 120ms var(--ease-out);
-  &:active:not(:focus-visible) { transform: scale(0.985); }
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
 
-  &.active {
-    background: var(--ink);
-    color: #fff;
+  .ico { display: inline-flex; flex-shrink: 0; font-size: 19px; }
 
-    .badge { background: var(--brand); color: #fff; }
-    .ico { opacity: 1; }
-  }
-
-  .ico { width: 15px; height: 15px; display: inline-flex; flex-shrink: 0; opacity: 0.85; }
-
-  .nav-kbd {
-    margin-left: auto;
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    color: var(--ink-3);
-    opacity: 0.4;
-    letter-spacing: 0.02em;
-    transition: opacity 0.12s;
-  }
-
-  &:focus-visible .nav-kbd { opacity: 0.9; }
-  &.active .nav-kbd { color: #fff; opacity: 0.55; }
-
-  // When a badge is present it owns the right edge; the kbd hint sits after it.
-  .badge { margin-left: auto; }
-  .badge + .nav-kbd { margin-left: 8px; }
-
-  .badge {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 500;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--paper);
-    color: var(--ink-2);
-  }
+  &.active { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
 }
+
+.sidebar-footer { position: relative; }
 
 .user-trigger {
   display: flex;
@@ -63,29 +29,28 @@
   gap: 10px;
   width: 100%;
   padding: 8px 10px;
-  border-radius: var(--r);
   border: none;
+  border-radius: var(--r);
   background: transparent;
-  cursor: pointer;
-  transition: background-color 140ms var(--ease-out), transform 120ms var(--ease-out);
-  &:active:not(:focus-visible) { transform: scale(0.985); }
   color: inherit;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out);
 }
 
 .user-dropdown {
   position: absolute;
   bottom: 100%;
   left: 0;
-  width: 100%;
-  background: var(--paper);
-  border: 1px solid var(--rule-soft);
-  border-radius: var(--r);
-  box-shadow: var(--shadow-sm);
-  padding: 4px;
-  margin-bottom: 8px;
   z-index: 100;
   display: flex;
   flex-direction: column;
+  min-width: 192px;
+  margin-bottom: 8px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-sm);
   transform-origin: bottom left;
   transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
 
@@ -93,57 +58,45 @@
     opacity: 0;
     transform: translateY(4px) scale(0.98);
   }
-
-  // The global .divider carries an 18px stack margin meant for page
-  // sections — way too airy inside a compact menu.
-  .divider { margin: 4px 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-item:active:not(:focus-visible),
-  .user-trigger:active:not(:focus-visible) {
-    transform: none;
-  }
-
-  .user-dropdown {
-    transition-property: opacity;
-    transform: none;
-  }
+  .user-dropdown { transition-property: opacity; transform: none; }
 }
 
 .dropdown-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: 10px;
   width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
   border: none;
+  border-radius: 8px;
   background: transparent;
-  cursor: pointer;
-  border-radius: calc(var(--r) - 2px);
-  font-size: 13px;
   color: var(--ink);
-  text-decoration: none;
+  font-size: 14px;
   text-align: left;
-  .ico {
-    width: 14px;
-    height: 14px;
-    opacity: 0.6;
-  }
+  text-decoration: none;
+  cursor: pointer;
+
+  app-ico { color: var(--ink-3); font-size: 16px; }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .nav-item:not(.active):hover,
+  .nav-item:not(.active):hover { background: var(--paper); color: var(--ink); }
   .user-trigger:hover,
-  .dropdown-item:hover {
-    background: var(--surface-2);
-  }
+  .dropdown-item:hover { background: var(--paper); }
+}
 
-  .nav-item:not(.active):hover {
-    color: var(--ink);
+@include respond-below(md) {
+  .nav-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 56px;
+    padding: 0;
+    font-size: 12px;
   }
-
-  .nav-item:not(.active):hover .nav-kbd {
-    opacity: 0.9;
-  }
+  .user-trigger { justify-content: center; }
 }

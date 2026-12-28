@@ -6,15 +6,12 @@
 //
 // Bands (desktop-first, max-width — matches the whole existing cascade):
 //   lg 1200px — half-screen laptops: dense grids lose a column
-//   md  900px — tablet: sidebar collapses to the 58px icon rail
-//   sm  600px — phone: sidebar hidden, bottom nav + drawer take over
+//   md  900px — tablet: sidebar shrinks to icons above their labels
+//   sm  600px — phone: sidebar hidden, bottom nav takes over
 //
 // Design floor: 360px. There is deliberately no query below `sm` —
 // layouts must stay intrinsically fluid down to 360px via auto-fit /
 // minmax, flex-wrap and min-width: 0.
-//
-// The shell component mirrors md/sm as matchMedia constants — keep the
-// values in sync (see shell.component.ts).
 // ============================================
 @use 'sass:map';
 

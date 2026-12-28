@@ -20,7 +20,7 @@ interface CalMonth { y: number; m: number; label: string; events: CalEvent[]; ce
 const MONTH_LABELS_FR = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
 
 function eventColor(t: string): string {
-  return ({ DIV: 'var(--gain)', MARK: 'var(--warn)', DCA: 'var(--brand)' } as Record<string, string>)[t] ?? '#999';
+  return ({ DIV: 'var(--gain)', MARK: 'var(--warn)', DCA: 'var(--brand)' } as Record<string, string>)[t] ?? 'var(--ink-4)';
 }
 
 function buildGrid(y: number, m: number, events: CalEvent[]): CalCell[] {

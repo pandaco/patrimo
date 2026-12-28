@@ -37,9 +37,9 @@ function describeTargets(targets: AllocationTargetsDto): string {
 }
 
 const CURRENCY_COLORS: Record<string, string> = {
-  EUR: '#16A34A',
-  USD: '#0284C7',
-  GBP: '#7C3AED',
+  EUR: 'var(--asset-stocks)',
+  USD: 'var(--asset-euro-fund)',
+  GBP: 'var(--asset-private-equity)',
 };
 
 @Component({
@@ -154,7 +154,7 @@ export class AllocationComponent {
         label,
         value,
         pct: (value / total) * 100,
-        color: CURRENCY_COLORS[label] ?? '#5C5A53',
+        color: CURRENCY_COLORS[label] ?? 'var(--ink-4)',
       }))
       .sort((a, b) => b.value - a.value);
   });
@@ -208,7 +208,7 @@ export class AllocationComponent {
 
   protected readonly tacticDonut = computed(() => [
     { value: this.targets().tactic.core,      color: 'var(--brand)', label: 'Core',        unit: '%' },
-    { value: this.targets().tactic.satellite, color: '#8C6E2A',      label: 'Satellite',   unit: '%' },
+    { value: this.targets().tactic.satellite, color: 'var(--asset-commodities)',      label: 'Satellite',   unit: '%' },
     { value: this.targets().tactic.bonds,     color: 'var(--ink-3)', label: 'Obligations', unit: '%' },
   ]);
 

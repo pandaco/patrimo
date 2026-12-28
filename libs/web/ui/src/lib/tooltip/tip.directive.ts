@@ -24,6 +24,7 @@ export class TipDirective implements OnDestroy {
 
   @HostListener('mouseenter')
   @HostListener('focus')
+  @HostListener('click')
   protected show(): void {
     const text = this.host.nativeElement.getAttribute('data-tip');
     if (!text || this.tooltipEl) return;
@@ -50,6 +51,7 @@ export class TipDirective implements OnDestroy {
 
   @HostListener('mouseleave')
   @HostListener('blur')
+  @HostListener('document:keydown.escape')
   protected hide(): void {
     if (!this.tooltipEl) return;
     this.renderer.removeChild(document.body, this.tooltipEl);

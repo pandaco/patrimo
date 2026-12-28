@@ -369,7 +369,7 @@
         @for (step of configSteps(); track step.label) {
           <li style="font-size:12.5px;display:flex;align-items:center;gap:6px">
             @if (step.done) {
-              <span aria-hidden="true" style="color:#4ADE80">✓</span>
+              <span aria-hidden="true" style="color:var(--gain)">✓</span>
               <span class="muted" style="text-decoration:line-through">{{ step.label }}</span>
             } @else {
               <span aria-hidden="true" class="muted">○</span>

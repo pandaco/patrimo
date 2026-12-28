@@ -24,16 +24,16 @@
 // ============================================
 
 .tbl {
-  width: 100%; border-collapse: collapse; font-size: 13px;
+  width: 100%; border-collapse: collapse; font-size: 14px;
   th {
-    text-align: left; font-weight: 500; font-size: 11.5px; color: var(--ink-3);
+    text-align: left; font-weight: 500; font-size: 13px; color: var(--ink-3);
     padding: 9px 10px; border-bottom: 1px solid var(--rule);
   }
   td { padding: 12px 10px; border-bottom: 1px solid var(--rule-soft); }
   tr:last-child td { border-bottom: none; }
   tr:hover td { background: var(--surface-2); }
   td.r, th.r { text-align: right; }
-  td .num { font-size: 13px; }
+  td .num { font-size: 14px; }
 }
 .tbl-compact th, .tbl-compact td { padding-top: 7px; padding-bottom: 7px; }
 
@@ -58,7 +58,7 @@
   font-size: 11.5px; font-weight: 500;
   padding: 3px 9px; border-radius: 999px;
   border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2);
-  &.solid { background: var(--ink); color: #fff; border-color: var(--ink); font-family: var(--font-mono); font-weight: 500; }
+  &.solid { background: var(--brand-soft); color: var(--brand-ink); border-color: transparent; font-family: var(--font-mono); font-weight: 500; }
   &.olive, &.brand { background: var(--brand); color: #fff; border-color: var(--brand); font-weight: 600; }
   &.soft { background: var(--paper-2); border-color: transparent; }
   &.gain { background: var(--gain-soft); color: var(--gain); border-color: transparent; font-weight: 500; }

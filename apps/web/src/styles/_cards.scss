@@ -34,7 +34,7 @@
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-soft);
   border-radius: var(--r-lg);
   padding: 20px;
   &.tight { padding: 14px 16px; }
@@ -144,7 +144,7 @@
     color: var(--ink);
     &.position  { color: var(--gain); }
     &.neg  { color: var(--loss); }
-    &.warn { color: #B8761A; }
+    &.warn { color: var(--warn); }
     small { color: var(--ink-3); margin-left: 2px; font-variant-numeric: normal; }
   }
   .sub {
@@ -202,8 +202,8 @@
   transform: translate(-50%, calc(-100% - 10px));
   padding: 8px 11px;
   border-radius: 8px;
-  background: var(--ink, #1d1d1f);
-  color: #f0f0f0;
+  background: var(--ink);
+  color: #fff;
   font-size: 12px;
   line-height: 1.45;
   font-weight: 400;
@@ -278,9 +278,9 @@
   line-height: 1.4;
   letter-spacing: 0.02em;
   cursor: help;
-  &.defensive  { background: rgba(22, 163, 74, 0.12); color: var(--gain); }
-  &.balanced   { background: rgba(202, 138, 4, 0.14); color: #8C6E2A; }
-  &.aggressive { background: rgba(185, 28, 28, 0.12); color: var(--loss); }
+  &.defensive  { background: var(--gain-soft); color: var(--gain); }
+  &.balanced   { background: var(--warn-soft); color: var(--warn); }
+  &.aggressive { background: var(--loss-soft); color: var(--loss); }
   &::before {
     content: '●';
     font-size: 8px;

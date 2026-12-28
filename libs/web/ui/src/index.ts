@@ -9,6 +9,9 @@ export * from './lib/donut/donut.component';
 export * from './lib/kbd/kbd.component';
 export * from './lib/term/term.component';
 export * from './lib/tooltip/tip.directive';
+export * from './lib/tooltip/info.component';
+export * from './lib/asset-type/asset-type';
+export * from './lib/asset-type/asset-icon.component';
 export * from './lib/toast/toast.component';
 export * from './lib/format';
 

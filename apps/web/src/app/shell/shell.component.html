@@ -1,51 +1,25 @@
 <ui-toast />
 
-<div class="app" [class.drawer-open]="drawerOpen()">
-  <app-sidebar id="app-sidebar"
-               (openShortcuts)="onOpenShortcuts()"
-               [cdkTrapFocus]="drawerOpen()"
-               [cdkTrapFocusAutoCapture]="drawerOpen()" />
+<div class="app">
+  <app-sidebar [section]="section()?.id ?? null" (openShortcuts)="onOpenShortcuts()" />
   <div class="main">
-    <app-topbar [crumbs]="crumbs()"
-                [drawerOpen]="drawerOpen()"
-                (toggleDrawer)="toggleDrawer()"
-                (newTransaction)="onNewTransaction()" />
-    <main id="main" tabindex="-1" [attr.aria-label]="crumbs().join(', ')">
+    <app-topbar [parent]="parent()" (newTransaction)="onNewTransaction()" />
+    <main id="main" tabindex="-1" [attr.aria-label]="section()?.label ?? 'Patrimo'">
       <router-outlet />
     </main>
   </div>
 </div>
 
-@if (drawerOpen()) {
-  <div class="drawer-backdrop" (click)="closeDrawer()" aria-hidden="true"></div>
-}
-
 <nav class="bottom-nav" aria-label="Navigation rapide">
-  <a routerLink="/dashboard"    routerLinkActive="active" ariaCurrentWhenActive="page"
-     aria-label="Tableau de bord" data-testid="bottom-navigation-dashboard">
-    <span class="ico" aria-hidden="true"><app-ico name="dashboard" /></span>
-    <span>Aperçu</span>
-  </a>
-  <a routerLink="/wealth"       routerLinkActive="active" ariaCurrentWhenActive="page"
-     aria-label="Comptes" data-testid="bottom-navigation-wealth">
-    <span class="ico" aria-hidden="true"><app-ico name="wealth" /></span>
-    <span>Comptes</span>
-  </a>
-  <a routerLink="/portfolio"    routerLinkActive="active" ariaCurrentWhenActive="page"
-     aria-label="Portefeuille" data-testid="bottom-navigation-portfolio">
-    <span class="ico" aria-hidden="true"><app-ico name="portfolio" /></span>
-    <span>Portef.</span>
-  </a>
-  <a routerLink="/transactions" routerLinkActive="active" ariaCurrentWhenActive="page"
-     aria-label="Opérations" data-testid="bottom-navigation-transactions">
-    <span class="ico" aria-hidden="true"><app-ico name="transaction" /></span>
-    <span>Opérations</span>
-  </a>
-  <a routerLink="/allocation"   routerLinkActive="active" ariaCurrentWhenActive="page"
-     aria-label="Allocation" data-testid="bottom-navigation-allocation">
-    <span class="ico" aria-hidden="true"><app-ico name="alloc" /></span>
-    <span>Alloc.</span>
-  </a>
+  @for (item of navigation; track item.id) {
+    <a [routerLink]="item.route"
+       [class.active]="section()?.id === item.id"
+       [attr.aria-current]="section()?.id === item.id ? 'page' : null"
+       [attr.data-testid]="'bottom-navigation-' + item.id">
+      <span class="ico" aria-hidden="true"><app-ico [name]="item.icon" /></span>
+      <span>{{ item.label }}</span>
+    </a>
+  }
 </nav>
 
 @if (keyboardShortcuts.gMode()) {

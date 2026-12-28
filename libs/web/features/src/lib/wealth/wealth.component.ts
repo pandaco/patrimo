@@ -35,16 +35,16 @@ interface Family { label: string; glyphs: string[]; color: string }
 type WealthView = 'famille' | 'devise' | 'liquidité';
 
 const LIQUIDITY_TIERS: { label: string; glyphs: string[]; color: string }[] = [
-  { label: 'Disponible à tout moment',      glyphs: ['livret', 'cto', 'crypto', 'metal'], color: '#16A34A' },
-  { label: 'Retirable, fiscalité selon l’âge', glyphs: ['av', 'pea', 'peapme'],          color: '#CA8A04' },
-  { label: 'Bloquée ou lente à vendre',     glyphs: ['per', 'pee', 'immo'],              color: '#7C3AED' },
+  { label: 'Disponible à tout moment',      glyphs: ['livret', 'cto', 'crypto', 'metal'], color: 'var(--asset-euro-fund)' },
+  { label: 'Retirable, fiscalité selon l’âge', glyphs: ['av', 'pea', 'peapme'],          color: 'var(--asset-commodities)' },
+  { label: 'Bloquée ou lente à vendre',     glyphs: ['per', 'pee', 'immo'],              color: 'var(--asset-private-equity)' },
 ];
 
 const FAMILIES: Family[] = [
-  { label: 'Comptes boursiers',         glyphs: ['pea','peapme','cto'],  color: '#16A34A' },
-  { label: 'Assurance-vie & retraite',  glyphs: ['av','per','pee'],      color: '#7C3AED' },
-  { label: 'Épargne réglementée',       glyphs: ['livret'],              color: '#CA8A04' },
-  { label: 'Autres placements',         glyphs: ['crypto','immo','metal'], color: '#DC2626' },
+  { label: 'Comptes boursiers',         glyphs: ['pea','peapme','cto'],  color: 'var(--asset-stocks)' },
+  { label: 'Assurance-vie & retraite',  glyphs: ['av','per','pee'],      color: 'var(--asset-euro-fund)' },
+  { label: 'Épargne réglementée',       glyphs: ['livret'],              color: 'var(--asset-savings)' },
+  { label: 'Autres placements',         glyphs: ['crypto','immo','metal'], color: 'var(--asset-commodities)' },
 ];
 
 export interface FamilyRow {
@@ -138,12 +138,12 @@ export class WealthComponent {
       byKey.set(e.currency, (byKey.get(e.currency) ?? 0) + v);
     }
     const COLORS: Record<string, string> = {
-      EUR: '#16A34A', USD: '#2563EB', GBP: '#DC2626', JPY: '#CA8A04', CHF: '#7C3AED',
+      EUR: 'var(--asset-stocks)', USD: 'var(--asset-euro-fund)', GBP: 'var(--asset-private-equity)', JPY: 'var(--asset-commodities)', CHF: 'var(--asset-bonds)',
     };
     return Array.from(byKey.entries())
       .sort((a, b) => b[1] - a[1])
       .map(([currency, value]) => ({
-        label: currency, value, color: COLORS[currency] ?? '#999',
+        label: currency, value, color: COLORS[currency] ?? 'var(--ink-4)',
         pct: total ? (value / total) * 100 : 0,
       }));
   });
