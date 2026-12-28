@@ -20,11 +20,6 @@ export function unrealizedPnlPct(env: Envelope): number {
   return env.invested ? (measuredValue(env) / env.invested - 1) * 100 : 0;
 }
 
-/** Taux de remplissage du plafond par rapport aux versements (dépôts nets). */
-export function capPct(env: Envelope): number | null {
-  return env.plafond ? (env.contributed / env.plafond) * 100 : null;
-}
-
 export function unrealizedPlusValueMulti(envs: Envelope[]): number {
   return envs.reduce((sum, env) => sum + unrealizedPlusValue(env), 0);
 }
