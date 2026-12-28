@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import type { PeriodVariationDto, VariationDto } from '@patrimo/contracts';
 import {
   API_BASE_URL, Etf, EtfService, EnvelopeService, ExposureService, PeriodService,
-  PerformanceService, TauxChangeService, TransactionService,
+  PerformanceService, ExchangeRateService, TransactionService,
 } from '@patrimo/data-access';
 import { PerfChartComponent } from '../dashboard/perf-chart.component';
 import { of } from 'rxjs';
@@ -47,7 +47,7 @@ function render() {
       { provide: PeriodService, useValue: { period: signal('YTD'), set: () => undefined } },
       { provide: TransactionService, useValue: { all: signal([]) } },
       { provide: EnvelopeService, useValue: { all: signal([]) } },
-      { provide: TauxChangeService, useValue: { format: (n: number) => `${n} €` } },
+      { provide: ExchangeRateService, useValue: { format: (n: number) => `${n} €` } },
       { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
       { provide: ActivatedRoute, useValue: { queryParams: of({}), snapshot: { queryParams: {} } } },
       { provide: HttpClient, useValue: {} },

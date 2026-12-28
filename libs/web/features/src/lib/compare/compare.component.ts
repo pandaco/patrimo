@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { EtfDto, EtfMetadataDto } from '@patrimo/contracts';
-import { Etf, EtfService, TauxChangeService, PerformanceService, PreferencesService, ToastService } from '@patrimo/data-access';
+import { Etf, EtfService, ExchangeRateService, PerformanceService, PreferencesService, ToastService } from '@patrimo/data-access';
 import { EtfDialogComponent, TipDirective, TransactionDialogComponent, formatNumber, formatQuantity, formatPercent, formatPercentRaw } from '@patrimo/ui';
 
 import { projectFees } from './fees-projection';
@@ -23,7 +23,7 @@ export class CompareComponent {
   private readonly toast      = inject(ToastService);
   private readonly performanceService = inject(PerformanceService);
   private readonly preferencesService = inject(PreferencesService);
-  private readonly tauxChangeService  = inject(TauxChangeService);
+  private readonly exchangeRateService  = inject(ExchangeRateService);
 
   // Qualité de réplication + coût réel des fonds détenus — thématiquement à
   // leur place ici, à côté du comparatif TER du catalogue.
@@ -61,8 +61,8 @@ export class CompareComponent {
     return etf ? `${etf.ticker} — ${etf.name}` : 'CW8 — MSCI World';
   });
 
-  // TAUXCHANGE-aware: converts EUR-base amounts into the display currency.
-  protected readonly formatEuro = (n: number, d = 2): string => this.tauxChangeService.format(n, d);
+  // Exchange-aware: converts EUR-base amounts into the display currency.
+  protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
   protected readonly formatPercent = formatPercent;
 
   private readonly dialog = inject(MatDialog);

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { HttpClient } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import {
-  AllocationService, API_BASE_URL, EnvelopeService, EtfService, etfValue, TauxChangeService,
+  AllocationService, API_BASE_URL, EnvelopeService, EtfService, etfValue, ExchangeRateService,
   PreferencesService, StrategyVersionService, ToastService, TransactionService,
 } from '@patrimo/data-access';
 import { AllocationTargetsDto, RebalancePlanDto, StrategyVersionDto } from '@patrimo/contracts';
@@ -212,9 +212,9 @@ export class AllocationComponent {
     { value: this.targets().tactic.bonds,     color: 'var(--ink-3)', label: 'Obligations', unit: '%' },
   ]);
 
-  private readonly tauxChangeService = inject(TauxChangeService);
-  // TAUXCHANGE-aware: converts EUR-base amounts into the display currency.
-  protected readonly formatEuro = (n: number, d = 2): string => this.tauxChangeService.format(n, d);
+  private readonly exchangeRateService = inject(ExchangeRateService);
+  // Exchange-aware: converts EUR-base amounts into the display currency.
+  protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
   protected readonly formatNumber = formatNumber;
   protected readonly formatQuantity = formatQuantity;
   protected readonly formatPercent = formatPercent;

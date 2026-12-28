@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import type { PeriodVariationDto } from '@patrimo/contracts';
 import {
   AlertService, AuthService, Envelope, EnvelopeService, Etf, EtfService, PerformanceService, PeriodService,
-  PreferencesService, TauxChangeService, TransactionService,
+  PreferencesService, ExchangeRateService, TransactionService,
 } from '@patrimo/data-access';
 import { describe, expect, it } from 'vitest';
 import { DashboardComponent } from './dashboard.component';
@@ -49,7 +49,7 @@ function render(dayMove: number, wealth: number) {
         loading: signal(false),
         current: signal({ onboardingDone: true, allocationTargets: null, monthlyTarget: 0, goalTarget: 0, goalName: '' }),
       } },
-      { provide: TauxChangeService, useValue: { format: (n: number) => `${n} €`, symbol: () => '€', rate: signal(1), displayCurrency: signal('EUR') } },
+      { provide: ExchangeRateService, useValue: { format: (n: number) => `${n} €`, symbol: () => '€', rate: signal(1), displayCurrency: signal('EUR') } },
     ],
   });
   TestBed.overrideComponent(DashboardComponent, { remove: { imports: [PerfChartComponent, WealthChartComponent] } });

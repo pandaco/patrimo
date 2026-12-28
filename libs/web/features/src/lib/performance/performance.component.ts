@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { EnvelopeService, EtfService, TauxChangeService, PERIOD_OPTIONS, PerformanceService, PreferencesService, TransactionService } from '@patrimo/data-access';
+import { EnvelopeService, EtfService, ExchangeRateService, PERIOD_OPTIONS, PerformanceService, PreferencesService, TransactionService } from '@patrimo/data-access';
 import { PerformancePeriod } from '@patrimo/contracts';
 import { DeltaComponent, TipDirective, formatNumber, formatPercent, formatPercentRaw } from '@patrimo/ui';
 import { PerfChartComponent } from '../dashboard/perf-chart.component';
@@ -202,9 +202,9 @@ export class PerformanceComponent {
       : `rgba(239,68,68,${opacity})`;
   }
 
-  private readonly tauxChangeService = inject(TauxChangeService);
-  // TAUXCHANGE-aware: converts EUR-base amounts into the display currency.
-  protected readonly formatEuro = (n: number, d = 2): string => this.tauxChangeService.format(n, d);
+  private readonly exchangeRateService = inject(ExchangeRateService);
+  // Exchange-aware: converts EUR-base amounts into the display currency.
+  protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
   protected readonly abs       = Math.abs;
   protected readonly formatPercent    = formatPercent;
   protected readonly formatPercentRaw = formatPercentRaw;

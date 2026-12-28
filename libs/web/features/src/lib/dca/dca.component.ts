@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DatePipe, KeyValuePipe } from '@angular/common';
-import { AllocationService, DcaPlanService, EnvelopeService, EtfService, etfValue, TauxChangeService, ToastService, TransactionService } from '@patrimo/data-access';
+import { AllocationService, DcaPlanService, EnvelopeService, EtfService, etfValue, ExchangeRateService, ToastService, TransactionService } from '@patrimo/data-access';
 import { BarComponent, brokerageFee, formatNumber, formatPercentRaw, TipDirective } from '@patrimo/ui';
 
 // Glyphs eligible as a DCA destination — securities-bearing envelopes only
@@ -119,9 +119,9 @@ export class DcaComponent {
     }, 0) / rows.length;
   });
 
-  private readonly tauxChangeService = inject(TauxChangeService);
-  // TAUXCHANGE-aware: converts EUR-base amounts into the display currency.
-  protected readonly formatEuro = (n: number, d = 2): string => this.tauxChangeService.format(n, d);
+  private readonly exchangeRateService = inject(ExchangeRateService);
+  // Exchange-aware: converts EUR-base amounts into the display currency.
+  protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
   protected readonly formatNumber    = formatNumber;
   protected readonly formatPercentRaw = formatPercentRaw;
 

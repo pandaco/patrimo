@@ -191,7 +191,7 @@
             @if (financialPending()) {
               <span class="skeleton" style="display:inline-block;height:0.8em;width:5ch;border-radius:6px" role="status" aria-label="Chargement du patrimoine"></span>
             } @else {
-              {{ formatNumber(fxRate() * financialWealth(), 0) }}<small> {{ tauxChangeService.symbol() }}</small>
+              {{ formatNumber(fxRate() * financialWealth(), 0) }}<small> {{ exchangeRateService.symbol() }}</small>
             }
           </div>
         </div>

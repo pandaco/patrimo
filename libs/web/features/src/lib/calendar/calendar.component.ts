@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DcaPlanService, DividendService, EnvelopeService, EtfService, TauxChangeService, IncomeService, TransactionService } from '@patrimo/data-access';
+import { DcaPlanService, DividendService, EnvelopeService, EtfService, ExchangeRateService, IncomeService, TransactionService } from '@patrimo/data-access';
 import { DcaPlanDto, DividendDto } from '@patrimo/contracts';
 import { TipDirective } from '@patrimo/ui';
 
@@ -291,8 +291,8 @@ export class CalendarComponent {
 
   protected readonly currentYear = new Date().getFullYear();
 
-  private readonly tauxChangeService = inject(TauxChangeService);
-  // TAUXCHANGE-aware: converts EUR-base amounts into the display currency.
-  protected readonly formatEuro = (n: number, d = 2): string => this.tauxChangeService.format(n, d);
+  private readonly exchangeRateService = inject(ExchangeRateService);
+  // Exchange-aware: converts EUR-base amounts into the display currency.
+  protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
   protected readonly eventColor = eventColor;
 }

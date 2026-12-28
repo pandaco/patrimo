@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { EnvelopeService, TauxChangeService, PreferencesService, TransactionService } from '@patrimo/data-access';
+import { EnvelopeService, ExchangeRateService, PreferencesService, TransactionService } from '@patrimo/data-access';
 import { formatNumber } from '@patrimo/ui';
 import { computeProjection } from '../portfolio/projection';
 import { computeTri } from '../portfolio/tri';
@@ -17,7 +17,7 @@ export class ProjectionComponent {
   private readonly envelopes   = inject(EnvelopeService);
   private readonly txService   = inject(TransactionService);
   private readonly preferences = inject(PreferencesService);
-  private readonly tauxChangeService   = inject(TauxChangeService);
+  private readonly exchangeRateService   = inject(ExchangeRateService);
 
   protected readonly totalValue = this.envelopes.total;
 
@@ -60,6 +60,6 @@ export class ProjectionComponent {
     this.years.set(value);
   }
 
-  protected readonly formatEuro = (n: number, d = 0): string => this.tauxChangeService.format(n, d);
+  protected readonly formatEuro = (n: number, d = 0): string => this.exchangeRateService.format(n, d);
   protected readonly formatNumber = formatNumber;
 }

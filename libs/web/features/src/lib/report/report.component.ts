@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { AuthService, EnvelopeService, TauxChangeService, TransactionService } from '@patrimo/data-access';
+import { AuthService, EnvelopeService, ExchangeRateService, TransactionService } from '@patrimo/data-access';
 import { TipDirective, formatDate, formatNumber } from '@patrimo/ui';
 import { computeRealized, startOfYearISO } from '../portfolio/realized-plusValue';
 import { computeTaxEstimate } from '../performance/tax-estimate';
@@ -16,7 +16,7 @@ export class ReportComponent {
   private readonly envelopes  = inject(EnvelopeService);
   private readonly txService  = inject(TransactionService);
   private readonly auth       = inject(AuthService);
-  private readonly tauxChangeService  = inject(TauxChangeService);
+  private readonly exchangeRateService  = inject(ExchangeRateService);
 
   protected readonly firstName = computed(() => this.auth.user()?.firstName ?? '');
   protected readonly todayLabel = new Date().toLocaleDateString('fr-FR', {
@@ -63,7 +63,7 @@ export class ReportComponent {
     return this.envelopes.all().find(e => e.id === id);
   }
 
-  protected readonly formatEuro = (n: number, d = 0): string => this.tauxChangeService.format(n, d);
+  protected readonly formatEuro = (n: number, d = 0): string => this.exchangeRateService.format(n, d);
   protected readonly formatNumber  = formatNumber;
   protected readonly formatDate = formatDate;
   protected readonly abs     = Math.abs;

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { MatDialog } from '@angular/material/dialog';
-import { API_BASE_URL, EnvelopeService, EtfService, TauxChangeService, ToastService, Transaction, TransactionService, TransactionType } from '@patrimo/data-access';
+import { API_BASE_URL, EnvelopeService, EtfService, ExchangeRateService, ToastService, Transaction, TransactionService, TransactionType } from '@patrimo/data-access';
 import { EnvGlyphComponent, formatDate, formatNumber, formatQuantity, TipDirective, TransactionDialogComponent } from '@patrimo/ui';
 import { firstValueFrom } from 'rxjs';
 
@@ -178,9 +178,9 @@ export class TransactionsComponent {
     })).sort((a, b) => Math.abs(b.cashBalance) - Math.abs(a.cashBalance));
   });
 
-  private readonly tauxChangeService = inject(TauxChangeService);
-  // TAUXCHANGE-aware: converts EUR-base amounts into the display currency.
-  protected readonly formatEuro = (n: number, d = 2): string => this.tauxChangeService.format(n, d);
+  private readonly exchangeRateService = inject(ExchangeRateService);
+  // Exchange-aware: converts EUR-base amounts into the display currency.
+  protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
   protected readonly formatNumber  = formatNumber;
   protected readonly formatQuantity  = formatQuantity;
   protected readonly formatDate = formatDate;

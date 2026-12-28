@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { AlertService, AuthService, EnvelopeService, EtfService, TauxChangeService, PERIOD_OPTIONS, PeriodService, PerformanceService, PreferencesService, TransactionService, etfCost, etfValue } from '@patrimo/data-access';
+import { AlertService, AuthService, EnvelopeService, EtfService, ExchangeRateService, PERIOD_OPTIONS, PeriodService, PerformanceService, PreferencesService, TransactionService, etfCost, etfValue } from '@patrimo/data-access';
 import { AlertType, PerformancePeriod, PerformanceSeriesDto, WealthCategory, WealthReturnKey, WealthSeriesDto } from '@patrimo/contracts';
 import { SparklineComponent, TermComponent, TipDirective, VariationComponent, formatNumber, formatPercent } from '@patrimo/ui';
 import { PerfChartComponent } from './perf-chart.component';
@@ -52,11 +52,11 @@ export class DashboardComponent {
   private readonly auth       = inject(AuthService);
   private readonly preferences      = inject(PreferencesService);
   private readonly router     = inject(Router);
-  protected readonly tauxChangeService       = inject(TauxChangeService);
+  protected readonly exchangeRateService       = inject(ExchangeRateService);
 
   protected readonly firstName      = computed(() => this.auth.user()?.firstName ?? '');
-  protected readonly fxRate         = this.tauxChangeService.rate;
-  protected readonly displayCurrency = this.tauxChangeService.displayCurrency;
+  protected readonly fxRate         = this.exchangeRateService.rate;
+  protected readonly displayCurrency = this.exchangeRateService.displayCurrency;
 
   // Ticks every minute so the date and market state refresh without a reload.
   private readonly nowTick = signal(Date.now());
@@ -342,8 +342,8 @@ export class DashboardComponent {
   }
 
   protected readonly abs       = Math.abs;
-  // TAUXCHANGE-aware: converts EUR-base amounts into the display currency.
-  protected readonly formatEuro = (n: number, d = 2): string => this.tauxChangeService.format(n, d);
+  // Exchange-aware: converts EUR-base amounts into the display currency.
+  protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
   protected readonly formatNumber    = formatNumber;
   protected readonly formatPercent    = formatPercent;
 

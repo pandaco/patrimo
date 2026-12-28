@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { TauxChangeService, TransactionService } from '@patrimo/data-access';
+import { ExchangeRateService, TransactionService } from '@patrimo/data-access';
 import { formatNumber } from '@patrimo/ui';
 import { computeMonthlyCashflow } from '../portfolio/cashflow';
 
@@ -12,7 +12,7 @@ import { computeMonthlyCashflow } from '../portfolio/cashflow';
 })
 export class CashflowComponent {
   private readonly txService = inject(TransactionService);
-  private readonly tauxChangeService = inject(TauxChangeService);
+  private readonly exchangeRateService = inject(ExchangeRateService);
 
   protected readonly rows = computed(() => computeMonthlyCashflow(this.txService.all()));
 
@@ -42,7 +42,7 @@ export class CashflowComponent {
     return d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '');
   }
 
-  protected readonly formatEuro = (n: number, d = 0): string => this.tauxChangeService.format(n, d);
+  protected readonly formatEuro = (n: number, d = 0): string => this.exchangeRateService.format(n, d);
   protected readonly formatNumber = formatNumber;
   protected readonly abs    = Math.abs;
 }

@@ -6,7 +6,7 @@ import {
   EnvelopeService,
   EtfService,
   etfValue,
-  TauxChangeService,
+  ExchangeRateService,
   ToastService,
   TransactionService,
   unrealizedPlusValue,
@@ -159,9 +159,9 @@ export class WealthComponent {
     });
   });
 
-  private readonly tauxChangeService = inject(TauxChangeService);
-  // TAUXCHANGE-aware: converts EUR-base amounts into the display currency.
-  protected readonly formatEuro = (n: number, d = 2): string => this.tauxChangeService.format(n, d);
+  private readonly exchangeRateService = inject(ExchangeRateService);
+  // Exchange-aware: converts EUR-base amounts into the display currency.
+  protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
   protected readonly formatPercentRaw = formatPercentRaw;
 
   protected plusValue = unrealizedPlusValue;

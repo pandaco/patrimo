@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
-import { API_BASE_URL, Etf, etfCost, etfDayPct, etfPnl, etfPnlPct, EtfService, etfValue, ExposureService, PERIOD_OPTIONS, PeriodService, PerformanceService, TauxChangeService, TransactionService, EnvelopeService } from '@patrimo/data-access';
+import { API_BASE_URL, Etf, etfCost, etfDayPct, etfPnl, etfPnlPct, EtfService, etfValue, ExposureService, PERIOD_OPTIONS, PeriodService, PerformanceService, ExchangeRateService, TransactionService, EnvelopeService } from '@patrimo/data-access';
 import type { PerformancePeriod, VariationDto } from '@patrimo/contracts';
 import { BarComponent, DeltaComponent, PositionCardComponent, SparklineComponent, TermComponent, TipDirective, VariationComponent, formatNumber, formatQuantity, formatPercentRaw } from '@patrimo/ui';
 import { PerfChartComponent } from '../dashboard/perf-chart.component';
@@ -254,9 +254,9 @@ export class PortfolioComponent {
     return { total: divs.reduce((a, t) => a + t.amount, 0), count: divs.length };
   });
 
-  private readonly tauxChangeService = inject(TauxChangeService);
-  // TAUXCHANGE-aware: converts EUR-base amounts into the display currency.
-  protected readonly formatEuro = (n: number, d = 2): string => this.tauxChangeService.format(n, d);
+  private readonly exchangeRateService = inject(ExchangeRateService);
+  // Exchange-aware: converts EUR-base amounts into the display currency.
+  protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
   protected readonly formatNumber    = formatNumber;
   protected readonly formatQuantity    = formatQuantity;
   protected readonly formatPercentRaw = formatPercentRaw;

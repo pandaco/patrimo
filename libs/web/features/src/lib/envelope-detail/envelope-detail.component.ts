@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { EnvelopeService, PERIOD_OPTIONS, PerformanceService, PeriodService, TauxChangeService, TransactionService } from '@patrimo/data-access';
+import { EnvelopeService, PERIOD_OPTIONS, PerformanceService, PeriodService, ExchangeRateService, TransactionService } from '@patrimo/data-access';
 import type { PerformancePeriod } from '@patrimo/contracts';
 import { EnvGlyphComponent, VariationComponent, formatNumber } from '@patrimo/ui';
 import { envelopeDetail } from './envelope-detail';
@@ -26,7 +26,7 @@ export class EnvelopeDetailComponent {
   private readonly transactionService = inject(TransactionService);
   private readonly performanceService = inject(PerformanceService);
   private readonly periodService = inject(PeriodService);
-  private readonly tauxChangeService = inject(TauxChangeService);
+  private readonly exchangeRateService = inject(ExchangeRateService);
 
   private readonly envelopeId = toSignal(this.route.paramMap.pipe(map(params => params.get('id') ?? '')), { initialValue: '' });
 
@@ -44,7 +44,7 @@ export class EnvelopeDetailComponent {
   protected readonly period = this.periodService.period;
   protected setPeriod(id: PerformancePeriod): void { this.periodService.set(id); }
 
-  protected readonly formatEuro = (n: number, d = 2): string => this.tauxChangeService.format(n, d);
+  protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
   protected readonly formatNumber = formatNumber;
   protected typeLabel(type: string): string { return TYPE_LABELS[type] ?? type; }
 }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CreateGoalDto, GoalDto } from '@patrimo/contracts';
-import { EnvelopeService, GoalService, PerformanceService, TauxChangeService, ToastService } from '@patrimo/data-access';
+import { EnvelopeService, GoalService, PerformanceService, ExchangeRateService, ToastService } from '@patrimo/data-access';
 import { BarComponent } from '@patrimo/ui';
 import { GoalProgress, GoalStatus, goalProgress } from './goal-progress';
 
@@ -42,7 +42,7 @@ export class GoalsComponent {
   private readonly goalService = inject(GoalService);
   private readonly envelopeService = inject(EnvelopeService);
   private readonly performanceService = inject(PerformanceService);
-  private readonly tauxChangeService = inject(TauxChangeService);
+  private readonly exchangeRateService = inject(ExchangeRateService);
   private readonly toasts = inject(ToastService);
 
   protected readonly envelopes = this.envelopeService.all;
@@ -69,7 +69,7 @@ export class GoalsComponent {
     });
   });
 
-  protected readonly formatEuro = (n: number, d = 0): string => this.tauxChangeService.format(n, d);
+  protected readonly formatEuro = (n: number, d = 0): string => this.exchangeRateService.format(n, d);
   protected statusLabel(status: GoalStatus): string { return STATUS_LABELS[status]; }
 
   protected monthLabel(month: string): string {

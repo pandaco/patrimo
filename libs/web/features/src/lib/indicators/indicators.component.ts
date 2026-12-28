@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
-import { AllocationService, EnvelopeService, EtfService, TauxChangeService, PeriodService, PerformanceService, TransactionService, etfValue } from '@patrimo/data-access';
+import { AllocationService, EnvelopeService, EtfService, ExchangeRateService, PeriodService, PerformanceService, TransactionService, etfValue } from '@patrimo/data-access';
 import { TipDirective, formatNumber, formatPercent } from '@patrimo/ui';
 import { computeRealized, startOfYearISO } from '../portfolio/realized-plusValue';
 import { computeTri } from '../portfolio/tri';
@@ -43,7 +43,7 @@ export class IndicatorsComponent {
   private readonly performanceService = inject(PerformanceService);
   private readonly periodService      = inject(PeriodService);
   private readonly allocationService  = inject(AllocationService);
-  private readonly tauxChangeService  = inject(TauxChangeService);
+  private readonly exchangeRateService  = inject(ExchangeRateService);
 
   constructor() {
     // All-time framing: "Repli vs sommet" reads against the all-time peak and
@@ -217,8 +217,8 @@ export class IndicatorsComponent {
     return Math.abs(driftStocks);
   });
 
-  // TAUXCHANGE-aware: converts EUR-base amounts into the display currency.
-  protected readonly formatEuro = (n: number, d = 2): string => this.tauxChangeService.format(n, d);
+  // Exchange-aware: converts EUR-base amounts into the display currency.
+  protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
   protected readonly formatNumber = formatNumber;
   protected readonly formatPercent = formatPercent;
 }
