@@ -12,7 +12,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-patrimo}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-patrimo}
     ports:
-      - "5432:5432"
+      # Loopback only: without the address, Docker publishes on every interface.
+      - "127.0.0.1:5432:5432"
     volumes:
       # Postgres 18+ expects the mount one level above the data directory so
       # major-version subdirs (/var/lib/postgresql/18/...) live inside the volume.
@@ -29,7 +30,8 @@ services:
     container_name: patrimo-redis
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "6379:6379"
+      # Loopback only: Redis holds the sessions and has no password.
+      - "127.0.0.1:6379:6379"
     volumes:
       - redisdata:/data
     healthcheck:

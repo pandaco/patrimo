@@ -76,7 +76,9 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   const port = config.get<number>('PORT', 3333);
-  await app.listen(port);
+  // Sans adresse, Node écoute sur toutes les interfaces : l'outil doit rester sur la machine.
+  const host = config.get<string>('HOST') || '127.0.0.1';
+  await app.listen(port, host);
 
   Logger.log(`API ready on http://localhost:${port}/${GLOBAL_PREFIX}`, 'Bootstrap');
 }
