@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, ConflictException } from '@nestjs/common';
 import type {
   Envelope,
   EnvelopeRepository,
@@ -13,7 +13,7 @@ import { PriceService } from '../market/price.service';
 
 interface Holding { qty: number; buyQty: number; buyCost: number }
 
-function toDto(envelope: Envelope, contributed = 0): EnvelopeDto {
+function toDto(envelope: Envelope, contributed = 0, storedValue = envelope.value): EnvelopeDto {
   return {
     id: envelope.id,
     code: envelope.code,
@@ -26,6 +26,8 @@ function toDto(envelope: Envelope, contributed = 0): EnvelopeDto {
     contributed,
     openedAt: envelope.openedAt.toISOString().slice(0, 10),
     plafond: envelope.plafond,
+    declaredContributions: envelope.declaredContributions ?? null,
+    declaredValue: storedValue > 0 ? storedValue : null,
   };
 }
 
@@ -37,6 +39,8 @@ function toPatch(input: UpdateEnvelopeDto): Partial<EnvelopeSeed> {
   if (input.broker   !== undefined) patch.broker   = input.broker;
   if (input.openedAt !== undefined) patch.openedAt = new Date(input.openedAt);
   if (input.plafond  !== undefined) patch.plafond  = input.plafond;
+  if (input.declaredContributions !== undefined) patch.declaredContributions = input.declaredContributions;
+  if (input.declaredValue !== undefined) patch.value = input.declaredValue ?? 0;
   return patch;
 }
 
@@ -92,7 +96,7 @@ export class EnvelopeService {
       // manual / opaque assets (SCPI, gold, crypto, AV units) not modelled as
       // ETF transactions, which deriving would wrongly zero out.
       return valuation
-        ? toDto({ ...envelope, value: valuation.value, invested: valuation.invested, cash: valuation.cash }, contributed)
+        ? toDto({ ...envelope, value: valuation.value, invested: valuation.invested, cash: valuation.cash }, contributed, envelope.value)
         : toDto(envelope, contributed);
     });
   }
@@ -165,13 +169,19 @@ export class EnvelopeService {
   }
 
   async create(userId: string, input: CreateEnvelopeDto): Promise<EnvelopeDto> {
+    // Le code est unique par utilisateur : on le dit clairement plutôt que de renvoyer une erreur 500.
+    const existing = await this.envelopes.findByUserId(userId);
+    if (existing.some(envelope => envelope.code === input.code)) {
+      throw new ConflictException(`Une enveloppe « ${input.code} » existe déjà : choisis un autre code.`);
+    }
     const created = await this.envelopes.create({
       userId,
       code: input.code,
       glyph: input.glyph,
       label: input.label,
       broker: input.broker,
-      value: 0,
+      value: input.declaredValue ?? 0,
+      declaredContributions: input.declaredContributions ?? null,
       invested: 0,
       cash: 0,
       openedAt: new Date(input.openedAt),

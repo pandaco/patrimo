@@ -57,6 +57,16 @@ export class EnvelopeOrmEntity {
   })
   plafond!: number | null;
 
+  @Column({
+    name: 'declared_contributions',
+    type: 'numeric',
+    precision: 18,
+    scale: 6,
+    nullable: true,
+    transformer: decimalTransformer,
+  })
+  declaredContributions!: number | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

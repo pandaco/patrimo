@@ -6,6 +6,8 @@ import { EnvelopeService, PERIOD_OPTIONS, PerformanceService, PeriodService, Exc
 import type { PerformancePeriod } from '@patrimo/contracts';
 import { EnvGlyphComponent, VariationComponent, formatNumber } from '@patrimo/ui';
 import { envelopeDetail } from './envelope-detail';
+import { formatDate } from '../tax/envelope-tax';
+import { TaxCalendarComponent } from '../tax/tax-calendar.component';
 
 const TYPE_LABELS: Record<string, string> = {
   BUY: 'Achat', SELL: 'Vente', DEPOSIT: 'Dépôt', WITHDRAWAL: 'Retrait', DIVIDEND: 'Dividende', INTEREST: 'Intérêts',
@@ -15,7 +17,7 @@ const TYPE_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-envelope-detail',
   standalone: true,
-  imports: [RouterLink, EnvGlyphComponent, VariationComponent],
+  imports: [RouterLink, EnvGlyphComponent, VariationComponent, TaxCalendarComponent],
   templateUrl: './envelope-detail.component.html',
   styleUrl: './envelope-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,5 +48,6 @@ export class EnvelopeDetailComponent {
 
   protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
   protected readonly formatNumber = formatNumber;
+  protected readonly formatDate = formatDate;
   protected typeLabel(type: string): string { return TYPE_LABELS[type] ?? type; }
 }

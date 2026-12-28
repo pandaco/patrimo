@@ -20,6 +20,8 @@ export interface Envelope {
   contributed: number;
   openedAt: string;
   plafond: number | null;
+  declaredContributions?: number | null;
+  declaredValue?: number | null;
 }
 
 export type LiabilityKind = 'mortgage' | 'consumer_loan' | 'other';

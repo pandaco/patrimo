@@ -30,7 +30,7 @@ const emptyWealth = {
 
 /** Renders the dashboard with a securities day move of `dayMove` € against a financial wealth of `wealth` €. */
 function render(dayMove: number, wealth: number) {
-  const envelope = { id: 'env-1', glyph: 'pea', label: 'PEA' } as Envelope;
+  const envelope = { id: 'env-1', glyph: 'pea', code: 'PEA', label: 'PEA', broker: 'Courtier', openedAt: '2020-01-01', value: 0 } as Envelope;
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),

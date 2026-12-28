@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -49,6 +50,9 @@ export class EnvelopeDialogComponent {
   protected openedAt = signal(this.data?.envelope?.openedAt ?? new Date().toISOString().slice(0, 10));
   protected plafond  = signal<number | null>(this.data?.envelope?.plafond ?? null);
 
+  protected declaredContributions = signal<number | null>(this.data?.envelope?.declaredContributions ?? null);
+  protected declaredValue = signal<number | null>(this.data?.envelope?.declaredValue ?? null);
+
   protected readonly submitting = signal(false);
   protected readonly error      = signal<string | null>(null);
 
@@ -75,6 +79,8 @@ export class EnvelopeDialogComponent {
       broker,
       openedAt: this.openedAt(),
       plafond: this.plafond(),
+      declaredContributions: this.declaredContributions(),
+      declaredValue: this.declaredValue(),
     };
 
     this.submitting.set(true);
@@ -86,7 +92,10 @@ export class EnvelopeDialogComponent {
       }
       this.dialogRef.close('saved');
     } catch (err) {
-      this.error.set(err instanceof Error ? err.message : 'Erreur lors de la sauvegarde');
+      const serverMessage = err instanceof HttpErrorResponse ? err.error?.message : null;
+      this.error.set(typeof serverMessage === 'string'
+        ? serverMessage
+        : err instanceof Error ? err.message : 'Erreur lors de la sauvegarde');
     } finally {
       this.submitting.set(false);
     }

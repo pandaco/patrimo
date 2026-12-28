@@ -31,6 +31,10 @@ export interface EnvelopeDto {
   /** ISO date (YYYY-MM-DD). */
   openedAt: string;
   plafond: number | null;
+  /** Total versé saisi à la main (`null` : déduit des opérations). */
+  declaredContributions: number | null;
+  /** Valeur saisie à la main, utilisée tant qu'aucun achat n'est enregistré. */
+  declaredValue: number | null;
 }
 
 export interface CreateEnvelopeDto {
@@ -41,6 +45,8 @@ export interface CreateEnvelopeDto {
   /** ISO date (YYYY-MM-DD). */
   openedAt: string;
   plafond?: number | null;
+  declaredContributions?: number | null;
+  declaredValue?: number | null;
 }
 
 export type UpdateEnvelopeDto = Partial<CreateEnvelopeDto>;

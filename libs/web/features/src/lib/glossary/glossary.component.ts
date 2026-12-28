@@ -3,9 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { GlossaryService } from '@patrimo/data-access';
 
 const ENVELOPE_DEFS = [
-  { code:'PEA',       desc:"Plan d'Épargne en Actions",           plaf:'150 000 €',              blocking:'5 ans',              tax:'Exo IR après 5 ans, PS 17,2 %' },
+  { code:'PEA',       desc:"Plan d'Épargne en Actions",           plaf:'150 000 €',              blocking:'5 ans',              tax:'Exo IR après 5 ans, PS 18,6 %' },
   { code:'PEA-PME',   desc:'PME / ETI européennes',               plaf:'225 000 € (cumul)',       blocking:'5 ans',              tax:'Idem PEA' },
-  { code:'CTO',       desc:'Compte-Titres Ordinaire',             plaf:'Aucun',                   blocking:'Aucun',              tax:'PFU 30 %' },
+  { code:'CTO',       desc:'Compte-Titres Ordinaire',             plaf:'Aucun',                   blocking:'Aucun',              tax:'PFU 31,4 %' },
   { code:'AV',        desc:'Assurance-Vie',                       plaf:'Aucun',                   blocking:'8 ans favorable',    tax:"Abattement 4 600 €/an après 8 ans" },
   { code:'PER',       desc:"Plan d'Épargne Retraite",             plaf:'Aucun (déductibilité plafonnée)', blocking:'Retraite',  tax:'Versements déductibles' },
   { code:'PEE',       desc:"Plan d'Épargne Entreprise",           plaf:'25 % rev. brut',          blocking:'5 ans',              tax:'Exo IR sur revenus' },

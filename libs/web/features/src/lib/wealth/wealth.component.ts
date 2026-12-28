@@ -20,6 +20,8 @@ import {
 } from '@patrimo/data-access';
 import { PerformancePeriod } from '@patrimo/contracts';
 import { computeLivretInterest } from './livret-interest';
+import { envelopeTax } from '../tax/envelope-tax';
+import { TaxCalendarComponent } from '../tax/tax-calendar.component';
 import { sortEnvelopeRows } from './envelope-variation-rows';
 import { PositionSortKey, SortState, nextSort } from '../portfolio/sort-rows';
 import { computeRealized, startOfYearISO } from '../portfolio/realized-plusValue';
@@ -33,9 +35,9 @@ interface Family { label: string; glyphs: string[]; color: string }
 type WealthView = 'famille' | 'devise' | 'liquidité';
 
 const LIQUIDITY_TIERS: { label: string; glyphs: string[]; color: string }[] = [
-  { label: 'Disponible immédiat',      glyphs: ['livret', 'cto'],             color: '#16A34A' },
-  { label: 'Bloquée temporairement',   glyphs: ['pea', 'peapme', 'pee'],      color: '#CA8A04' },
-  { label: 'Bloquée long terme',       glyphs: ['per', 'av', 'crypto', 'immo', 'metal'], color: '#7C3AED' },
+  { label: 'Disponible à tout moment',      glyphs: ['livret', 'cto', 'crypto', 'metal'], color: '#16A34A' },
+  { label: 'Retirable, fiscalité selon l’âge', glyphs: ['av', 'pea', 'peapme'],          color: '#CA8A04' },
+  { label: 'Bloquée ou lente à vendre',     glyphs: ['per', 'pee', 'immo'],              color: '#7C3AED' },
 ];
 
 const FAMILIES: Family[] = [
@@ -58,7 +60,7 @@ export interface FamilyRow {
 @Component({
   selector: 'app-wealth',
   standalone: true,
-  imports: [RouterLink, DeltaComponent, EnvGlyphComponent, TipDirective, VariationComponent],
+  imports: [RouterLink, DeltaComponent, EnvGlyphComponent, TipDirective, VariationComponent, TaxCalendarComponent],
   templateUrl: './wealth.component.html',
   styleUrl: './wealth.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,6 +79,7 @@ export class WealthComponent {
   protected readonly allEnv     = this.envelopeService.all;
 
   /** Projected annual interest on regulated savings (Livret A, LDDS, …). */
+  protected readonly hasTaxEnvelopes = computed(() => this.allEnv().some(e => envelopeTax(e) !== null));
   protected readonly livretInterest = computed(() => computeLivretInterest(this.allEnv()));
 
   protected readonly families = computed<FamilyRow[]>(() => {

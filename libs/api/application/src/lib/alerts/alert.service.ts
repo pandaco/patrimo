@@ -74,6 +74,8 @@ export class AlertService {
     }
 
     for (const env of envelopes) {
+      // Sur un livret ou en fonds euros, le solde est placé : rien n'y « dort ».
+      if (env.glyph === 'livret' || env.glyph === 'av') continue;
       if (env.cash < cashIdleMin) continue;
       const lastDeposit = lastDepositByEnv.get(env.id);
       const days = lastDeposit ? daysSince(lastDeposit, now) : Number.POSITIVE_INFINITY;
@@ -82,7 +84,7 @@ export class AlertService {
         `cash_idle:${env.id}`,
         'CASH_IDLE',
         'warn',
-        `Cash dormant — ${env.code}`,
+        `Cash dormant — ${env.label}`,
         `${formatEuro(env.cash)} disponibles depuis ${Number.isFinite(days) ? `${days} jours` : 'longtemps'} sur ${env.label}. Pense à investir pour ne pas rater le compounding.`,
         'Lancer le DCA',
         Number.isFinite(days) ? humanDate(days) : 'info',

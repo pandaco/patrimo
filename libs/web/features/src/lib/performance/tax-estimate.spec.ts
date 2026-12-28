@@ -22,13 +22,13 @@ const Y = '2026-01-01';
 const NOW = new Date('2026-06-13');
 
 const ENVELOPES = [
-  { id: 'cto', code: 'CTO', openedAt: '2022-01-20' },
-  { id: 'pea', code: 'PEA', openedAt: '2020-06-01' }, // 5y reached 2025-06-01 → eligible at NOW
-  { id: 'pea-young', code: 'PEA', openedAt: '2024-03-04' },
+  { id: 'cto', code: 'CTO TR', glyph: 'cto', openedAt: '2022-01-20' },
+  { id: 'pea', code: 'PEA', glyph: 'pea', openedAt: '2020-06-01' }, // 5y reached 2025-06-01 → eligible at NOW
+  { id: 'pea-young', code: 'PEA', glyph: 'pea', openedAt: '2024-03-04' },
 ];
 
 describe('computeTaxEstimate — French regimes', () => {
-  it('taxes a CTO realized gain at the 30% PFU', () => {
+  it('taxes a CTO realized gain at the 2026 PFU (31.4 %)', () => {
     const transactions = [
       transaction({ id: 'a', type: 'BUY',  date: '2025-06-01', envelope: 'cto', qty: 10, amount: 1000 }),
       transaction({ id: 'b', type: 'SELL', date: '2026-02-01', envelope: 'cto', qty: 10, amount: 1200 }),
@@ -36,8 +36,8 @@ describe('computeTaxEstimate — French regimes', () => {
     const estimation = computeTaxEstimate(transactions, ENVELOPES, Y, NOW);
     expect(estimation.taxableRealizedYtd).toBeCloseTo(200);
     expect(estimation.incomeTax).toBeCloseTo(25.6);   // 200 × 12.8%
-    expect(estimation.socialTax).toBeCloseTo(34.4);   // 200 × 17.2%
-    expect(estimation.pfuTotal).toBeCloseTo(60);      // 200 × 30%
+    expect(estimation.socialTax).toBeCloseTo(37.2);   // 200 × 18.6%
+    expect(estimation.pfuTotal).toBeCloseTo(62.8);    // 200 × 31.4%
   });
 
   it('does not tax a PEA realized gain (deferred)', () => {

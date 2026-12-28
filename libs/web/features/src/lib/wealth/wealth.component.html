@@ -286,6 +286,14 @@
     </div>
   }
 
+  @if (hasTaxEnvelopes()) {
+    <div class="section-head" style="margin-top:28px">
+      <h2 class="section-title">Fiscalité <em>et échéances</em></h2>
+      <span class="section-sub">quand retirer, et à quel coût</span>
+    </div>
+    <app-tax-calendar [envelopes]="allEnv()" />
+  }
+
   <!-- Projected interest on regulated savings -->
   @if (livretInterest().rows.length > 0) {
     <div class="section-head" style="margin-top:28px">

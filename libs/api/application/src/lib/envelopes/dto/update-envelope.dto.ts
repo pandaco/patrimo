@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  Min,
 } from 'class-validator';
 import { ENVELOPE_GLYPHS } from '@patrimo/contracts';
 
@@ -37,4 +38,14 @@ export class UpdateEnvelopeDtoBody {
   @Type(() => Number)
   @IsNumber()
   plafond?: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  declaredContributions?: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  declaredValue?: number | null;
 }

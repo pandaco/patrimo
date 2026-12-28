@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AlertService, AuthService, EnvelopeService, EtfService, ExchangeRateService, PERIOD_OPTIONS, PeriodService, PerformanceService, PreferencesService, TransactionService, etfCost, etfValue } from '@patrimo/data-access';
 import { AlertType, PerformancePeriod, PerformanceSeriesDto, WealthCategory, WealthReturnKey, WealthSeriesDto } from '@patrimo/contracts';
 import { SparklineComponent, TermComponent, TipDirective, VariationComponent, formatNumber, formatPercent } from '@patrimo/ui';
+import { AccountListComponent } from './account-list.component';
 import { PerfChartComponent } from './perf-chart.component';
 import { WealthChartComponent } from './wealth-chart.component';
 import { computeContributed } from './contributed';
@@ -37,7 +38,7 @@ function isParisMarketOpen(now: Date): boolean {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, PerfChartComponent, WealthChartComponent, SparklineComponent, TermComponent, TipDirective, VariationComponent],
+  imports: [RouterLink, AccountListComponent, PerfChartComponent, WealthChartComponent, SparklineComponent, TermComponent, TipDirective, VariationComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

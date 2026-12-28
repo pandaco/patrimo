@@ -41,7 +41,7 @@ export class ReportComponent {
 
   /**
    * French capital-gains tax estimate for the current calendar year. Only
-   * CTO / crypto realized gains are taxed in-year (flat PFU 30 %); gains
+   * CTO / crypto realized gains are taxed in-year (flat PFU); gains
    * realized inside a PEA / AV / PER / PEE are deferred. See tax-estimate.ts.
    */
   protected readonly taxEstimate = computed(() =>

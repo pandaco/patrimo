@@ -1,23 +1,22 @@
 import type { Transaction } from '@patrimo/data-access';
 import { computeRealized } from '../portfolio/realized-plusValue';
+import { INCOME_TAX_RATE, socialRate } from '../tax/envelope-tax';
 
 /**
  * French taxation of realized capital gains, as an *estimate*.
  *
  * Key nuance the UI must respect: selling inside a PEA / PEA-PME / assurance-vie
  * / PER / PEE is **not** a taxable event — gains there are deferred until
- * withdrawal (and, on a 5-year-old PEA, exempt from income tax, leaving only
- * social levies). Only a CTO (and crypto) realizes a taxable gain in the year,
- * taxed at the flat PFU of 30 % (12.8 % income tax + 17.2 % social levies).
+ * withdrawal. Only a CTO (and crypto) realizes a taxable gain in the year,
+ * taxed at the flat PFU (rates by year in `tax/envelope-tax.ts`).
  *
  * Losses are not netted here — they carry forward over several years under
  * rules out of scope for a simple estimate; only positive taxable gains count.
  */
 
-const TAXABLE_CODES = new Set(['CTO', 'Crypto']);
-const PEA_CODES     = new Set(['PEA', 'PEA-PME']);
-const PFU_INCOME_RATE = 0.128;
-const PFU_SOCIAL_RATE = 0.172;
+// Le type (`glyph`) fait foi : le `code` est un libellé libre (« CTO TR »).
+const TAXABLE_GLYPHS = new Set(['cto', 'crypto']);
+const PEA_GLYPHS     = new Set(['pea', 'peapme']);
 const MS_PER_MONTH = 30.44 * 24 * 60 * 60 * 1000;
 
 export interface PeaStatus {
@@ -40,7 +39,7 @@ export interface TaxEstimate {
   peaStatuses: PeaStatus[];
 }
 
-interface EnvelopeLike { id: string; code: string; openedAt: string }
+interface EnvelopeLike { id: string; code: string; glyph: string; openedAt: string }
 
 export function computeTaxEstimate(
   transactions: Transaction[],
@@ -64,15 +63,15 @@ export function computeTaxEstimate(
     if (!group || group.length === 0) continue;
     const realized = computeRealized(group, sinceDate).realizedSince;
     if (realized === 0) continue;
-    if (TAXABLE_CODES.has(env.code)) taxable += Math.max(0, realized);
+    if (TAXABLE_GLYPHS.has(env.glyph)) taxable += Math.max(0, realized);
     else                            deferred += realized;
   }
 
-  const incomeTax = taxable * PFU_INCOME_RATE;
-  const socialTax = taxable * PFU_SOCIAL_RATE;
+  const incomeTax = taxable * INCOME_TAX_RATE / 100;
+  const socialTax = taxable * socialRate('cto', new Date(sinceDate).getUTCFullYear()) / 100;
 
   const peaStatuses: PeaStatus[] = envelopes
-    .filter(e => PEA_CODES.has(e.code))
+    .filter(e => PEA_GLYPHS.has(e.glyph))
     .map(e => {
       const five = new Date(e.openedAt);
       five.setFullYear(five.getFullYear() + 5);

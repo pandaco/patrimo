@@ -55,6 +55,21 @@
              [ngModel]="plafond()" (ngModelChange)="plafond.set($event)" />
     </div>
 
+    <div class="field-row">
+      <div class="field">
+        <label for="env-contributions">Total versé (€) <span class="muted tiny">— optionnel</span></label>
+        <input id="env-contributions" type="number" min="0" step="0.01" class="num-input"
+               [ngModel]="declaredContributions()" (ngModelChange)="declaredContributions.set($event)" />
+        <div class="field-help">Vide : déduit de tes opérations. Sinon, recopie le total de ton relevé.</div>
+      </div>
+      <div class="field">
+        <label for="env-value">Valeur actuelle (€) <span class="muted tiny">— optionnel</span></label>
+        <input id="env-value" type="number" min="0" step="0.01" class="num-input"
+               [ngModel]="declaredValue()" (ngModelChange)="declaredValue.set($event)" />
+        <div class="field-help">Utile sans opérations (relevé). Ignorée dès qu’un achat est saisi.</div>
+      </div>
+    </div>
+
     @if (error()) {
       <div role="alert" style="margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--loss-soft);color:var(--loss);font-size:13px">
         {{ error() }}

@@ -23,6 +23,7 @@ function toDomain(row: EnvelopeOrmEntity): Envelope {
     cash: row.cash,
     openedAt: toDate(row.openedAt),
     plafond: row.plafond,
+    declaredContributions: row.declaredContributions ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

@@ -10,6 +10,8 @@ export interface Envelope {
   cash: number;
   openedAt: Date;
   plafond: number | null;
+  /** Total versé saisi par l'utilisateur ; absent tant qu'il est déduit des opérations. */
+  declaredContributions?: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
