@@ -939,6 +939,60 @@ describe('PerformanceService', () => {
     });
   });
 
+  describe('getMarketComparison — le même argent dans un indice', () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+    /** Le fonds détenu gagne 10 %, l'indice 20 %, à mi-parcours. */
+    const prices = (isin: string) => {
+      const [before, after] = isin === 'ISIN-ESE' ? [100, 110] : [50, 60];
+      return Promise.resolve([
+        { date: daysAgo(60), close: before }, { date: daysAgo(15), close: before },
+        { date: daysAgo(14), close: after }, { date: daysAgo(0), close: after },
+      ]);
+    };
+    beforeEach(() => {
+      envelopeRepository.findByUserId.mockResolvedValue([env({ id: 'env-1' })]);
+      etfRepository.findAll.mockResolvedValue([etf({})]);
+      priceService.getHistorical.mockImplementation(prices);
+    });
+
+    it('weighs money already invested the same on both sides', async () => {
+      transactionRepository.findByUserId.mockResolvedValue([
+        transaction({ date: new Date(daysAgo(50)), quantity: 10, price: 100, amount: 1000 }),
+      ]);
+      const dto = await service.getMarketComparison('user-1', '1M');
+      expect(dto.gain.at(-1)).toBe(100);
+      expect(dto.benchmarkGain?.at(-1)).toBe(200);
+      expect(dto.benchmarkName).toBe('MSCI World');
+    });
+
+    it('does not credit the index for a rise that came before the purchase', async () => {
+      transactionRepository.findByUserId.mockResolvedValue([
+        transaction({ date: new Date(daysAgo(5)), quantity: 10, price: 110, amount: 1100 }),
+      ]);
+      const dto = await service.getMarketComparison('user-1', '1M');
+      expect(dto.gain.at(-1)).toBe(0);
+      expect(dto.benchmarkGain?.at(-1)).toBe(0);
+    });
+
+    it('matches the gain of the securities shown on the home page', async () => {
+      transactionRepository.findByUserId.mockResolvedValue([
+        transaction({ date: new Date(daysAgo(50)), quantity: 10, price: 100, amount: 1000 }),
+        transaction({ date: new Date(daysAgo(20)), quantity: 5, price: 100, amount: 500 }),
+      ]);
+      const [dto, overview] = [await service.getMarketComparison('user-1', '1M'), await service.getOverview('user-1', '1M')];
+      expect(dto.gain.at(-1)).toBe(overview.lines.find(line => line.isin === 'ISIN-ESE')?.gain);
+    });
+
+    it('gives no index rather than a partial one when its prices start too late', async () => {
+      priceService.getHistorical.mockImplementation((isin: string) =>
+        isin === 'ISIN-ESE' ? prices(isin) : Promise.resolve([{ date: daysAgo(3), close: 60 }]));
+      transactionRepository.findByUserId.mockResolvedValue([
+        transaction({ date: new Date(daysAgo(50)), quantity: 10, price: 100, amount: 1000 }),
+      ]);
+      expect((await service.getMarketComparison('user-1', '1M')).benchmarkGain).toBeNull();
+    });
+  });
+
   describe('getWealthSeries — patrimoine total', () => {
     async function captureWealthLabels(period: '1D' | '1M' = '1M'): Promise<string[]> {
       const probe = await service.getWealthSeries('user-1', period);

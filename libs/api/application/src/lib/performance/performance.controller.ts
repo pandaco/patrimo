@@ -1,5 +1,5 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { EtfStatsDto, FeesYtdDto, PerformanceMetricsDto, PerformancePeriod, PerformanceSeriesDto, PeriodReturnDto, PeriodVariationDto, WealthOverviewDto, WealthSeriesDto, WealthSnapshotDto } from '@patrimo/contracts';
+import { EtfStatsDto, FeesYtdDto, MarketComparisonDto, PerformanceMetricsDto, PerformancePeriod, PerformanceSeriesDto, PeriodReturnDto, PeriodVariationDto, WealthOverviewDto, WealthSeriesDto, WealthSnapshotDto } from '@patrimo/contracts';
 import { SessionGuard } from '../auth/session.guard';
 import { SessionUser } from '../auth/session-user.decorator';
 import { AuthUser } from '../auth/types';
@@ -65,6 +65,17 @@ export class PerformanceController {
       ? (period as PerformancePeriod)
       : 'YTD';
     return this.performance.getOverview(user.id, safe);
+  }
+
+  @Get('comparison')
+  comparison(
+    @SessionUser() user: AuthUser,
+    @Query('period') period?: string,
+  ): Promise<MarketComparisonDto> {
+    const safe: PerformancePeriod = ALLOWED.includes(period as PerformancePeriod)
+      ? (period as PerformancePeriod)
+      : 'YTD';
+    return this.performance.getMarketComparison(user.id, safe);
   }
 
   @Get('wealth-snapshots')

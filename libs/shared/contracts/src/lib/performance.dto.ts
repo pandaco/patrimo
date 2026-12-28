@@ -62,6 +62,22 @@ export interface PerformanceMetricsDto {
   maxDrawdownPct: number | null;
 }
 
+/**
+ * The gain of the securities held, next to what the same money would have gained in an
+ * index had it been invested on the same days. Contributions weigh the same on both sides.
+ */
+export interface MarketComparisonDto {
+  period: PerformancePeriod;
+  /** ISO days shared by both series, today last. */
+  labels: string[];
+  /** Cumulative gain of the securities, in EUR: the sum of their overview lines. */
+  gain: number[];
+  /** Cumulative gain of the same money in the index. `null` when the index has no price that far back. */
+  benchmarkGain: number[] | null;
+  /** Name of the index, e.g. `MSCI World`. */
+  benchmarkName: string;
+}
+
 export interface EtfStatsDto {
   ticker:    string;
   name:      string;

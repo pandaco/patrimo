@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Envelope, EnvelopeRepository, Etf, EtfRepository, Transaction, TransactionRepository, UserPreferencesRepository, WealthSnapshotRepository } from '@patrimo/api-domain';
-import { AssetTypeDto, DrawdownDto, EtfStatsDto, FeesYtdDto, PerformanceMetricsDto, PerformancePeriod, PerformanceSeriesDto, PeriodReturnDto, PeriodVariationDto, PositionVariationDto, VariationDto, VariationRowDto, WealthCategory, WealthLineDto, WealthOverviewDto, WealthReturnDto, WealthReturnKey, WealthSeriesDto, WealthSnapshotDto } from '@patrimo/contracts';
+import { AssetTypeDto, DrawdownDto, EtfStatsDto, FeesYtdDto, MarketComparisonDto, PerformanceMetricsDto, PerformancePeriod, PerformanceSeriesDto, PeriodReturnDto, PeriodVariationDto, PositionVariationDto, VariationDto, VariationRowDto, WealthCategory, WealthLineDto, WealthOverviewDto, WealthReturnDto, WealthReturnKey, WealthSeriesDto, WealthSnapshotDto } from '@patrimo/contracts';
 import { ENVELOPE_REPOSITORY, ETF_REPOSITORY, TRANSACTION_REPOSITORY, USER_PREFERENCES_REPOSITORY, WEALTH_SNAPSHOT_REPOSITORY } from '@patrimo/infrastructure';
 import { assetTypeOf, assetTypeOfEnvelope } from '../etfs/asset-type';
 import { PriceService } from '../market/price.service';
@@ -154,6 +154,10 @@ const LONG_PERIODS: PerformancePeriod[] = ['3Y', '5Y', 'MAX'];
 // `benchmarkIsin` preference, resolved against the ETF catalog.
 const DEFAULT_BENCHMARK_ISIN   = 'FR0010261198';
 const DEFAULT_BENCHMARK_TICKER = 'CW8';
+const DEFAULT_BENCHMARK_NAME   = 'MSCI World';
+
+/** Placements dont le cours se compare à un indice : ni fonds euros, ni valeur saisie à la main. */
+const MARKET_ASSET_TYPES = new Set<AssetTypeDto>(['stocks', 'bonds', 'commodities', 'real-estate', 'crypto']);
 
 function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -713,6 +717,71 @@ export class PerformanceService {
     const lines = envelopes.flatMap(envelope =>
       this.overviewLinesOf(envelope, transactions.filter(t => t.envelopeId === envelope.id), labels, etfByIsin, closesByIsin));
     return { period, labels, lines };
+  }
+
+  /**
+   * Le gain des titres face au même argent placé, aux mêmes dates, dans l'indice choisi.
+   * Chaque achat achète des parts d'indice, chaque vente en rend : un gros versement tardif
+   * pèse autant des deux côtés, ce qu'un pourcentage comparé à l'indice ne permet pas.
+   */
+  async getMarketComparison(userId: string, period: PerformancePeriod): Promise<MarketComparisonDto> {
+    const [{ labels, lines }, transactions] = await Promise.all([
+      this.getOverview(userId, period),
+      this.transactionRepository.findByUserId(userId),
+    ]);
+    const securities = lines.filter(line => line.isin !== null && MARKET_ASSET_TYPES.has(line.assetType));
+    const gain = labels.map((_, i) =>
+      Number(securities.reduce((sum, line) => sum + (line.series[i] ?? 0), 0).toFixed(2)));
+
+    const held   = new Set(securities.map(line => line.id));
+    const flows  = this.buildEnvelopeInvestFlowDeltas(labels, transactions.filter(t => held.has(`${t.envelopeId}:${t.etfIsin}`)));
+    const base   = securities.reduce((sum, line) => sum + (line.capitalBase ?? 0), 0);
+    const opening = base - flows.slice(1).reduce((sum, flow) => sum + flow, 0);
+
+    const { name, benchmarkGain } = await this.benchmarkGainOf(userId, labels, opening, flows);
+    return { period, labels, gain, benchmarkGain, benchmarkName: name };
+  }
+
+  /** L'indice préféré, ou le MSCI World quand il est trop récent pour couvrir la période. */
+  private async benchmarkGainOf(
+    userId: string, labels: string[], opening: number, flows: number[],
+  ): Promise<{ name: string; benchmarkGain: number[] | null }> {
+    const preferences = await this.preferencesRepository.findByUserId(userId);
+    const preferred   = preferences?.benchmarkIsin ? await this.etfRepository.findByIsin(preferences.benchmarkIsin) : null;
+    const candidates  = [
+      ...(preferred ? [{ isin: preferred.isin, ticker: preferred.ticker, name: preferred.index || preferred.name }] : []),
+      { isin: DEFAULT_BENCHMARK_ISIN, ticker: DEFAULT_BENCHMARK_TICKER, name: DEFAULT_BENCHMARK_NAME },
+    ];
+    const days = Math.max(30, Math.ceil((Date.now() - new Date(labels[0]).getTime()) / 86_400_000)) + 10;
+    const today = localDay(new Date());
+
+    for (const { isin, ticker, name } of candidates) {
+      const [history, quote] = await Promise.all([
+        this.priceService.getHistorical(isin, ticker, days),
+        this.priceService.getQuote(isin, ticker).catch(() => null),
+      ]);
+      const closes = new Map(history.map(point => [point.date, point.close]));
+      if (quote?.price != null) closes.set(today, quote.price);
+      const closeAt = closeWalker(closes);
+
+      let units = 0;
+      let contributed = 0;
+      let covered = true;
+      const benchmarkGain = labels.map((label, i) => {
+        const close = closeAt(label);
+        const money = i === 0 ? opening : flows[i] ?? 0;
+        if (!close) {
+          // Sans cours d'indice, l'argent placé ce jour-là n'a pas d'équivalent.
+          if (Math.abs(money) >= 0.01) covered = false;
+          return 0;
+        }
+        units += money / close;
+        contributed += money;
+        return Number((units * close - contributed).toFixed(2));
+      });
+      if (covered && closes.size > 0) return { name, benchmarkGain };
+    }
+    return { name: candidates[0].name, benchmarkGain: null };
   }
 
   private overviewLinesOf(
