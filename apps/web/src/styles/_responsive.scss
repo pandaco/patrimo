@@ -104,6 +104,8 @@
 
 
   .topbar { padding: 10px 14px; gap: 8px; }
+  // Le fil d'Ariane se réduisait à une lettre : le titre de page suffit.
+  .topbar .crumb { display: none; }
   .topbar-right { gap: 6px; }
   .topbar .btn.icon,
   .topbar .btn.primary,
@@ -191,7 +193,7 @@
 // Search trigger (topbar button replacing the old input)
 .search-trigger {
   cursor: pointer;
-  .search-placeholder { flex: 1; text-align: left; }
+  .search-placeholder { flex: 1; text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -263,3 +265,5 @@
 .search-result-badge { font-size: 11px; flex-shrink: 0; }
 .search-result-arrow { font-size: 12px; color: var(--ink-3); flex-shrink: 0; opacity: 0; }
 .search-result.active .search-result-arrow { opacity: 1; }
+
+.topbar .btn.primary { white-space: nowrap; flex-shrink: 0; }

@@ -138,7 +138,7 @@
   letter-spacing: -0.005em;
   b { color: var(--ink); font-weight: 600; }
 }
-.topbar-right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+.topbar-right { margin-left: auto; display: flex; gap: 10px; align-items: center; min-width: 0; }
 
 // Drawer burger — hidden on desktop, revealed at sm by _responsive.scss.
 .burger { display: none; }
@@ -150,6 +150,9 @@
   border-radius: 999px;
   padding: 6px 14px;
   width: 300px;
+  // La recherche cède la place avant que les boutons ne sortent de l'écran.
+  flex-shrink: 1;
+  min-width: 40px;
   color: var(--ink-3);
   font-size: 13px;
   transition: border-color 0.12s, box-shadow 0.12s;

@@ -22,6 +22,7 @@ const NAV_SIMPLE: NavGroup[] = [
     label: 'Essentiel',
     items: [
       { id: 'dashboard', label: 'Mon patrimoine',  route: '/dashboard',      icon: 'dashboard', shortcut: 'D' },
+      { id: 'wealth',    label: 'Mes comptes',     route: '/wealth',         icon: 'wealth',    shortcut: 'W' },
       { id: 'transaction',        label: 'Mes opérations',  route: '/transactions',   icon: 'transaction',        shortcut: 'T' },
       { id: 'alloc',     label: 'Mon plan',        route: '/allocation',     icon: 'alloc',     shortcut: 'L' },
       { id: 'goals',     label: 'Mes objectifs',   route: '/goals',          icon: 'goal' },

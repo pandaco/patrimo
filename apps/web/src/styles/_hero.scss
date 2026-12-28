@@ -5,7 +5,7 @@
 
 .wealth-hero {
   display: grid;
-  grid-template-columns: 1fr 220px;
+  grid-template-columns: minmax(0, 1fr) 220px;
   border: 1px solid var(--rule);
   border-radius: var(--r-lg);
   background: var(--surface);
@@ -14,12 +14,15 @@
 
   // The fixed 220px aside starves the chart on narrow screens — stack it below.
   @include respond-below(md) {
-    grid-template-columns: 1fr;
-    .wealth-hero-main { border-right: none; border-bottom: 1px solid var(--rule); }
+    grid-template-columns: minmax(0, 1fr);
+    .wealth-hero-main { border-right: none; border-bottom: 1px solid var(--rule); padding: 16px 14px; }
+    // Sans cette borne, les onglets de période élargissent toute la carte.
+    .wealth-hero-controls > .tabs { margin-left: 0; max-width: 100%; overflow-x: auto; }
   }
 }
 
 .wealth-hero-main {
+  min-width: 0;
   padding: 24px 24px 16px;
   border-right: 1px solid var(--rule);
   display: flex;
@@ -43,6 +46,7 @@
   align-items: center;
   gap: 8px;
   flex: 1;
+  min-width: 0;
 
   // Period tabs pinned right so they don't shift when the category select
   // (wealth mode only) appears/disappears with the €/% toggle.
