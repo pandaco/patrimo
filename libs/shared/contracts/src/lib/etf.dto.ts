@@ -1,3 +1,5 @@
+import { InstrumentAssetTypeDto } from './wealth-overview.dto';
+
 export type EtfAllocationDto = 'Core' | 'Satellite' | 'Obligations' | 'Matières premières';
 
 export interface EtfExposureBreakdownDto {
@@ -19,6 +21,8 @@ export interface EtfDto {
   distrib: string;
   pea: boolean;
   alloc: EtfAllocationDto;
+  /** Type chosen by the user, else deduced from the instrument. */
+  assetType: InstrumentAssetTypeDto;
   /** Geography/sector/currency breakdown, cached from Yahoo. Absent until first computed. */
   exposure?: EtfExposureBreakdownDto;
   /** Dernière valeur liquidative saisie à la main ; absente pour un support coté. */
@@ -59,6 +63,7 @@ export interface CreateEtfDto {
   distrib: string;
   pea: boolean;
   alloc: EtfAllocationDto;
+  assetType?: InstrumentAssetTypeDto;
   /** Support sans cotation (FCPR, private equity…) : valeur liquidative saisie à la main. */
   manualPrice?: number;
   /** Date ISO de cette valeur ; aujourd'hui si absente. */

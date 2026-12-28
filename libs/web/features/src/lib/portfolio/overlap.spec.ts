@@ -14,7 +14,7 @@ function etf(partial: Partial<Etf> & { isin: string; ticker: string }): Etf {
     repli: partial.repli ?? '',
     distrib: partial.distrib ?? 'Capitalisant',
     pea: partial.pea ?? true,
-    alloc: partial.alloc ?? 'Core',
+    alloc: partial.alloc ?? 'Core', assetType: 'stocks',
     exposure: partial.exposure,
     qty: partial.qty ?? 1,
     pru: partial.pru ?? 0,

@@ -1,3 +1,5 @@
+import { InstrumentAssetTypeDto } from '@patrimo/contracts';
+
 export interface User {
   firstName: string;
   lastName: string;
@@ -56,6 +58,7 @@ export interface Etf {
   distrib: string;
   pea: boolean;
   alloc: 'Core' | 'Satellite' | 'Obligations' | 'Matières premières';
+  assetType: InstrumentAssetTypeDto;
   /** Geography/sector/currency breakdown, cached from Yahoo. Absent until first computed. */
   exposure?: EtfExposureBreakdown;
   qty: number;

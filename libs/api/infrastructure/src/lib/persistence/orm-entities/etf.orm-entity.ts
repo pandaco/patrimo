@@ -6,6 +6,7 @@ import {
   PrimaryColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import type { Etf } from '@patrimo/api-domain';
 import { decimalTransformer } from '../decimal.transformer';
 
 @Entity({ name: 'etfs' })
@@ -43,6 +44,10 @@ export class EtfOrmEntity {
 
   @Column({ type: 'varchar', length: 32 })
   alloc!: 'Core' | 'Satellite' | 'Obligations' | 'Matières premières';
+
+  /** Type d'actif choisi par l'utilisateur ; `null` tant qu'il est déduit. */
+  @Column({ name: 'asset_type', type: 'varchar', length: 24, nullable: true })
+  assetType?: Etf['assetType'];
 
   @Column({ type: 'jsonb', nullable: true })
   exposure?: {

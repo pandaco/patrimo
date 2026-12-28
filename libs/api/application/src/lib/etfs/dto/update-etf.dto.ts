@@ -11,7 +11,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { EtfAllocationDto } from '@patrimo/contracts';
+import { EtfAllocationDto, INSTRUMENT_ASSET_TYPES, InstrumentAssetTypeDto } from '@patrimo/contracts';
 
 export class UpdateEtfDtoBody {
   @IsOptional()
@@ -60,6 +60,10 @@ export class UpdateEtfDtoBody {
   @IsOptional()
   @IsIn(['Core', 'Satellite', 'Obligations', 'Matières premières'])
   alloc?: EtfAllocationDto;
+
+  @IsOptional()
+  @IsIn(INSTRUMENT_ASSET_TYPES)
+  assetType?: InstrumentAssetTypeDto;
 
   @IsOptional()
   @IsNumber()

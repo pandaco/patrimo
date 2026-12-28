@@ -1,0 +1,63 @@
+import { PerformancePeriod } from './performance.dto';
+
+/** Nature of what is held, whatever the account it sits in. */
+export const ASSET_TYPES = [
+  'stocks',
+  'bonds',
+  'commodities',
+  'euro-fund',
+  'private-equity',
+  'savings',
+  'cash',
+  'real-estate',
+  'crypto',
+] as const;
+
+export type AssetTypeDto = (typeof ASSET_TYPES)[number];
+
+/** Types a listed or manually valued instrument can take (`cash` and `savings` are balances). */
+export const INSTRUMENT_ASSET_TYPES = [
+  'stocks',
+  'bonds',
+  'commodities',
+  'euro-fund',
+  'private-equity',
+  'real-estate',
+  'crypto',
+] as const;
+
+export type InstrumentAssetTypeDto = (typeof INSTRUMENT_ASSET_TYPES)[number];
+
+/**
+ * One thing held in one account: an instrument, its uninvested cash, or a balance.
+ * Lines add up: any grouping (by type, by account, total) is the sum of its lines.
+ */
+export interface WealthLineDto {
+  /** `<envelopeId>:<isin>`, or `<envelopeId>:<assetType>` for a balance. */
+  id: string;
+  envelopeId: string;
+  /** `null` for a balance (cash, euro fund, savings, declared value). */
+  isin: string | null;
+  label: string;
+  assetType: AssetTypeDto;
+  /** Value today, in EUR. 0 for a line sold during the period. */
+  value: number;
+  /** Gain over the period excluding contributions. `null` when there is no history to measure. */
+  gain: number | null;
+  /**
+   * Money the gain is measured on: opening value + net contributions. 0 for uninvested
+   * cash, which must not dilute the percentage; `null` when there is no history.
+   */
+  capitalBase: number | null;
+  /** Unrealised gain since purchase. `null` for a balance. */
+  unrealisedGain: number | null;
+  /** Cumulative gain at each label of the overview, ending on `gain`. Empty without history. */
+  series: number[];
+}
+
+export interface WealthOverviewDto {
+  period: PerformancePeriod;
+  /** ISO days shared by every line's `series`, today last. */
+  labels: string[];
+  lines: WealthLineDto[];
+}

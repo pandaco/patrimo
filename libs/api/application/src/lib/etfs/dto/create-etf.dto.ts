@@ -11,7 +11,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { CreateEtfDto, EtfAllocationDto } from '@patrimo/contracts';
+import { CreateEtfDto, EtfAllocationDto, INSTRUMENT_ASSET_TYPES, InstrumentAssetTypeDto } from '@patrimo/contracts';
 
 export class CreateEtfDtoBody implements CreateEtfDto {
   @IsString()
@@ -57,6 +57,10 @@ export class CreateEtfDtoBody implements CreateEtfDto {
 
   @IsIn(['Core', 'Satellite', 'Obligations', 'Matières premières'])
   alloc!: EtfAllocationDto;
+
+  @IsOptional()
+  @IsIn(INSTRUMENT_ASSET_TYPES)
+  assetType?: InstrumentAssetTypeDto;
 
   @IsOptional()
   @IsNumber()

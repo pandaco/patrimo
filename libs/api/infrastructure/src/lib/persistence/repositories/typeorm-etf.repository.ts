@@ -17,6 +17,7 @@ function toDomain(row: EtfOrmEntity): Etf {
     distrib: row.distrib,
     pea: row.pea,
     alloc: row.alloc,
+    assetType: row.assetType ?? null,
     exposure: row.exposure,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

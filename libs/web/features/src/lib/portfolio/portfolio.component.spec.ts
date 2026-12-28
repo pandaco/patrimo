@@ -15,7 +15,7 @@ import { PortfolioComponent } from './portfolio.component';
 function etf(isin: string, ticker: string, alloc: Etf['alloc']): Etf {
   return {
     isin, ticker, name: ticker, issuer: '', index: '', ter: 0.2, currency: 'EUR', repli: '', distrib: '',
-    pea: true, alloc, qty: 10, pru: 10, price: 10, prev: 10, perf1y: 0, perfYtd: 0,
+    pea: true, alloc, assetType: 'stocks', qty: 10, pru: 10, price: 10, prev: 10, perf1y: 0, perfYtd: 0,
   };
 }
 

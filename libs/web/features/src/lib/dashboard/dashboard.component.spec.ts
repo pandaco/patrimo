@@ -14,7 +14,7 @@ import { WealthChartComponent } from './wealth-chart.component';
 function etf(price: number, prev: number, qty: number): Etf {
   return {
     isin: 'ISIN', ticker: 'ESE', name: 'ESE', issuer: '', index: '', ter: 0.2, currency: 'EUR', repli: '', distrib: '',
-    pea: true, alloc: 'Core', qty, pru: prev, price, prev, perf1y: 0, perfYtd: 0,
+    pea: true, alloc: 'Core', assetType: 'stocks', qty, pru: prev, price, prev, perf1y: 0, perfYtd: 0,
   };
 }
 

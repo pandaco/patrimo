@@ -4,6 +4,7 @@ import { CreateEtfDto, EtfDto, EtfLookupResultDto, EtfMetadataDto } from '@patri
 import { UpdateEtfDtoBody } from './dto/update-etf.dto';
 import { ETF_REPOSITORY, TRANSACTION_REPOSITORY } from '@patrimo/infrastructure';
 import { PriceService } from '../market/price.service';
+import { assetTypeOf } from './asset-type';
 
 function toDto(etf: Etf): EtfDto {
   return {
@@ -18,6 +19,7 @@ function toDto(etf: Etf): EtfDto {
     distrib: etf.distrib,
     pea: etf.pea,
     alloc: etf.alloc,
+    assetType: assetTypeOf(etf),
     exposure: etf.exposure,
   };
 }
@@ -100,6 +102,7 @@ export class EtfService {
       distrib: input.distrib,
       pea: input.pea,
       alloc: input.alloc,
+      assetType: input.assetType ?? null,
     });
     await this.saveManualPrice(created.isin, input);
     return this.withValuation(created);
@@ -120,6 +123,7 @@ export class EtfService {
       distrib:   input.distrib  ?? existing.distrib,
       pea:       input.pea      ?? existing.pea,
       alloc:     input.alloc    ?? existing.alloc,
+      assetType: input.assetType ?? existing.assetType ?? null,
     });
     await this.saveManualPrice(updated.isin, input);
     return this.withValuation(updated);

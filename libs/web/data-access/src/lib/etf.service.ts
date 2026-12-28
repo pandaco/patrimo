@@ -29,6 +29,7 @@ function fromCatalog(d: EtfDto): Etf {
     distrib: d.distrib,
     pea: d.pea,
     alloc: d.alloc,
+    assetType: d.assetType,
     exposure: d.exposure,
     qty: 0,
     pru: 0,
