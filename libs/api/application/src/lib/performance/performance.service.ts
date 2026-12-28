@@ -1411,7 +1411,8 @@ export class PerformanceService {
         const sign  = transaction.type === 'BUY' ? 1 : -1;
         const price = transaction.price ?? 0;
         const costs = (transaction.fees ?? 0) + (transaction.taxes ?? 0);
-        bucket += sign * (transaction.quantity * price) + (transaction.type === 'BUY' ? costs : -costs);
+        // Les frais alourdissent un achat et réduisent ce qu'une vente rapporte.
+        bucket += sign * (transaction.quantity * price) + costs;
         cursor++;
       }
       deltas[i] = Number(bucket.toFixed(2));

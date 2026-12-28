@@ -206,6 +206,24 @@ describe('PerformanceService', () => {
       expect(lines.find(l => l.isin === 'ISIN-ESE')).toMatchObject({ value: 0, gain: 50 });
     });
 
+    it('matches the value minus the money paid in, sale fees included', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([env({})]);
+      etfRepository.findAll.mockResolvedValue([etf({})]);
+      transactionRepository.findByUserId.mockResolvedValue([
+        transaction({ type: 'DEPOSIT', etfIsin: null, amount: 1000, date: new Date('2026-05-01') }),
+        transaction({ date: new Date('2026-06-01'), quantity: 10, price: 40, fees: 2 }),
+        transaction({ type: 'SELL', date: new Date('2026-12-22'), quantity: 4, price: 55, fees: 3 }),
+      ]);
+      mockHistory({ 'ISIN-ESE': daily('2026-06-01', [40]) });
+      priceService.getQuote.mockResolvedValue({ price: 60, prevClose: 60 });
+
+      const { lines } = await service.getOverview('user-1', 'MAX');
+      const value = lines.reduce((sum, l) => sum + l.value, 0);
+      const gain  = lines.reduce((sum, l) => sum + (l.gain ?? 0), 0);
+      expect(value).toBe(1175);
+      expect(gain).toBe(value - 1000);
+    });
+
     it('covers everything since the first operation with MAX, fees included', async () => {
       envelopeRepository.findByUserId.mockResolvedValue([env({})]);
       etfRepository.findAll.mockResolvedValue([etf({})]);
