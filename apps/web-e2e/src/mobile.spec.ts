@@ -41,12 +41,24 @@ test.describe('Mobile shell & responsive smoke', () => {
   test('key pages never overflow the viewport horizontally', async ({ page }) => {
     await login(page);
 
-    for (const route of ['/dashboard', '/transactions', '/invest', '/withdrawal', '/analysis', '/goals', '/alerts', '/report', '/help', '/settings/general', '/settings/funds']) {
+    for (const route of ['/dashboard', '/transactions', '/invest', '/withdrawal', '/analysis', '/goals', '/report', '/help', '/settings/general', '/settings/funds']) {
       await page.goto(route);
       // Let the async resources render their widest content.
       await expect(page.locator('h1').first()).toBeVisible();
       expect(await pageOverflow(page), `horizontal overflow on ${route}`).toBeLessThanOrEqual(1);
     }
+  });
+
+  test('settings, search and help stay reachable without the side menu', async ({ page }) => {
+    await login(page);
+    const topbar = page.locator('.topbar');
+    await topbar.getByTestId('user-menu-trigger').click();
+    await expect(topbar.getByTestId('global-search-trigger')).toBeVisible();
+    await expect(topbar.getByTestId('user-menu-help')).toBeVisible();
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await topbar.getByTestId('user-menu-settings').click();
+    await page.waitForURL(/\/settings\/general(\?|#|$)/);
+    await expect(page.getByTestId('reminder-settings')).toBeVisible();
   });
 
   test('the entry dialog fits the viewport', async ({ page }) => {

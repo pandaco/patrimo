@@ -236,6 +236,25 @@ describe('PerformanceService', () => {
       expect(lines.reduce((sum, l) => sum + l.value, 0)).toBe(1103);
     });
 
+    it('gives the opening value, so that what was paid in is what remains', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([env({})]);
+      etfRepository.findAll.mockResolvedValue([etf({})]);
+      transactionRepository.findByUserId.mockResolvedValue([
+        transaction({ type: 'DEPOSIT', etfIsin: null, amount: 1000, date: new Date('2026-06-01') }),
+        transaction({ date: new Date('2026-06-02'), quantity: 10, price: 40 }),
+        // Pendant la semaine : 200 € versés, et toutes les espèces investies.
+        transaction({ type: 'DEPOSIT', etfIsin: null, amount: 200, date: new Date('2026-12-21') }),
+        transaction({ date: new Date('2026-12-21'), quantity: 16, price: 50 }),
+      ]);
+      mockHistory({ 'ISIN-ESE': daily('2026-12-01', [...Array(20).fill(50), 50, 50, 50, 52]) });
+
+      const { lines } = await service.getOverview('user-1', '1W');
+      const sum = (key: 'value' | 'openingValue' | 'gain') => lines.reduce((total, line) => total + (line[key] ?? 0), 0);
+      expect(lines.find(l => l.assetType === 'cash')).toMatchObject({ value: 0, openingValue: 600 });
+      expect(sum('openingValue')).toBe(1100);
+      expect(sum('value') - sum('openingValue') - sum('gain')).toBe(200);
+    });
+
     it('never counts a purchase or a deposit as a gain, and counts a dividend', async () => {
       envelopeRepository.findByUserId.mockResolvedValue([env({})]);
       etfRepository.findAll.mockResolvedValue([etf({})]);
@@ -297,7 +316,7 @@ describe('PerformanceService', () => {
     it('counts a hand-entered value in the total without inventing a gain', async () => {
       envelopeRepository.findByUserId.mockResolvedValue([env({ id: 'home', glyph: 'immo', label: 'SCPI', value: 12500 })]);
       const { lines } = await service.getOverview('user-1', 'YTD');
-      expect(lines).toEqual([expect.objectContaining({ assetType: 'real-estate', value: 12500, gain: null, capital: [], series: [] })]);
+      expect(lines).toEqual([expect.objectContaining({ assetType: 'real-estate', value: 12500, openingValue: 12500, gain: null, capital: [], series: [] })]);
     });
 
     it('shows the interest entered on a life insurance whose value is typed by hand', async () => {

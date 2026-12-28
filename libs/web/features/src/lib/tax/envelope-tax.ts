@@ -38,7 +38,7 @@ export interface EnvelopeTax {
   milestone: TaxMilestone | null;
   /** « Puis-je retirer, et quand ? » */
   withdrawal: string;
-  /** Imposition des gains retirés aujourd'hui. */
+  /** Imposition de la plus-value retirée aujourd'hui. */
   taxation: string;
   /** Plafond de versements ou autre point à retenir. */
   note: string | null;
@@ -122,57 +122,6 @@ export function envelopeTax(envelope: EnvelopeLike, now = new Date()): EnvelopeT
   }
 }
 
-export interface TaxReminder {
-  id: string;
-  level: 'info' | 'warn';
-  title: string;
-  body: string;
-}
-
-/** Rappels datés : échéances proches, puis gestes de saison. */
-export function taxReminders(envelopes: EnvelopeLike[], now = new Date()): TaxReminder[] {
-  const month = now.getUTCMonth() + 1;
-  const year = now.getUTCFullYear();
-  const reminders: TaxReminder[] = [];
-  const taxes = envelopes.map(e => envelopeTax(e, now)).filter((t): t is EnvelopeTax => t !== null);
-
-  for (const tax of taxes) {
-    if (tax.milestone?.soon) {
-      reminders.push({
-        id: `milestone-${tax.id}`,
-        level: 'warn',
-        title: `${tax.label} : cap fiscal dans ${tax.milestone.daysLeft} jours`,
-        body: `Attends le ${formatDate(tax.milestone.date)} avant de retirer, si tu le peux.`,
-      });
-    }
-  }
-  if (month >= 11 && taxes.some(t => t.glyph === 'av' && t.milestone?.reached)) {
-    reminders.push({
-      id: 'av-allowance',
-      level: 'info',
-      title: `Assurance vie : abattement ${year}`,
-      body: 'L’abattement de 4 600 € ne se reporte pas : un rachat envisagé doit être enregistré avant le 31 décembre.',
-    });
-  }
-  if (month >= 11 && taxes.some(t => t.glyph === 'cto')) {
-    reminders.push({
-      id: 'cto-losses',
-      level: 'info',
-      title: `Compte-titres : bilan ${year}`,
-      body: 'Une vente à perte avant la fin de l’année compense les plus-values réalisées (tiens compte du délai de règlement).',
-    });
-  }
-  if (month >= 4 && month <= 6 && taxes.some(t => t.glyph === 'cto')) {
-    reminders.push({
-      id: 'declaration',
-      level: 'info',
-      title: `Déclaration des revenus ${year - 1}`,
-      body: 'Vérifie l’imprimé fiscal du courtier. Un compte tenu à l’étranger se déclare avec le formulaire 3916.',
-    });
-  }
-  return reminders;
-}
-
 export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(/^1 /, '1er ');
 }

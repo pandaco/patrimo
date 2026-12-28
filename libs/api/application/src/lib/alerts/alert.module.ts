@@ -1,21 +1,13 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { PersistenceModule, AlertReadOrmEntity } from '@patrimo/infrastructure';
+import { PersistenceModule } from '@patrimo/infrastructure';
 import { AuthModule } from '../auth/auth.module';
-import { PortfolioModule } from '../portfolio/portfolio.module';
 import { AlertController } from './alert.controller';
 import { AlertRuleService } from './alert-rule.service';
-import { AlertService } from './alert.service';
 
+/** Ce que l'accueil rappelle dans « À faire ». La liste elle-même se calcule à l'écran. */
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([AlertReadOrmEntity]),
-    PersistenceModule, 
-    AuthModule, 
-    PortfolioModule
-  ],
+  imports: [PersistenceModule, AuthModule],
   controllers: [AlertController],
-  providers: [AlertService, AlertRuleService],
-  exports: [AlertService],
+  providers: [AlertRuleService],
 })
 export class AlertModule {}

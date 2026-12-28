@@ -23,7 +23,8 @@ const FORMER_PATHS: Record<string, string> = {
   'tools/analyses/projection': 'goals',
   'tools/projection': 'goals',
   'settings/goals': 'goals',
-  'tools/alerts': 'alerts',
+  alerts: 'settings/general',
+  'tools/alerts': 'settings/general',
   'tools/report': 'report',
   'tools/glossary': 'help',
   'tools/tips': 'help',
@@ -60,7 +61,6 @@ export const appRoutes: Route[] = [
       { path: 'withdrawal', loadComponent: () => import('@patrimo/features').then(m => m.WithdrawalComponent) },
       { path: 'analysis', loadComponent: () => import('@patrimo/features').then(m => m.AnalysisComponent) },
       { path: 'goals', loadComponent: () => import('@patrimo/features').then(m => m.GoalsComponent) },
-      { path: 'alerts', loadComponent: () => import('@patrimo/features').then(m => m.AlertsComponent) },
       { path: 'report', loadComponent: () => import('@patrimo/features').then(m => m.ReportComponent) },
       { path: 'help', loadComponent: () => import('@patrimo/features').then(m => m.HelpComponent) },
       {

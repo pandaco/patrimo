@@ -4,7 +4,7 @@ import { averageCapital, groupByAccount, groupByType, summarise } from './wealth
 
 const line = (overrides: Partial<WealthLineDto>): WealthLineDto => ({
   id: 'line', envelopeId: 'pea', isin: null, label: '', assetType: 'stocks', value: 0,
-  gain: null, capital: [], unrealisedGain: null, series: [], ...overrides,
+  openingValue: 0, gain: null, capital: [], unrealisedGain: null, series: [], ...overrides,
 });
 
 const lines = [
@@ -19,6 +19,14 @@ describe('wealth groups', () => {
     const total = summarise(lines);
     expect(total).toMatchObject({ value: 2000, gain: 50, unmeasured: 1000, series: [0, 50] });
     expect(total.percent).toBeCloseTo((50 / 850) * 100);
+  });
+
+  it('finds what was paid in, so that start, payments and gain add up to the value', () => {
+    const bought = line({ value: 600, openingValue: 100, gain: 100, capital: [100, 500] });
+    // 400 € d'espèces investis, 100 € versés pendant la période.
+    const spent = line({ assetType: 'cash', value: 0, openingValue: 300, gain: 0 });
+    const declared = line({ assetType: 'commodities', value: 1000, openingValue: 1000 });
+    expect(summarise([bought, spent, declared])).toMatchObject({ value: 1600, opening: 1400, contributed: 100, gain: 100 });
   });
 
   it('says « unknown » rather than zero when nothing has a history', () => {

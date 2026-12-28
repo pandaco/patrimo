@@ -28,7 +28,7 @@ A dated event on a compte: achat, vente, versement, retrait, intérêts, dividen
 _Avoid_: mouvement, transaction
 
 **Versement**:
-Money brought into a compte from outside. It raises the patrimoine but is never a gain.
+Money brought into a compte from outside. It raises the patrimoine but is never a plus-value.
 _Avoid_: dépôt, apport
 
 **Plafond**:
@@ -45,34 +45,40 @@ _Avoid_: cours manuel, mise à jour
 The value of all comptes, espèces included and liabilities not deducted.
 _Avoid_: patrimoine net, encours
 
-**Gain** (`variation`):
-What investments earned or lost over the chosen period, versements and retraits excluded. It is negative for a loss.
-_Avoid_: performance, évolution, variation
+**Plus-value** (`gain`, `variation`):
+What investments earned over the chosen period, intérêts and dividendes included, versements and retraits excluded. It is called moins-value when negative.
+_Avoid_: gain, performance, évolution, variation
 
-**Pourcentage de gain**:
-The gain compared with the money placed on average over the period, so a versement weighs only for the days it worked. Absent when nearly all the money arrived at the very end.
+**Pourcentage de plus-value**:
+The plus-value compared with the money placed on average over the period, so a versement weighs only for the days it worked. Absent when nearly all the money arrived at the very end.
 _Avoid_: rendement, performance
 
-**Gain depuis l'ouverture**:
-The gain of a compte over its whole life: its value, plus retraits, minus versements.
+**Plus-value depuis l'ouverture**:
+The plus-value of a compte over its whole life: its value, plus retraits, minus versements.
 _Avoid_: gain total, plus-value totale
 
 **Plus-value latente** (`pnl`):
-Current value of a support still held, minus what it cost to buy. It does not depend on the chosen period.
+Current value of a support still held, minus what it cost to buy. It does not depend on the chosen period, and leaves out intérêts and dividendes.
 _Avoid_: gain, bénéfice
 
 **Répartition**:
 The share of new money the user wants for each compte, then for each support inside it. Each level adds up to 100 %. It is the user's own choice, never a recommendation, and following it never means selling.
 _Avoid_: allocation, cible, stratégie
 
-**Part de gains**:
-What the gains weigh in the value of a compte. A retrait from a PEA or an assurance vie holds the same share, and only that share is taxed; the rest is versements coming back.
+**Part de plus-value**:
+What the plus-value weighs in the value of a compte. A retrait from a PEA or an assurance vie holds the same share, and only that share is taxed; the rest is versements coming back.
 _Avoid_: prorata, quote-part
 
 **Abattement**:
-The gains that income tax ignores each year on assurances vie older than 8 years. It does not carry over to the next year, and it does not reduce the prélèvements sociaux.
+The plus-value that income tax ignores each year on assurances vie older than 8 years. It does not carry over to the next year, and it does not reduce the prélèvements sociaux.
 _Avoid_: exonération, franchise
 
 **Après impôt**:
 What would remain of a compte if it were fully withdrawn today, as an estimate.
 _Avoid_: net, valeur nette
+
+## What the user is asked
+
+**À faire**:
+The few things that need a gesture now: a missing information, what is left to invest this month, a tax deadline, a plafond nearly reached, an outdated valorisation. Nothing in it is only news, and each one can be put off with « Plus tard ».
+_Avoid_: alerte, notification, rappel

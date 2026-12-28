@@ -10,7 +10,8 @@ function toDomain(row: EtfOrmEntity): Etf {
     ticker: row.ticker,
     name: row.name,
     issuer: row.issuer,
-    index: row.index,
+    // Un ancien ajout automatique écrivait « Unknown » faute d'indice : ce n'est pas un nom à montrer.
+    index: row.index === 'Unknown' ? '' : row.index,
     ter: row.ter,
     currency: row.currency,
     repli: row.repli,

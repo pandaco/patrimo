@@ -6,9 +6,9 @@ Every route-level page in `libs/web/features`. A page exists because it answers 
 
 | Folder | Route | Question |
 |---|---|---|
-| `home` | `/dashboard` | How much do I have, and how much did I win or lose over a period, by type or by account? `?account=` and `?fund=` open a detail. |
+| `home` | `/dashboard` | How much do I have, where does it come from, and how much did I win or lose over a period, by type or by account? What do I have to do now? `?account=` and `?fund=` open a detail. |
 | `transactions` | `/transactions` | What did I record? Search, correction, CSV file. |
-| `invest` | `/invest` | What should I pay in and buy this month? A few questions set the target split, between accounts then inside each one, and it is edited here only. |
+| `invest` | `/invest` | What is left to pay in and buy this month? A few questions set the target split, between accounts then inside each one, and it is edited here only. |
 | `withdrawal` | `/withdrawal` | What do I receive if I take money out of a PEA or a life insurance, and how is the tax worked out? `?account=` picks the account. |
 | `analysis` | `/analysis` | Do I beat the market? Where is my money? What would a crash cost? How much do I save? What did this year bring and cost? |
 | `goals` | `/goals` | When will I reach a goal, and what could my wealth become? |
@@ -17,7 +17,6 @@ Every route-level page in `libs/web/features`. A page exists because it answers 
 
 | Folder | Route | Reached from |
 |---|---|---|
-| `alerts` | `/alerts` | The bell |
 | `report` | `/report` | Analyse |
 | `settings` | `/settings/general`, `/settings/funds`, `/settings/activity` | The user menu |
 | `help` | `/help` | The user menu |
@@ -34,4 +33,5 @@ They redirect; see `FORMER_PATHS` in `apps/web/src/app/app.routes.ts`.
 | `/allocation`, `/tools/dca`, `/settings/allocation` | `/invest` |
 | `/performance`, `/tools/analyses/*`, `/tools/compare`, `/tools/calendar` | `/analysis` |
 | `/tools/projection`, `/settings/goals` | `/goals` |
+| `/alerts`, `/tools/alerts` | `/settings/general`, where the reminders of « À faire » are turned on and off |
 | `/tools/glossary`, `/tools/tips` | `/help` |

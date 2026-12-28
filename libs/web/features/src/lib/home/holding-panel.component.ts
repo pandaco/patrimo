@@ -40,7 +40,10 @@ export class HoldingPanelComponent {
   private readonly householdService = inject(HouseholdService);
   protected readonly household = this.householdService.household;
 
-  protected readonly lines = computed(() => [...this.group().lines].sort((a, b) => b.value - a.value));
+  /** Des espèces toutes dépensées ne servent qu'au calcul du départ : rien à montrer ici. */
+  protected readonly lines = computed(() => this.group().lines
+    .filter(line => line.assetType !== 'cash' || line.value >= 0.01 || (line.gain ?? 0) > 0)
+    .sort((a, b) => b.value - a.value));
 
   /** Un livret ou une valeur saisie : le contenu répéterait le total. */
   protected readonly singleBalance = computed(() =>
@@ -88,7 +91,7 @@ export class HoldingPanelComponent {
   }
 
   protected subtitle(line: WealthLineDto): string {
-    if (line.value <= 0) return 'Vendu';
+    if (line.isin && line.value <= 0) return 'Vendu';
     return this.account() ? '' : this.accountLabels().get(line.envelopeId) ?? '';
   }
 

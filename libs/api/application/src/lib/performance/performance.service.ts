@@ -295,6 +295,7 @@ function measuredLine(
   return {
     id: `${envelopeId}:${assetType}`, envelopeId, isin: null, label, assetType,
     value: base[base.length - 1] ?? 0,
+    openingValue: base[0] ?? 0,
     gain:  series[series.length - 1] ?? 0,
     capital,
     unrealisedGain: null,
@@ -860,7 +861,7 @@ export class PerformanceService {
       return [{
         id: `${envelope.id}:declared`, envelopeId: envelope.id, isin: null, label: envelope.label,
         assetType: assetTypeOfEnvelope(envelope.glyph), value: envelope.value,
-        gain: null, capital: [], unrealisedGain: null, series: [],
+        openingValue: opening >= 0 ? opening : envelope.value, gain: null, capital: [], unrealisedGain: null, series: [],
       }];
     }
 
@@ -887,10 +888,12 @@ export class PerformanceService {
     const cash = Math.max(0, cashBalanceOf(transactions));
     const interest = incomeSeries(labels, transactions.filter(t => t.type === 'INTEREST' || (t.type === 'DIVIDEND' && !t.etfIsin)));
     const earned = interest[interest.length - 1] ?? 0;
-    if (cash >= 0.01 || earned > 0) {
+    const openingCash = Math.max(0, cashBalanceOf(transactions.filter(t => isoDate(t.date) <= labels[0])));
+    // Des espèces dépensées depuis l'ouverture restent une ligne : sinon le total de départ serait trop bas.
+    if (cash >= 0.01 || openingCash >= 0.01 || earned > 0) {
       lines.push({
         id: `${envelope.id}:cash`, envelopeId: envelope.id, isin: null, label: 'Espèces', assetType: 'cash',
-        value: Number(cash.toFixed(2)), gain: earned, capital: [], unrealisedGain: null, series: interest,
+        value: Number(cash.toFixed(2)), openingValue: Number(openingCash.toFixed(2)), gain: earned, capital: [], unrealisedGain: null, series: interest,
       });
     }
     return lines;

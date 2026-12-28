@@ -151,8 +151,8 @@ test.describe('Patrimo E2E Tests', () => {
     await page.waitForURL(/\/dashboard(\?|#|$)/);
     for (const [route, testId] of [
       ['/invest', 'invest-page'], ['/withdrawal', 'withdrawal-page'], ['/analysis', 'market-comparison'], ['/goals', 'future'],
-      ['/alerts', 'alert-rules'], ['/report', 'report-page'], ['/help', 'help-page'],
-      ['/settings/funds', 'funds'], ['/settings/activity', 'activity'],
+      ['/report', 'report-page'], ['/help', 'help-page'],
+      ['/settings/general', 'reminder-settings'], ['/settings/funds', 'funds'], ['/settings/activity', 'activity'],
     ] as const) {
       await page.goto(route);
       await expect(page.getByTestId(testId), route).toBeVisible();
@@ -165,7 +165,7 @@ test.describe('Patrimo E2E Tests', () => {
     for (const [former, current] of [
       ['/portfolio', '/dashboard'], ['/wealth', '/dashboard'], ['/tools', '/dashboard'], ['/allocation', '/invest'],
       ['/tools/dca', '/invest'], ['/performance', '/analysis'], ['/tools/analyses/indicators', '/analysis'],
-      ['/tools/projection', '/goals'], ['/tools/alerts', '/alerts'], ['/tools/glossary', '/help'], ['/nowhere', '/dashboard'],
+      ['/tools/projection', '/goals'], ['/tools/alerts', '/settings/general'], ['/alerts', '/settings/general'], ['/tools/glossary', '/help'], ['/nowhere', '/dashboard'],
     ] as const) {
       await page.goto(former);
       await expect(page, former).toHaveURL(new RegExp(`${current}$`));

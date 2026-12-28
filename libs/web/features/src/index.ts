@@ -4,7 +4,6 @@ export * from './lib/invest/invest.component';
 export * from './lib/withdrawal/withdrawal.component';
 export * from './lib/analysis/analysis.component';
 export * from './lib/goals/goals.component';
-export * from './lib/alerts/alerts.component';
 export * from './lib/report/report.component';
 export * from './lib/help/help.component';
 export * from './lib/settings/settings-layout.component';

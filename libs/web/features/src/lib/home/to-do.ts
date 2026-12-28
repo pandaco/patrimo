@@ -1,0 +1,199 @@
+import type { ContributionCeiling, WealthLineDto } from '@patrimo/contracts';
+import type { AppIconName } from '@patrimo/ui';
+import { envelopeTax, formatDate } from '../tax/envelope-tax';
+import type { TaxPosition } from '../tax/tax-position';
+import { isPea } from '../tax/withdrawal';
+
+/** Une ligne d'« À faire » : toujours un geste, jamais une simple information. */
+export interface ToDo {
+  id: string;
+  icon: AppIconName;
+  text: string;
+  detail: string;
+  button: string;
+  /** `edit` : compléter le compte · `value` : saisir une valeur · `account` : l'ouvrir · `done` : réglé ailleurs. */
+  action: 'edit' | 'value' | 'account' | 'invest' | 'withdrawal' | 'done';
+  accountId: string | null;
+}
+
+export interface ToDoAccount {
+  id: string;
+  label: string;
+  broker: string;
+  glyph: string;
+  openedAt: string;
+  declaredValue?: number | null;
+  updatedOn?: string;
+  position: Pick<TaxPosition, 'missing' | 'inconsistent' | 'gain'>;
+  contributions: { ceiling: ContributionCeiling | null };
+}
+
+export interface ToDoOperation { envelope: string; type: string; date: string }
+
+export interface ToDoContext {
+  accounts: readonly ToDoAccount[];
+  lines: readonly WealthLineDto[];
+  operations: readonly ToDoOperation[];
+  /** Date de la dernière valeur saisie, par fonds sans cours. */
+  valuationDates: ReadonlyMap<string, string>;
+  month: { target: number; left: number };
+  /** Plus-value de l'année sur les ventes imposables. */
+  taxableSales: number;
+  /** Ce que l'utilisateur veut voir. `ceiling` : à partir de quel remplissage, en %, `null` si coupé. */
+  wanted: { month: boolean; tax: boolean; ceiling: number | null };
+  euro: (amount: number) => string;
+}
+
+const DAY_MS = 86_400_000;
+const EURO_FUND_DAYS = 365;
+const PRIVATE_EQUITY_DAYS = 183;
+/** Un PEA n'achète que des parts entières : un petit reste n'est pas un oubli. */
+const NEGLIGIBLE_REST = 0.05;
+/** En deçà, l'impôt à économiser ne vaut pas le geste. */
+const MINIMUM_TAXABLE_SALES = 100;
+
+function ageInDays(isoDay: string, now: Date): number {
+  return (now.getTime() - new Date(isoDay).getTime()) / DAY_MS;
+}
+
+function monthsAgo(isoDay: string, now: Date): string {
+  return `il y a ${Math.round(ageInDays(isoDay, now) / 30.4)} mois`;
+}
+
+/** Dernière fois que la valeur d'un fonds euros a été mise à jour, faute de cours à suivre. */
+function euroFundDate(account: ToDoAccount, operations: readonly ToDoOperation[]): string | null {
+  const own = operations.filter(operation => operation.envelope === account.id);
+  if (own.length === 0) return account.declaredValue != null ? account.updatedOn ?? null : null;
+  const dates = own.map(operation => operation.date).sort();
+  return own.filter(operation => operation.type === 'INTEREST').map(operation => operation.date).sort().at(-1) ?? dates[0];
+}
+
+/** Ce qui manque fausse des montants : toujours signalé, et en premier. */
+function missingInformation({ accounts }: ToDoContext): ToDo[] {
+  return accounts.flatMap((account): ToDo[] => {
+    const { missing, inconsistent } = account.position;
+    const line = { icon: 'edit' as const, action: 'edit' as const, accountId: account.id };
+    if (missing === 'value') {
+      return [{ ...line, id: `missing-${account.id}`, text: `${account.label} : il manque sa valeur`, detail: 'Il ne compte pas encore dans ton total.', button: 'Compléter' }];
+    }
+    if (missing) {
+      return [{ ...line, id: `missing-${account.id}`, text: `${account.label} : il manque le total versé`, detail: 'Sans lui, l’impôt ne peut pas être estimé.', button: 'Compléter' }];
+    }
+    return inconsistent
+      ? [{ ...line, id: `inconsistent-${account.id}`, text: `${account.label} : un montant semble faux`, detail: 'Sa valeur est loin de ce que tu as versé.', button: 'Vérifier' }]
+      : [];
+  });
+}
+
+function monthlyInvestment({ month: { target, left }, wanted, euro }: ToDoContext, now: Date): ToDo[] {
+  if (!wanted.month || target <= 0 || left <= target * NEGLIGIBLE_REST) return [];
+  const placed = target - left;
+  return [{
+    id: `invest-${now.getFullYear()}-${now.getMonth() + 1}`,
+    icon: 'alloc',
+    text: `${euro(left)} encore à investir ce mois-ci`,
+    detail: placed >= 1 ? `${euro(placed)} déjà placés, sur les ${euro(target)} prévus.` : `Rien n’est encore placé, sur les ${euro(target)} prévus.`,
+    button: 'Voir quoi acheter',
+    action: 'invest',
+    accountId: null,
+  }];
+}
+
+function taxDeadlines({ accounts, lines, taxableSales, wanted, euro }: ToDoContext, now: Date): ToDo[] {
+  if (!wanted.tax) return [];
+  const month = now.getMonth() + 1;
+  const year = now.getFullYear();
+  const line = { icon: 'calendar' as const };
+  const toDo: ToDo[] = [];
+
+  for (const account of accounts) {
+    const milestone = envelopeTax(account, now)?.milestone;
+    if (!milestone?.soon) continue;
+    const days = `${milestone.daysLeft} jour${milestone.daysLeft > 1 ? 's' : ''}`;
+    toDo.push({
+      ...line, id: `milestone-${account.id}`,
+      text: `${account.label} : attends encore ${days} pour retirer`,
+      detail: `Le ${formatDate(milestone.date)}, ${isPea(account.glyph) ? 'un retrait ne fermera plus ton plan' : 'l’impôt sur tes retraits baisse'}.`,
+      button: 'Voir le compte', action: 'account', accountId: account.id,
+    });
+  }
+
+  if (month >= 11) {
+    const matured = accounts.find(account =>
+      account.glyph === 'av' && (account.position.gain ?? 0) > 0 && envelopeTax(account, now)?.milestone?.reached);
+    if (matured) {
+      toDo.push({
+        ...line, id: `allowance-${year}`,
+        text: `${matured.label} : ton abattement ${year} se perd le 31 décembre`,
+        detail: 'Chaque année, 4 600 € de plus-value (9 200 € en couple) sortent sans impôt sur le revenu.',
+        button: 'Simuler un retrait', action: 'withdrawal', accountId: matured.id,
+      });
+    }
+    // Sans ligne en moins-value, il n'y a rien à compenser.
+    const taxed = accounts.find(account => account.glyph === 'cto'
+      && lines.some(held => held.envelopeId === account.id && held.value > 0 && (held.unrealisedGain ?? 0) < 0));
+    if (taxed && taxableSales >= MINIMUM_TAXABLE_SALES) {
+      toDo.push({
+        ...line, id: `losses-${year}`,
+        text: `${taxed.label} : ${euro(taxableSales)} de plus-value imposable en ${year}`,
+        detail: 'Une vente en moins-value avant le 31 décembre viendrait en déduction.',
+        button: 'Voir le compte', action: 'account', accountId: taxed.id,
+      });
+    }
+  }
+
+  if (month >= 4 && month <= 6 && accounts.some(account => account.glyph === 'cto')) {
+    toDo.push({
+      ...line, id: `declaration-${year}`,
+      text: `Déclare tes revenus de ${year - 1}`,
+      detail: 'Reprends l’imprimé fiscal de ton courtier. Un compte tenu à l’étranger se déclare aussi (formulaire 3916).',
+      button: 'C’est fait', action: 'done', accountId: null,
+    });
+  }
+  return toDo;
+}
+
+/** Un compte plein n'appelle plus rien : la page Investir le dit au moment de verser. */
+function nearCeilings({ accounts, wanted, euro }: ToDoContext): ToDo[] {
+  const { ceiling: threshold } = wanted;
+  if (threshold === null) return [];
+  return accounts.flatMap(account => {
+    const { ceiling } = account.contributions;
+    if (!ceiling || ceiling.remaining < 1 || (1 - ceiling.remaining / ceiling.limit) * 100 < threshold) return [];
+    return [{
+      id: `ceiling-${account.id}`, icon: 'wealth' as const,
+      text: `${account.label} : bientôt au plafond`,
+      detail: `Tu peux encore y verser ${euro(ceiling.remaining)}.`,
+      button: 'Voir le compte', action: 'account' as const, accountId: account.id,
+    }];
+  });
+}
+
+function outdatedValues({ accounts, lines, operations, valuationDates }: ToDoContext, now: Date): ToDo[] {
+  return lines.flatMap((line): ToDo[] => {
+    const account = accounts.find(item => item.id === line.envelopeId);
+    if (!account || line.value <= 0) return [];
+    const toDo = { icon: 'refresh' as const, button: 'Mettre à jour', action: 'value' as const, accountId: account.id };
+    if (line.assetType === 'euro-fund' && line.isin === null) {
+      const date = euroFundDate(account, operations);
+      return date && ageInDays(date, now) > EURO_FUND_DAYS
+        ? [{ ...toDo, id: `euro-fund-${line.id}`, text: `${account.label} : ajoute les intérêts de l’année`, detail: `Dernière mise à jour ${monthsAgo(date, now)}.` }]
+        : [];
+    }
+    const date = line.assetType === 'private-equity' && line.isin ? valuationDates.get(line.isin) : undefined;
+    return date && ageInDays(date, now) > PRIVATE_EQUITY_DAYS
+      ? [{ ...toDo, id: `private-equity-${line.id}`, text: `${line.label} : sa valeur date`, detail: `Saisie ${monthsAgo(date, now)}. Reprends celle que publie ton assureur.` }]
+      : [];
+  });
+}
+
+/** Tout ce qui demande un geste, le plus gênant d'abord. L'écran n'en montre que les premières lignes. */
+export function toDoList(context: ToDoContext, now = new Date()): ToDo[] {
+  return [
+    ...missingInformation(context),
+    ...monthlyInvestment(context, now),
+    ...taxDeadlines(context, now),
+    ...nearCeilings(context),
+    ...outdatedValues(context, now),
+  ];
+}

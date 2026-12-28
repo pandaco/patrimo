@@ -82,15 +82,3 @@ export interface TransactionLabel {
   sym: string;
   dir: '+' | '−';
 }
-
-export interface Alert {
-  id: string;
-  type: string;
-  severity: 'warn' | 'info' | 'gain';
-  title: string;
-  body: string;
-  cta: string;
-  date: string;
-  read: boolean;
-  dismissed: boolean;
-}

@@ -11,51 +11,16 @@ import {
   Patch,
   UseGuards,
 } from '@nestjs/common';
-import { AlertDto, AlertRuleDto, CreateAlertRuleDto, UpdateAlertRuleDto } from '@patrimo/contracts';
+import { AlertRuleDto, CreateAlertRuleDto, UpdateAlertRuleDto } from '@patrimo/contracts';
 import { SessionGuard } from '../auth/session.guard';
 import { SessionUser } from '../auth/session-user.decorator';
 import { AuthUser } from '../auth/types';
 import { AlertRuleService } from './alert-rule.service';
-import { AlertService } from './alert.service';
 
 @Controller('alerts')
 @UseGuards(SessionGuard)
 export class AlertController {
-  constructor(
-    private readonly alerts: AlertService,
-    private readonly rules:  AlertRuleService,
-  ) {}
-
-  @Get()
-  list(@SessionUser() user: AuthUser): Promise<AlertDto[]> {
-    return this.alerts.listForUser(user.id);
-  }
-
-  @Post('read-all')
-  @HttpCode(HttpStatus.OK)
-  readAll(@SessionUser() user: AuthUser): Promise<void> {
-    return this.alerts.readAll(user.id);
-  }
-
-  @Post(':id/read')
-  @HttpCode(HttpStatus.OK)
-  read(
-    @SessionUser() user: AuthUser,
-    @Param('id') id: string,
-  ): Promise<void> {
-    return this.alerts.markRead(user.id, id);
-  }
-
-  @Post(':id/dismiss')
-  @HttpCode(HttpStatus.OK)
-  dismiss(
-    @SessionUser() user: AuthUser,
-    @Param('id') id: string,
-  ): Promise<void> {
-    return this.alerts.dismiss(user.id, id);
-  }
-
-  // --- Rules ---
+  constructor(private readonly rules: AlertRuleService) {}
 
   @Get('rules')
   listRules(@SessionUser() user: AuthUser): Promise<AlertRuleDto[]> {

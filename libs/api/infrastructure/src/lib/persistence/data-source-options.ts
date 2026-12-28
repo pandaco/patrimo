@@ -1,5 +1,4 @@
 import { DataSourceOptions } from 'typeorm';
-import { AlertReadOrmEntity } from './orm-entities/alert-read.orm-entity';
 import { AlertRuleOrmEntity } from './orm-entities/alert-rule.orm-entity';
 import { DcaPlanOrmEntity } from './orm-entities/dca-plan.orm-entity';
 import { EnvelopeOrmEntity } from './orm-entities/envelope.orm-entity';
@@ -42,7 +41,6 @@ import { AddGoals1784558006795 } from './migrations/1784558006795-AddGoals';
 export const ORM_ENTITIES = [
   UserOrmEntity,
   UserPreferencesOrmEntity,
-  AlertReadOrmEntity,
   AlertRuleOrmEntity,
   DcaPlanOrmEntity,
   EnvelopeOrmEntity,

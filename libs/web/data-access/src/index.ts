@@ -11,7 +11,7 @@ export * from './lib/transaction.service';
 export * from './lib/auth.interceptor';
 export * from './lib/csrf.interceptor';
 export * from './lib/csrf.service';
-export * from './lib/alert.service';
+export * from './lib/reminder-rule.service';
 export * from './lib/performance.service';
 export * from './lib/wealth-overview.service';
 export * from './lib/data-change.service';

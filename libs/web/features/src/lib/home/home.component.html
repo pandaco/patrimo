@@ -22,6 +22,13 @@
             @if (loading()) { <ui-progress-line /> }
             <h1>Mon patrimoine</h1>
             <p class="total" data-testid="home-total">{{ euro(total().value) }}</p>
+            @if (origin().length > 0) {
+              <p class="origin" data-testid="home-origin">
+                @for (part of origin(); track part.text) { <span>{{ part.sign ? part.sign + ' ' : '' }}{{ euro(part.amount) }} {{ part.text }}</span> }
+              </p>
+            }
+
+            <h2>{{ (total().gain ?? 0) < -0.5 ? 'Ta moins-value' : 'Ta plus-value' }}</h2>
             <p class="result" aria-live="polite">
               @if (total().gain; as gain) {
                 <span class="pill" [class]="tone(gain)" data-testid="home-gain">
@@ -45,6 +52,8 @@
 
           <app-period-picker />
 
+          @if (toDo().length > 0) { <app-to-do-list [items]="toDo()" (follow)="follow($event)" (later)="later($event)" /> }
+
           <section class="card holdings" [class.refreshing]="loading()">
             <div class="switch" role="group" aria-label="Regroupement">
               <button type="button" [attr.aria-pressed]="grouping() === 'type'" (click)="setGrouping('type')">Par type</button>
@@ -56,7 +65,7 @@
                 <tr>
                   <th scope="col"><span class="sr-only">{{ grouping() === 'type' ? 'Type' : 'Compte' }}</span></th>
                   <th scope="col">Valeur</th>
-                  <th scope="col">Gain {{ caption() }}</th>
+                  <th scope="col">Plus-value <span class="when">{{ caption() }}</span></th>
                   @if (grouping() === 'type') {
                     <th scope="col" class="extra">Part</th>
                   } @else {
@@ -115,19 +124,6 @@
               <button type="button" class="btn ghost new-account" (click)="addAccount()">+ Ajouter un compte</button>
             }
           </section>
-
-          @if (reminders().length > 0) {
-            <ul class="reminders" aria-label="À savoir" data-testid="home-reminders">
-              @for (reminder of reminders(); track reminder.id) {
-                <li>
-                  @if (reminder.envelopeId) {
-                    <button type="button" (click)="follow(reminder)">{{ reminder.text }}</button>
-                  } @else { <span>{{ reminder.text }}</span> }
-                  @if (reminder.detail) { <ui-info [text]="reminder.detail" /> }
-                </li>
-              }
-            </ul>
-          }
         </div>
 
         @if (selected(); as row) {

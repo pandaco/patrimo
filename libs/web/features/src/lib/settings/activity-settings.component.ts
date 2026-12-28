@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { AuditLogService } from '@patrimo/data-access';
 
-/** Ce que chaque écriture a changé, en clair. Le reste (cours, alertes lues) n'est pas une saisie. */
+/** Ce que chaque écriture a changé, en clair. Le reste (cours) n'est pas une saisie. */
 const SENTENCES: Record<string, string> = {
   'Transaction.create': 'Opération ajoutée',
   'Transaction.update': 'Opération modifiée',
@@ -18,8 +18,8 @@ const SENTENCES: Record<string, string> = {
   'Goal.update': 'Objectif modifié',
   'Goal.remove': 'Objectif supprimé',
   'Preferences.update': 'Réglages modifiés',
-  'Alert.createRule': 'Règle d’alerte modifiée',
-  'Alert.updateRule': 'Règle d’alerte modifiée',
+  'Alert.createRule': 'Réglage de « À faire » modifié',
+  'Alert.updateRule': 'Réglage de « À faire » modifié',
 };
 const WHEN = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 

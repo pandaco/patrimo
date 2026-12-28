@@ -3,6 +3,10 @@ import { ASSET_TYPE_LABELS } from '@patrimo/ui';
 
 export interface WealthSummary {
   value: number;
+  /** Valeur au début de la période. */
+  opening: number;
+  /** Versé moins retiré pendant la période : ce qui reste une fois l'ouverture et la plus-value ôtées. */
+  contributed: number;
   /** Gain de la période hors versements ; `null` quand rien n'a d'historique. */
   gain: number | null;
   /** Gain en % de l'argent placé en moyenne ; `null` quand il n'y en a pas de représentatif. */
@@ -51,8 +55,12 @@ export function summarise(lines: readonly WealthLineDto[]): WealthSummary {
   const gain = measured.length > 0 ? measured.reduce((sum, line) => sum + (line.gain ?? 0), 0) : null;
   const capital = averageCapital(measured);
   const length = Math.max(0, ...lines.map(line => line.series.length));
+  const value = totalOf(lines);
+  const opening = lines.reduce((sum, line) => sum + line.openingValue, 0);
   return {
-    value: lines.reduce((sum, line) => sum + line.value, 0),
+    value,
+    opening,
+    contributed: value - opening - (gain ?? 0),
     gain,
     percent: gain !== null && capital !== null ? (gain / capital) * 100 : null,
     unmeasured: lines.filter(line => line.gain === null).reduce((sum, line) => sum + line.value, 0),

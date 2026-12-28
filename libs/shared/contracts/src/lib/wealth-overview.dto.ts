@@ -42,6 +42,11 @@ export interface WealthLineDto {
   assetType: AssetTypeDto;
   /** Value today, in EUR. 0 for a line sold during the period. */
   value: number;
+  /**
+   * Value on the first label. What was paid in over the period is what is left once this and
+   * the gain are taken off today's value, so the three always add up to the total.
+   */
+  openingValue: number;
   /** Gain over the period excluding contributions. `null` when there is no history to measure. */
   gain: number | null;
   /**

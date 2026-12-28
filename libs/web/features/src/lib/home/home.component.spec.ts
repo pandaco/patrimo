@@ -3,16 +3,16 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import type { PerformancePeriod, WealthLineDto, WealthOverviewDto } from '@patrimo/contracts';
+import type { PerformancePeriod, UserPreferencesDto, WealthLineDto, WealthOverviewDto } from '@patrimo/contracts';
 import {
-  Envelope, EnvelopeService, EtfService, ExchangeRateService, PeriodService, Transaction, TransactionService, WealthOverviewService, valuesByAccount,
+  Envelope, EnvelopeService, EtfService, ExchangeRateService, PeriodService, PreferencesService, ReminderRuleService, ToastService, Transaction, TransactionService, WealthOverviewService, valuesByAccount,
 } from '@patrimo/data-access';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeComponent } from './home.component';
 
 const line = (overrides: Partial<WealthLineDto>): WealthLineDto => ({
   id: 'line', envelopeId: 'pea', isin: null, label: 'Ligne', assetType: 'stocks', value: 0,
-  gain: null, capital: [], unrealisedGain: null, series: [], ...overrides,
+  openingValue: 0, gain: null, capital: [], unrealisedGain: null, series: [], ...overrides,
 });
 
 const pea = {
@@ -24,9 +24,9 @@ const gold = { id: 'or', glyph: 'gold', code: 'OR', label: 'Or', broker: 'Coffre
 const overview: WealthOverviewDto = {
   period: 'YTD', labels: ['2026-01-01', '2026-12-24'],
   lines: [
-    line({ id: 'pea:ESE', isin: 'ESE', label: 'BNP S&P 500', value: 1000, gain: 100, capital: [900, 900], unrealisedGain: 250, series: [0, 100] }),
-    line({ id: 'pea:cash', assetType: 'cash', label: 'Espèces', value: 200, gain: 3, series: [0, 3] }),
-    line({ id: 'or:declared', envelopeId: 'or', assetType: 'commodities', label: 'Or', value: 800 }),
+    line({ id: 'pea:ESE', isin: 'ESE', label: 'BNP S&P 500', value: 1000, openingValue: 700, gain: 100, capital: [900, 900], unrealisedGain: 250, series: [0, 100] }),
+    line({ id: 'pea:cash', assetType: 'cash', label: 'Espèces', value: 200, openingValue: 50, gain: 3, series: [0, 3] }),
+    line({ id: 'or:declared', envelopeId: 'or', assetType: 'commodities', label: 'Or', value: 800, openingValue: 800 }),
   ],
 };
 
@@ -38,6 +38,10 @@ describe('HomeComponent', () => {
   const loading = signal(false);
   const envelopesLoading = signal(false);
   const period = signal<PerformancePeriod>('YTD');
+  const preferences = signal<Partial<UserPreferencesDto>>({ monthlyTarget: 0 });
+  const rules = signal({
+    MONTHLY_INVESTMENT: { enabled: true, threshold: 0 }, TAX_DEADLINE: { enabled: true, threshold: 0 }, CEILING_NEAR: { enabled: true, threshold: 80 },
+  });
   const open = vi.fn();
   let fixture: ComponentFixture<HomeComponent>;
 
@@ -50,6 +54,7 @@ describe('HomeComponent', () => {
     loading.set(false);
     envelopesLoading.set(false);
     period.set('YTD');
+    preferences.set({ monthlyTarget: 0 });
     open.mockClear();
     TestBed.configureTestingModule({
       providers: [
@@ -63,6 +68,9 @@ describe('HomeComponent', () => {
         { provide: EtfService, useValue: { all: signal([{ isin: 'ESE', ticker: 'ESE', name: 'BNP S&P 500', ter: 0.12 }]) } },
         { provide: TransactionService, useValue: { all: operations, loading: signal(false) } },
         { provide: ExchangeRateService, useValue: { format: (amount: number) => `${Math.round(amount)} €` } },
+        { provide: PreferencesService, useValue: { loading: signal(false), current: preferences } },
+        { provide: ReminderRuleService, useValue: { loading: signal(false), rules } },
+        { provide: ToastService, useValue: { success: vi.fn() } },
         { provide: MatDialog, useValue: { open } },
       ],
     });
@@ -85,6 +93,49 @@ describe('HomeComponent', () => {
     expect(text('[data-testid="home-total"]')).toBe('2000 €');
     // 103 € gagnés sur 900 € placés : les espèces et l'or ne diluent pas le pourcentage.
     expect(text('[data-testid="home-gain"]')).toBe('+103 € · +11,4 %');
+  });
+
+  it('explains the total: the start, what was paid in, the gain', () => {
+    // 1 550 € au départ, 103 € gagnés : 347 € ont été versés.
+    expect(text('[data-testid="home-origin"]')).toMatch(/^1550 € au 1er janvier.*\+ 347 € versés ?\+ 103 € de plus-value$/);
+    expect(text('.hero h2')).toBe('Ta plus-value');
+  });
+
+  it('names a loss for what it is', () => {
+    held.set({ ...overview, lines: [line({ isin: 'ESE', value: 900, openingValue: 1000, gain: -100, capital: [1000, 1000], series: [0, -100] })] });
+    fixture.detectChanges();
+    expect(text('.hero h2')).toBe('Ta moins-value');
+    expect(text('[data-testid="home-origin"]')).toContain('− 100 € de moins-value');
+  });
+
+  describe('« À faire »', () => {
+    const lines = () => Array.from(root().querySelectorAll('[data-testid="to-do"] li b')).map(item => item.textContent);
+
+    it('shows nothing when there is nothing to do', () => {
+      expect(root().querySelector('[data-testid="to-do"]')).toBeNull();
+    });
+
+    it('leads to the page or the window where the gesture is made', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      preferences.set({ monthlyTarget: 750 });
+      envelopes.set([{ ...pea, declaredContributions: null }, gold]);
+      fixture.detectChanges();
+      expect(lines()).toEqual(['PEA Fortuneo : il manque le total versé', '750 € encore à investir ce mois-ci']);
+      press('Voir quoi acheter');
+      expect(navigate).toHaveBeenCalledWith(['/invest']);
+      press('Compléter');
+      expect(open).toHaveBeenCalledOnce();
+    });
+
+    it('puts a line aside with « Plus tard », and makes room for the next one', () => {
+      preferences.set({ monthlyTarget: 750 });
+      envelopes.set(['a', 'b', 'c'].map(id => ({ ...pea, id, label: id, declaredContributions: null })));
+      held.set({ ...overview, lines: ['a', 'b', 'c'].map(id => line({ id, envelopeId: id, isin: 'ESE', value: 100 })) });
+      fixture.detectChanges();
+      expect(lines()).toEqual(['a : il manque le total versé', 'b : il manque le total versé', 'c : il manque le total versé']);
+      press('Plus tard');
+      expect(lines()).toEqual(['b : il manque le total versé', 'c : il manque le total versé', '750 € encore à investir ce mois-ci']);
+    });
   });
 
   it('lists the types held, with cash interest but no percentage for cash', () => {
@@ -205,7 +256,7 @@ describe('HomeComponent', () => {
     fixture.detectChanges();
     expect(root().querySelector('[data-testid="fund-detail"]')).toBeNull();
     press('BNP S&P 500');
-    // 1 000 € de valeur, 250 € de gain depuis l'achat, 10 parts.
+    // 1 000 € de valeur, 250 € de plus-value depuis l'achat, 10 parts.
     expect(text('[data-testid="fund-detail"]')).toContain('Parts10Prix d’achat moyen75 €Cours100 €Plus-value depuis l’achat+250 €');
     expect(text('[data-testid="fund-detail"]')).toContain('Frais par an0,12 %');
   });

@@ -9,7 +9,7 @@ const operation = (overrides: Partial<Transaction>): Transaction => ({
 
 const line = (overrides: Partial<WealthLineDto>): WealthLineDto => ({
   id: 'line', envelopeId: 'av', isin: null, label: 'Linxea', assetType: 'euro-fund', value: 1000,
-  gain: null, capital: [], unrealisedGain: null, series: [], ...overrides,
+  openingValue: 0, gain: null, capital: [], unrealisedGain: null, series: [], ...overrides,
 });
 
 const account = (overrides: Partial<Envelope>) => ({ id: 'av', label: 'Linxea', broker: 'Linxea', ...overrides }) as Envelope;

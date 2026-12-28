@@ -4,26 +4,37 @@ import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AssetTypeDto } from '@patrimo/contracts';
 import {
-  EnvelopeService, EtfService, PERIOD_OPTIONS, PeriodService,
-  TransactionService, WealthOverviewService, contributionsByAccount,
+  EnvelopeService, EtfService, PERIOD_OPTIONS, PeriodService, PreferencesService, ReminderRuleService,
+  ToastService, TransactionService, WealthOverviewService, contributionsByAccount,
 } from '@patrimo/data-access';
 import {
   AssetIconComponent, EntryDialogComponent, EnvGlyphComponent, EnvelopeDialogComponent, EtfDialogComponent, InfoComponent, ProgressLineComponent,
 } from '@patrimo/ui';
 import { MoneyService } from '../shared/money.service';
+import { MonthPlanService } from '../shared/month-plan.service';
 import { PeriodPickerComponent } from '../shared/period-picker.component';
+import { startOfYearISO } from '../shared/realized-gain';
 import { HouseholdService } from '../tax/household.service';
 import { PaidInComponent } from '../tax/paid-in.component';
+import { computeTaxEstimate } from '../tax/tax-estimate';
 import { taxPosition } from '../tax/tax-position';
 import { GainCurveComponent } from './gain-curve.component';
 import { HoldingPanelComponent } from './holding-panel.component';
 import { HomeLoadingComponent } from './home-loading.component';
-import { HomeReminder, homeReminders } from './home-reminders';
+import { PostponedService } from './postponed.service';
+import { ToDo, toDoList } from './to-do';
+import { ToDoListComponent } from './to-do-list.component';
+import { totalOrigin } from './total-origin';
 import { WealthGroup, groupByAccount, groupByType, summarise } from './wealth-groups';
 
 type Grouping = 'type' | 'account';
 
 const GROUPING_KEY = 'patrimo:grouping';
+/** Au-delà, « À faire » deviendrait une liste qu'on ne lit plus. */
+const MAX_TO_DO = 3;
+const LATER_DAYS = 7;
+/** Une déclaration faite ne doit pas revenir de toute la saison. */
+const DONE_DAYS = 120;
 const DIALOG = { panelClass: 'transaction-dialog-panel', maxWidth: 'min(580px, calc(100vw - 24px))', width: '100%' };
 
 function storedGrouping(): Grouping {
@@ -34,11 +45,11 @@ function storedGrouping(): Grouping {
   }
 }
 
-/** Accueil : combien j'ai, combien j'ai gagné sur la période, et où. */
+/** Accueil : combien j'ai, d'où ça vient, ce que ça a rapporté sur la période, et ce qu'il reste à faire. */
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [AssetIconComponent, EnvGlyphComponent, GainCurveComponent, HoldingPanelComponent, HomeLoadingComponent, InfoComponent, PaidInComponent, PeriodPickerComponent, ProgressLineComponent],
+  imports: [AssetIconComponent, EnvGlyphComponent, GainCurveComponent, HoldingPanelComponent, HomeLoadingComponent, InfoComponent, PaidInComponent, PeriodPickerComponent, ProgressLineComponent, ToDoListComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +61,11 @@ export class HomeComponent {
   private readonly envelopes = inject(EnvelopeService);
   private readonly etfs = inject(EtfService);
   private readonly transactions = inject(TransactionService);
+  private readonly preferences = inject(PreferencesService);
+  private readonly reminderRules = inject(ReminderRuleService);
+  private readonly month = inject(MonthPlanService);
+  private readonly postponed = inject(PostponedService);
+  private readonly toast = inject(ToastService);
   private readonly money = inject(MoneyService);
   private readonly household = inject(HouseholdService).household;
   private readonly dialog = inject(MatDialog);
@@ -72,9 +88,15 @@ export class HomeComponent {
   private readonly lines = this.overviewService.lines;
   protected readonly total = computed(() => summarise(this.lines()));
 
+  /** Ce qu'il y avait, ce qui a été versé, ce que ça a rapporté : l'addition qui mène au total. */
+  protected readonly origin = computed(() => {
+    const [openedOn] = this.labels();
+    return openedOn ? totalOrigin(this.total(), openedOn) : [];
+  });
+
   protected readonly gainHelp = computed(() => {
     const unmeasured = this.total().unmeasured;
-    return 'Ce que tes placements ont gagné ou perdu. Tes versements ne comptent pas comme un gain. Le pourcentage tient compte de leur date : l’argent arrivé hier n’a travaillé qu’un jour.'
+    return 'Ce que tes placements ont rapporté ou perdu, intérêts et dividendes compris, sans tes versements. Le pourcentage tient compte de leur date : l’argent arrivé hier n’a travaillé qu’un jour.'
       + (unmeasured >= 1 ? ` ${this.unmeasuredHelp(unmeasured)}` : '');
   });
 
@@ -122,10 +144,25 @@ export class HomeComponent {
 
   protected readonly accountLabels = computed(() => new Map(this.envelopes.all().map(envelope => [envelope.id, envelope.label])));
 
-  protected readonly reminders = computed(() => {
-    if (!this.overview() || this.envelopes.loading() || this.transactions.loading()) return [];
-    const valuationDates = new Map(this.etfs.all().flatMap(etf => etf.valuation ? [[etf.isin, etf.valuation.date] as const] : []));
-    return homeReminders(this.accounts(), this.lines(), this.transactions.all(), valuationDates);
+  /** Rien tant que tout n'est pas chargé : une ligne qui apparaît puis s'efface fait douter du reste. */
+  protected readonly toDo = computed<ToDo[]>(() => {
+    const waiting = [this.envelopes, this.transactions, this.preferences, this.reminderRules].some(service => service.loading());
+    if (!this.overview() || waiting) return [];
+    const operations = this.transactions.all();
+    const rules = this.reminderRules.rules();
+    return toDoList({
+      accounts: this.accounts(),
+      lines: this.lines(),
+      operations,
+      valuationDates: new Map(this.etfs.all().flatMap(etf => etf.valuation ? [[etf.isin, etf.valuation.date] as const] : [])),
+      month: { target: this.month.target(), left: this.month.left() },
+      taxableSales: computeTaxEstimate(operations, this.envelopes.all(), startOfYearISO()).taxableRealizedYtd,
+      wanted: {
+        month: rules.MONTHLY_INVESTMENT.enabled, tax: rules.TAX_DEADLINE.enabled,
+        ceiling: rules.CEILING_NEAR.enabled ? rules.CEILING_NEAR.threshold : null,
+      },
+      euro: this.euro,
+    }).filter(item => !this.postponed.isPostponed(item.id)).slice(0, MAX_TO_DO);
   });
 
   constructor() {
@@ -186,14 +223,22 @@ export class HomeComponent {
     this.dialog.open(EntryDialogComponent, { ...DIALOG, data: { choice: 'value', envelopeId } });
   }
 
-  protected follow(reminder: HomeReminder): void {
-    if (!reminder.envelopeId) return;
-    if (reminder.action === 'edit') this.editAccount(reminder.envelopeId);
-    else if (reminder.action === 'value') this.updateValue(reminder.envelopeId);
-    else {
-      this.setGrouping('account');
-      this.selectedId.set(reminder.envelopeId);
+  protected follow({ id, action, accountId }: ToDo): void {
+    switch (action) {
+      case 'invest': void this.router.navigate(['/invest']); break;
+      case 'withdrawal': void this.router.navigate(['/withdrawal'], { queryParams: { account: accountId } }); break;
+      case 'done': this.postponed.postpone(id, DONE_DAYS); break;
+      case 'edit': this.editAccount(accountId ?? ''); break;
+      case 'value': this.updateValue(accountId ?? ''); break;
+      case 'account':
+        this.setGrouping('account');
+        this.selectedId.set(accountId);
     }
+  }
+
+  protected later(item: ToDo): void {
+    this.postponed.postpone(item.id, LATER_DAYS);
+    this.toast.success('D’accord, je te le redis dans une semaine.');
   }
 
   protected readonly euro = this.money.euro;
