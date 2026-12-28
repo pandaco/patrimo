@@ -27,19 +27,22 @@ describe('EntryDialogComponent', () => {
   const create = vi.fn();
   const update = vi.fn();
   const close = vi.fn();
+  const transfer = vi.fn();
+  const correct = vi.fn();
+  const priceOn = vi.fn();
   let fixture: ComponentFixture<EntryDialogComponent>;
 
-  async function open(data: EntryDialogData | null = null): Promise<void> {
+  async function open(data: EntryDialogData | null = null, noted = operations): Promise<void> {
     TestBed.configureTestingModule({
       providers: [
         { provide: MatDialogRef, useValue: { close } },
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: MatDialog, useValue: { open: vi.fn() } },
         { provide: EnvelopeService, useValue: { all: signal(accounts), update } },
-        { provide: EtfService, useValue: { all: signal(etfs), update: vi.fn() } },
-        { provide: TransactionService, useValue: { all: signal(operations), create } },
+        { provide: EtfService, useValue: { all: signal(etfs), update: vi.fn(), priceOn } },
+        { provide: TransactionService, useValue: { all: signal(noted), create, transfer, update: correct } },
         { provide: WealthOverviewService, useValue: { overview: signal(overview) } },
-        { provide: ToastService, useValue: { success: vi.fn() } },
+        { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
       ],
     });
     fixture = TestBed.createComponent(EntryDialogComponent);
@@ -52,6 +55,9 @@ describe('EntryDialogComponent', () => {
     create.mockReset().mockResolvedValue(undefined);
     update.mockReset().mockResolvedValue(undefined);
     close.mockReset();
+    transfer.mockReset().mockResolvedValue(undefined);
+    correct.mockReset().mockResolvedValue(undefined);
+    priceOn.mockReset().mockResolvedValue(null);
   });
 
   const byId = <T extends HTMLElement>(id: string) => fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as T;
@@ -86,6 +92,11 @@ describe('EntryDialogComponent', () => {
       envelopeId: 'pea', etfIsin: 'ESE', type: 'BUY', date: today, quantity: 12, price: 30, fees: 0.99, amount: 360,
     }));
     expect(close).toHaveBeenCalledWith('saved');
+  });
+
+  it('names the fund, not its code, when offering to repeat a purchase', async () => {
+    await open();
+    expect(byId('entry-repeat').textContent).toContain('12 parts de S&P 500, PEA');
   });
 
   it('refuses to sell more than what is held', async () => {
@@ -143,5 +154,126 @@ describe('EntryDialogComponent', () => {
     await click('entry-save');
     expect(close).not.toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('a échoué');
+  });
+
+  describe('the price of a past day', () => {
+    it('is fetched when the date changes, and never replaces a typed one', async () => {
+      priceOn.mockResolvedValue(27.5);
+      await open();
+      await type('entry-date', '2026-06-15');
+      expect(priceOn).toHaveBeenCalledWith('ESE', '2026-06-15');
+      expect(byId<HTMLInputElement>('entry-price').value).toBe('27.5');
+      await type('entry-price', '27.8');
+      await type('entry-date', '2026-06-12');
+      expect(byId<HTMLInputElement>('entry-price').value).toBe('27.8');
+      expect(priceOn).toHaveBeenCalledOnce();
+    });
+
+    it('stays empty when it is unknown, with a word about what to do', async () => {
+      await open();
+      await type('entry-date', '2026-06-15');
+      expect(byId<HTMLInputElement>('entry-price').value).toBe('');
+      expect(byId('entry-price-help').textContent).toContain('saisis le prix payé');
+    });
+  });
+
+  describe('a purchase that the cash of the account does not cover', () => {
+    const funded = [{ id: '0', envelope: 'pea', etf: null, type: 'DEPOSIT', date: '2026-04-30', qty: 1, price: null, fees: 0, taxes: 0, amount: 400 } as Transaction, ...operations];
+
+    it('notes the missing payment first, already ticked, then the purchase', async () => {
+      await open({ quantity: 12, etfIsin: 'ESE' }, funded);
+      // 400 € versés, 300,99 € dépensés : 99,01 € d'espèces pour 360,99 € d'achat.
+      expect(byId('entry-funding').textContent).toContain('Il manque 261,98 €');
+      await click('entry-save');
+      expect(create.mock.calls.map(([operation]) => [operation.type, operation.amount])).toEqual([['DEPOSIT', 261.98], ['BUY', 360]]);
+      expect(close).toHaveBeenCalledWith('saved-with-deposit');
+    });
+
+    it('does not note the payment twice when the purchase fails and is retried', async () => {
+      await open({ quantity: 12, etfIsin: 'ESE' }, funded);
+      create.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('down'));
+      await click('entry-save');
+      expect(close).not.toHaveBeenCalled();
+      await click('entry-save');
+      expect(create.mock.calls.map(([operation]) => operation.type)).toEqual(['DEPOSIT', 'BUY', 'BUY']);
+    });
+
+    it('is offered without being ticked to someone who does not note their payments', async () => {
+      await open({ quantity: 12, etfIsin: 'ESE' });
+      expect(byId<HTMLInputElement>('entry-funding').querySelector('input')?.checked).toBe(false);
+      await click('entry-save');
+      expect(create).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('notes both sides of a transfer in one go, and moves both hand-entered balances', async () => {
+    await open({ choice: 'cash', envelopeId: 'pea' });
+    const other = byId<HTMLSelectElement>('entry-other');
+    expect(Array.from(other.options).map(option => option.textContent)).toEqual(['Ma banque', 'Linxea']);
+    other.value = 'av';
+    other.dispatchEvent(new Event('change'));
+    await type('entry-amount', '100');
+    await click('entry-save');
+    expect(transfer).toHaveBeenCalledWith({ fromEnvelopeId: 'av', toEnvelopeId: 'pea', date: today, amount: 100 });
+    expect(create).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith('av', { declaredValue: 900, declaredContributions: 800 });
+  });
+
+  it('adds received interest to the balance, not to what was paid in', async () => {
+    await open({ choice: 'income', envelopeId: 'av' });
+    await type('entry-amount', '12.5');
+    await click('entry-save');
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ envelopeId: 'av', type: 'INTEREST', etfIsin: null, amount: 12.5 }));
+    expect(update).toHaveBeenCalledWith('av', { declaredValue: 1012.5 });
+  });
+
+  it('attaches a dividend to the fund that paid it', async () => {
+    await open({ choice: 'income', envelopeId: 'pea' });
+    await click('entry-dividend');
+    await type('entry-amount', '8');
+    await click('entry-save');
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'DIVIDEND', etfIsin: 'ESE', amount: 8 }));
+  });
+
+  describe('editing', () => {
+    it('opens on what was noted, and keeps the exact amount when only the fees change', async () => {
+      const transaction = { ...operations[0], amount: 300.02, taxes: 1 };
+      await open({ transaction }, [transaction]);
+      expect(fixture.nativeElement.querySelector('h2').textContent).toBe('Modifier l’opération');
+      expect(byId('entry-choice-value')).toBeNull();
+      expect(byId('entry-repeat')).toBeNull();
+      expect(byId<HTMLInputElement>('entry-price').value).toBe('25');
+      expect(byId<HTMLInputElement>('entry-taxes').value).toBe('1');
+      await type('entry-fees', '1.5');
+      await click('entry-save');
+      expect(correct).toHaveBeenCalledWith('1', expect.objectContaining({ type: 'BUY', quantity: 12, price: 25, fees: 1.5, taxes: 1, amount: 300.02 }));
+      expect(create).not.toHaveBeenCalled();
+      await type('entry-quantity', '10');
+      await click('entry-save');
+      expect(correct).toHaveBeenLastCalledWith('1', expect.objectContaining({ quantity: 10, amount: 250 }));
+    });
+
+    it('lets a sale be corrected up to what was held before it', async () => {
+      const sale = { ...operations[0], id: '2', type: 'SELL', date: '2026-06-01', qty: 12, price: 26, amount: 312 } as Transaction;
+      await open({ transaction: sale }, [...operations, sale]);
+      expect(byId<HTMLSelectElement>('entry-support').value).toBe('ESE');
+      await type('entry-quantity', '13');
+      await click('entry-save');
+      expect(correct).not.toHaveBeenCalled();
+      await type('entry-quantity', '11');
+      await click('entry-save');
+      expect(correct).toHaveBeenCalledWith('2', expect.objectContaining({ type: 'SELL', quantity: 11 }));
+    });
+
+    it('leaves a hand-entered balance alone, and says so', async () => {
+      const deposit = { id: '3', envelope: 'av', etf: null, type: 'DEPOSIT', date: '2026-05-15', qty: 1, price: null, fees: 0, taxes: 0, amount: 100 } as Transaction;
+      await open({ transaction: deposit }, [deposit]);
+      expect(byId('entry-hand-entered')).not.toBeNull();
+      expect(byId('entry-other')).toBeNull();
+      await type('entry-amount', '150');
+      await click('entry-save');
+      expect(correct).toHaveBeenCalledWith('3', expect.objectContaining({ type: 'DEPOSIT', amount: 150 }));
+      expect(update).not.toHaveBeenCalled();
+    });
   });
 });

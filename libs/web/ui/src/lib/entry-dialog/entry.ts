@@ -106,13 +106,44 @@ export function shiftedBalances(
   operations: readonly Transaction[],
   change: number,
   date: string,
+  /** Des intérêts augmentent la valeur, pas ce qui a été versé. */
+  kind: 'payment' | 'income' = 'payment',
 ): { declaredValue?: number; declaredContributions?: number } {
   if (account.updatedOn && date < account.updatedOn) return {};
   // Dès le premier achat, la valeur vient des cours et la valeur saisie est ignorée.
   const valued = !operations.some(operation => operation.envelope === account.id && operation.type === 'BUY');
   return {
     ...(account.declaredValue != null && valued ? { declaredValue: Math.max(0, cents(account.declaredValue + change)) } : {}),
-    ...(account.declaredContributions != null
+    ...(account.declaredContributions != null && kind === 'payment'
       ? { declaredContributions: Math.max(0, cents(account.declaredContributions + change)) } : {}),
   };
+}
+
+/** Comptes où l'argent versé attend d'abord en espèces. */
+const CASH_ACCOUNTS = ['pea', 'peapme', 'cto'];
+
+/** Espèces d'un compte d'après ses opérations. Négatif : des versements n'ont pas été saisis. */
+export function cashBalance(operations: readonly Transaction[], accountId: string): number {
+  return cents(operations.filter(operation => operation.envelope === accountId).reduce((cash, { type, amount, fees, taxes }) => {
+    switch (type) {
+      case 'BUY':        return cash - amount - fees - taxes;
+      case 'SELL':       return cash + amount - fees - taxes;
+      case 'WITHDRAWAL': return cash - amount;
+      default:           return cash + amount;
+    }
+  }, 0));
+}
+
+export interface MissingCash {
+  amount: number;
+  /** Faux quand les achats passés dépassent déjà les versements : cette personne ne les note pas tous. */
+  tracked: boolean;
+}
+
+/** Ce qu'il faut verser pour payer cet achat ; `null` quand les espèces suffisent. */
+export function missingCash(account: Pick<Envelope, 'id' | 'glyph'>, operations: readonly Transaction[], cost: number): MissingCash | null {
+  if (!CASH_ACCOUNTS.includes(account.glyph)) return null;
+  const cash = cashBalance(operations, account.id);
+  const amount = cents(cost - Math.max(0, cash));
+  return cost > 0 && amount >= CENT ? { amount, tracked: cash > -CENT } : null;
 }

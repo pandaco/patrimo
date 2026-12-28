@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Etf, EtfService, ToastService } from '@patrimo/data-access';
-import { ASSET_TYPE_LABELS, AssetIconComponent, EtfDialogComponent, formatPercentRaw } from '@patrimo/ui';
+import { ASSET_TYPE_LABELS, AssetIconComponent, ConfirmService, EtfDialogComponent, formatPercentRaw } from '@patrimo/ui';
 
 const DIALOG = { panelClass: 'transaction-dialog-panel', maxWidth: 'min(580px, calc(100vw - 24px))', width: '100%' };
 
@@ -46,6 +46,7 @@ export class FundsSettingsComponent {
   private readonly etfs = inject(EtfService);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
+  private readonly confirmation = inject(ConfirmService);
 
   protected readonly labels = ASSET_TYPE_LABELS;
   protected readonly loading = this.etfs.loading;
@@ -60,13 +61,13 @@ export class FundsSettingsComponent {
     this.dialog.open(EtfDialogComponent, { ...DIALOG, data: { etf } });
   }
   protected async remove(etf: Etf): Promise<void> {
-    if (!confirm(`Supprimer « ${etf.name} » de tes fonds ?`)) return;
+    if (!await this.confirmation.ask({ title: 'Supprimer ce fonds ?', text: etf.name, action: 'Supprimer' })) return;
     try {
       await this.etfs.remove(etf.isin);
       this.toast.success('Fonds supprimé.');
     } catch (error) {
-      const message = error instanceof HttpErrorResponse ? error.error?.message : null;
-      this.toast.error(typeof message === 'string' ? message : 'Le fonds n’a pas pu être supprimé.');
+      const used = error instanceof HttpErrorResponse && error.status === 409;
+      this.toast.error(used ? 'Ce fonds a des opérations : supprime-les d’abord.' : 'Le fonds n’a pas pu être supprimé. Réessaie.');
     }
   }
 }

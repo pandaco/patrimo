@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { MatDialog } from '@angular/material/dialog';
 import { API_BASE_URL, EnvelopeService, EtfService, ExchangeRateService, ToastService, Transaction, TransactionService, TransactionType } from '@patrimo/data-access';
-import { AppIconComponent, EnvGlyphComponent, formatDate, formatQuantity, TransactionDialogComponent } from '@patrimo/ui';
+import { AppIconComponent, ConfirmService, EntryDialogComponent, EnvGlyphComponent, formatDate, formatQuantity } from '@patrimo/ui';
 import { firstValueFrom } from 'rxjs';
 
 type FilterType = TransactionType | 'ALL';
@@ -38,6 +38,7 @@ export class TransactionsComponent {
   private readonly envelopeService  = inject(EnvelopeService);
   private readonly etfService  = inject(EtfService);
   private readonly dialog  = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmService);
   private readonly http    = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
 
@@ -198,9 +199,9 @@ export class TransactionsComponent {
     return parts.join(', ');
   }
 
-  protected async openEditTx(transaction: Transaction): Promise<void> {
-    this.dialog.open(TransactionDialogComponent, {
-      data: { transaction: transaction },
+  protected openEditTx(transaction: Transaction): void {
+    this.dialog.open(EntryDialogComponent, {
+      data: { transaction },
       panelClass: 'transaction-dialog-panel',
       maxWidth: 'min(580px, calc(100vw - 24px))',
       width: '100%',
@@ -210,13 +211,15 @@ export class TransactionsComponent {
   protected async deleteTx(transaction: Transaction): Promise<void> {
     const env  = this.getEnv(transaction.envelope);
     const typeLabel  = this.labels[transaction.type].label;
-    const date = formatDate(transaction.date);
-    const target = env ? `${typeLabel} sur ${env.label} du ${date}` : `${typeLabel} du ${date}`;
-    if (!confirm(`Supprimer l'opération « ${target} » ?`)) return;
+    const fund = this.getEtf(transaction.etf)?.name;
+    const text = [fund ? `${typeLabel} de ${fund}` : typeLabel, this.formatEuro(transaction.amount), env?.label, formatDate(transaction.date)]
+      .filter(Boolean).join(', ') + (transaction.transferId ? '. L’autre côté du virement est supprimé aussi.' : '.');
+    if (!await this.confirmation.ask({ title: 'Supprimer cette opération ?', text, action: 'Supprimer' })) return;
     try {
       await this.transactionService.remove(transaction.id);
-    } catch (err) {
-      this.toasts.error(err instanceof Error ? err.message : 'Suppression impossible');
+      this.toasts.success('Opération supprimée.');
+    } catch {
+      this.toasts.error('L’opération n’a pas pu être supprimée. Réessaie.');
     }
   }
 

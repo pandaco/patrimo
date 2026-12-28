@@ -1,7 +1,7 @@
 <form class="modal entry" role="dialog" aria-modal="true" aria-labelledby="entry-title" data-testid="entry-dialog"
       novalidate (ngSubmit)="save()">
   <header>
-    <h2 id="entry-title">Ajouter</h2>
+    <h2 id="entry-title">{{ editing ? 'Modifier l’opération' : 'Ajouter' }}</h2>
     <button type="button" class="btn icon ghost" (click)="close()" aria-label="Fermer"><app-ico name="close" /></button>
   </header>
 
@@ -9,7 +9,7 @@
     <p class="hint">Il te faut d’abord un compte : PEA, assurance vie, livret…</p>
     <button type="button" class="btn primary" (click)="addAccount()">Ajouter un compte</button>
   } @else {
-    <div class="choices" role="group" aria-label="Que s’est-il passé ?">
+    <div class="choices" [class.four]="editing" role="group" aria-label="Que s’est-il passé ?">
       @for (item of choices; track item.id) {
         <button type="button" [attr.aria-pressed]="choice() === item.id" [attr.data-testid]="'entry-choice-' + item.id"
                 (click)="select(item.id)">{{ item.label }}</button>
@@ -37,9 +37,23 @@
                    [ngModel]="newValue()" (ngModelChange)="newValue.set($event)" />
           </label>
         }
-      } @else {
+      }
+
+      @if (choice() === 'cash') {
+        <div class="direction wide" role="group" aria-label="Sens">
+          <button type="button" [attr.aria-pressed]="direction() === 'DEPOSIT'" (click)="direction.set('DEPOSIT')">Versement</button>
+          <button type="button" [attr.aria-pressed]="direction() === 'WITHDRAWAL'" (click)="direction.set('WITHDRAWAL')" data-testid="entry-withdrawal">Retrait</button>
+        </div>
+      } @else if (choice() === 'income') {
+        <div class="direction wide" role="group" aria-label="Quoi">
+          <button type="button" [attr.aria-pressed]="income() === 'INTEREST'" (click)="income.set('INTEREST')">Intérêts</button>
+          <button type="button" [attr.aria-pressed]="income() === 'DIVIDEND'" (click)="income.set('DIVIDEND')" data-testid="entry-dividend">Dividende</button>
+        </div>
+      }
+
+      @if (choice() !== 'value') {
         <label>Compte
-          <select name="account" data-testid="entry-account" [ngModel]="accountId()" (ngModelChange)="accountId.set($event)">
+          <select name="account" data-testid="entry-account" [ngModel]="accountId()" (ngModelChange)="setAccount($event)">
             @for (item of accounts(); track item.id) { <option [value]="item.id">{{ item.label }}</option> }
           </select>
         </label>
@@ -47,20 +61,23 @@
 
       @if (choice() !== 'value' || targets().length > 0) {
         <label>Date
-          <input name="date" type="date" [max]="today" [ngModel]="date()" (ngModelChange)="date.set($event)" />
+          <input name="date" type="date" [max]="today" data-testid="entry-date" [ngModel]="date()" (ngModelChange)="date.set($event)" />
         </label>
       }
 
-      @if (isTrade()) {
+      @if (isTrade() || (choice() === 'income' && income() === 'DIVIDEND')) {
         <div class="wide support">
           <label>Fonds
-            <select name="support" data-testid="entry-support" [ngModel]="isin()" (ngModelChange)="isin.set($event)">
-              @for (item of supports(); track item.isin) { <option [value]="item.isin">{{ item.name }} ({{ item.ticker }})</option> }
+            <select name="support" data-testid="entry-support" [ngModel]="isin()" (ngModelChange)="setSupport($event)">
+              @for (item of supports(); track item.isin) { <option [value]="item.isin">{{ item.name }}</option> }
             </select>
           </label>
           @if (choice() === 'buy') { <button type="button" class="btn" (click)="addSupport()">Nouveau</button> }
         </div>
-        @if (notEligible()) { <p class="warning wide" role="note">Ce support n’est pas éligible au PEA.</p> }
+      }
+
+      @if (isTrade()) {
+        @if (notEligible()) { <p class="warning wide" role="note">Ce fonds n’est pas éligible au PEA.</p> }
         <label>Quantité
           <input name="quantity" type="number" inputmode="decimal" min="0" step="any" data-testid="entry-quantity"
                  [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" />
@@ -70,19 +87,32 @@
         </label>
         <label>Prix d’une part (€)
           <input name="price" type="number" inputmode="decimal" min="0" step="any" data-testid="entry-price"
-                 [ngModel]="price()" (ngModelChange)="price.set($event)" />
+                 [ngModel]="price()" (ngModelChange)="typedPrice.set($event)" />
+          @if (priceHelp(); as help) { <small data-testid="entry-price-help">{{ help }}</small> }
         </label>
         <label>Frais (€)
-          <input name="fees" type="number" inputmode="decimal" min="0" step="any" [ngModel]="fees()" (ngModelChange)="setFees($event)" />
+          <input name="fees" type="number" inputmode="decimal" min="0" step="any" data-testid="entry-fees" [ngModel]="fees()" (ngModelChange)="setFees($event)" />
+        </label>
+        @if (showTaxes()) {
+          <label>Taxes (€)
+            <input name="taxes" type="number" inputmode="decimal" min="0" step="any" data-testid="entry-taxes" [ngModel]="taxes()" (ngModelChange)="taxes.set($event)" />
+          </label>
+        } @else {
+          <button type="button" class="link taxes" (click)="showTaxes.set(true)">Ajouter une taxe</button>
+        }
+      }
+
+      @if (choice() === 'cash' && !editing && others().length > 0) {
+        <label class="wide">{{ direction() === 'DEPOSIT' ? 'D’où vient l’argent ?' : 'Où va l’argent ?' }}
+          <select name="other" data-testid="entry-other" [ngModel]="other()?.id ?? ''" (ngModelChange)="setOther($event)">
+            <option value="">Ma banque</option>
+            @for (item of others(); track item.id) { <option [value]="item.id">{{ item.label }}</option> }
+          </select>
         </label>
       }
 
-      @if (choice() === 'cash') {
-        <div class="direction wide" role="group" aria-label="Sens">
-          <button type="button" [attr.aria-pressed]="direction() === 'DEPOSIT'" (click)="direction.set('DEPOSIT')">Versement</button>
-          <button type="button" [attr.aria-pressed]="direction() === 'WITHDRAWAL'" (click)="direction.set('WITHDRAWAL')">Retrait</button>
-        </div>
-        <label class="wide">Montant (€)
+      @if (choice() === 'cash' || choice() === 'income') {
+        <label class="wide">{{ choice() === 'cash' ? 'Montant (€)' : 'Montant reçu (€)' }}
           <input name="amount" type="number" inputmode="decimal" min="0" step="any" data-testid="entry-amount"
                  [ngModel]="amount()" (ngModelChange)="amount.set($event)" />
         </label>
@@ -95,26 +125,43 @@
             <p class="hint wide" data-testid="entry-ceiling">Encore {{ euro(limit.remaining) }} avant le plafond.</p>
           }
         }
+        @if (handEntered()) {
+          <p class="hint wide" data-testid="entry-hand-entered">Le solde de ce compte est saisi à la main : cette correction ne le change pas.</p>
+        }
       }
     </div>
 
-    @if (isTrade()) {
-      <p class="sum"><span>{{ choice() === 'buy' ? 'Total payé' : 'Total reçu' }}</span><b data-testid="entry-total">{{ euro(total()) }}</b></p>
-    } @else if (choice() === 'cash' && newBalance() !== null && amount()) {
-      <p class="sum"><span>Nouveau solde</span><b>{{ euro(newBalance()!) }}</b></p>
-    } @else if (choice() === 'value' && plan() && target()) {
-      <p class="sum">
-        @if (plan()!.interest > 0) { <span>Intérêts ajoutés</span><b>{{ euro(plan()!.interest) }}</b> }
-        @else if (plan()!.unitPrice !== null) { <span>Valeur d’une part</span><b>{{ euro(plan()!.unitPrice!) }}</b> }
-        @else { <span>Avant</span><b>{{ euro(target()!.current) }}</b> }
-      </p>
+    @if (missing(); as gap) {
+      <div class="funding" data-testid="entry-funding">
+        <label class="check">
+          <input name="funding" type="checkbox" [ngModel]="funding()" (ngModelChange)="setFunding($event)" />
+          <span>Il manque {{ euro(gap.amount) }} sur ce compte. <b>Noter aussi ce versement</b></span>
+        </label>
+        @if (funding() && others().length > 0) {
+          <label>D’où vient l’argent ?
+            <select name="funding-other" [ngModel]="other()?.id ?? ''" (ngModelChange)="setOther($event)">
+              <option value="">Ma banque</option>
+              @for (item of others(); track item.id) { <option [value]="item.id">{{ item.label }}</option> }
+            </select>
+          </label>
+        }
+      </div>
     }
 
     @if (error()) { <p class="problem" role="alert">{{ error() }}</p> }
 
     <footer>
-      <button type="button" class="btn ghost" (click)="openOther()">Dividende, transfert…</button>
-      <span class="grow"></span>
+      @if (isTrade()) {
+        <p class="sum"><span>{{ choice() === 'buy' ? 'Total payé' : 'Total reçu' }}</span><b data-testid="entry-total">{{ euro(total()) }}</b></p>
+      } @else if (choice() !== 'value' && newBalance() !== null && amount()) {
+        <p class="sum"><span>Nouveau solde</span><b>{{ euro(newBalance()!) }}</b></p>
+      } @else if (choice() === 'value' && plan() && target()) {
+        <p class="sum">
+          @if (plan()!.interest > 0) { <span>Intérêts ajoutés</span><b>{{ euro(plan()!.interest) }}</b> }
+          @else if (plan()!.unitPrice !== null) { <span>Valeur d’une part</span><b>{{ euro(plan()!.unitPrice!) }}</b> }
+          @else { <span>Avant</span><b>{{ euro(target()!.current) }}</b> }
+        </p>
+      }
       @if (!prefilled) {
         <button type="button" class="btn" [disabled]="submitting()" (click)="save(true)">Enregistrer et continuer</button>
       }

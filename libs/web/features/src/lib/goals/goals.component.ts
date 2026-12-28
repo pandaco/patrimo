@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CreateGoalDto, GoalDto } from '@patrimo/contracts';
 import { EnvelopeService, ExchangeRateService, GoalService, ToastService, WealthOverviewService } from '@patrimo/data-access';
-import { InfoComponent, BarComponent } from '@patrimo/ui';
+import { BarComponent, ConfirmService, InfoComponent } from '@patrimo/ui';
 import { FutureComponent } from './future.component';
 import { GoalProgress, GoalStatus, goalProgress } from './goal-progress';
 
@@ -45,6 +45,7 @@ export class GoalsComponent {
   private readonly overview = inject(WealthOverviewService);
   private readonly exchangeRateService = inject(ExchangeRateService);
   private readonly toasts = inject(ToastService);
+  private readonly confirmation = inject(ConfirmService);
 
   protected readonly envelopes = this.envelopeService.all;
   protected readonly loading = this.goalService.loading;
@@ -143,7 +144,7 @@ export class GoalsComponent {
   }
 
   protected async remove(goal: GoalDto): Promise<void> {
-    if (!confirm(`Supprimer l'objectif « ${goal.name} » ?`)) return;
+    if (!await this.confirmation.ask({ title: 'Supprimer cet objectif ?', text: goal.name, action: 'Supprimer' })) return;
     try {
       await this.goalService.remove(goal.id);
       this.toasts.success('Objectif supprimé');

@@ -61,6 +61,9 @@
   width: 100%; max-width: 560px; max-height: 90vh; overflow: auto;
   box-shadow: var(--shadow-lg);
 }
+// Une fenêtre plus haute que l'écran garde son bouton d'enregistrement en vue.
+// L'ombre couvre la marge du bas, où le contenu défilerait encore.
+.modal > footer { position: sticky; bottom: 0; z-index: 1; padding-top: 12px; background: var(--surface); box-shadow: 0 24px 0 var(--surface); }
 .modal-head { padding: 24px 26px 16px; border-bottom: 1px solid var(--rule); display: flex; align-items: flex-start; gap: 10px; }
 .modal-title { font-size: 22px; font-weight: 700; letter-spacing: -0.028em; line-height: 1.1; }
 .modal-body { padding: 20px 26px 24px; }
@@ -79,27 +82,6 @@
 .field input[type="number"], .field input.num-input { font-family: var(--font-mono); }
 .field-row { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
 .field-help { font-size: 12px; color: var(--ink-3); }
-
-.type-picker {
-  // auto-fit instead of a fixed 3-up: full row in a wide dialog, 2+1 on a
-  // 320px phone — no breakpoint needed.
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px;
-  button {
-    padding: 12px 8px; border: 1px solid var(--rule); background: var(--surface);
-    border-radius: var(--r); font-size: 12.5px; font-weight: 500;
-    display: flex; flex-direction: column; align-items: center; gap: 5px;
-    &.active { border-color: var(--brand); background: var(--brand); color: #fff; }
-  }
-  .sym { font-size: 18px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
-}
-
-.recap {
-  background: var(--paper-2); border-radius: var(--r); padding: 14px 16px;
-  font-size: 13.5px; line-height: 1.6;
-  b { font-family: var(--font-mono); font-weight: 600; }
-}
-.recap-line { display: flex; justify-content: space-between; padding: 3px 0; }
-.recap-line.total { border-top: 1px dashed var(--rule); margin-top: 6px; padding-top: 8px; }
 
 // Scroll
 .sidebar::-webkit-scrollbar, .main::-webkit-scrollbar { width: 8px; }
