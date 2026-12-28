@@ -27,8 +27,15 @@
         <div class="value">{{ formatEuro(row()?.value ?? env.value, 0) }}</div>
       </div>
       <div class="stat">
-        <div class="label">Plus-value latente</div>
-        <ui-variation [amount]="row()?.pnl ?? null" [pct]="row()?.pnlPct ?? null" />
+        @if (gainSinceOpening() !== null) {
+          <div class="label">Gagné depuis l’ouverture</div>
+          <div class="value" [class.gain]="gainSinceOpening()! > 0" [class.loss]="gainSinceOpening()! < 0">
+            {{ gainSinceOpening()! > 0 ? '+' : '' }}{{ formatEuro(gainSinceOpening()!, 0) }}
+          </div>
+        } @else {
+          <div class="label">Plus-value latente</div>
+          <ui-variation [amount]="row()?.pnl ?? null" [pct]="row()?.pnlPct ?? null" />
+        }
       </div>
       <div class="stat" [style.opacity]="variationLoading() ? 0.5 : 1">
         <div class="label">Variation sur la période</div>
@@ -37,6 +44,10 @@
                       unavailableHint="Ce solde est saisi à la main : sans opérations ni cours, aucune variation de période n'est mesurable." />
       </div>
     </div>
+
+    @if (contributions(); as own) {
+      <div class="card contributions"><app-contributions [glyph]="env.glyph" [contributions]="own" /></div>
+    }
 
     <app-tax-calendar [envelopes]="[env]" [linked]="false" />
 

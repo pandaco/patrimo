@@ -86,6 +86,15 @@
           <input name="amount" type="number" inputmode="decimal" min="0" step="any" data-testid="entry-amount"
                  [ngModel]="amount()" (ngModelChange)="amount.set($event)" />
         </label>
+        @if (ceiling(); as limit) {
+          @if ((amount() ?? 0) > limit.remaining) {
+            <p class="warning wide" role="status" data-testid="entry-ceiling">
+              Ce versement dépasse le plafond : il te reste {{ euro(limit.remaining) }}.
+            </p>
+          } @else {
+            <p class="hint wide" data-testid="entry-ceiling">Encore {{ euro(limit.remaining) }} avant le plafond.</p>
+          }
+        }
       }
     </div>
 

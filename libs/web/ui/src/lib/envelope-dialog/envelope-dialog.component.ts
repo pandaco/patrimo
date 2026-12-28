@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { CreateEnvelopeDto } from '@patrimo/contracts';
+import { CreateEnvelopeDto, legalCeiling } from '@patrimo/contracts';
 import { Envelope, EnvelopeService } from '@patrimo/data-access';
+import { formatEuro } from '../format';
 
 interface GlyphOption { value: string; label: string }
 
@@ -49,6 +50,11 @@ export class EnvelopeDialogComponent {
   protected broker   = signal(this.data?.envelope?.broker ?? '');
   protected openedAt = signal(this.data?.envelope?.openedAt ?? new Date().toISOString().slice(0, 10));
   protected plafond  = signal<number | null>(this.data?.envelope?.plafond ?? null);
+  /** Plafond appliqué quand le champ reste vide. */
+  protected readonly ceilingHelp = computed(() => {
+    const legal = legalCeiling({ glyph: this.glyph(), code: this.code(), label: this.label() });
+    return legal ? `Vide : ${formatEuro(legal, 0)}, le plafond légal.` : 'Vide : pas de plafond.';
+  });
 
   protected declaredContributions = signal<number | null>(this.data?.envelope?.declaredContributions ?? null);
   protected declaredValue = signal<number | null>(this.data?.envelope?.declaredValue ?? null);

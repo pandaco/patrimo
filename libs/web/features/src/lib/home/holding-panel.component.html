@@ -12,10 +12,17 @@
     <p class="period">
       <b [class]="tone(group().gain)">{{ signed(group().gain!) }}@if (group().percent !== null) { · {{ percent(group().percent!) }} }</b> {{ caption() }}
     </p>
+  }
+  @if (gainSinceOpening(); as gain) {
+    <p class="period" data-testid="gain-since-opening"><b [class]="tone(gain)">{{ signed(gain) }}</b> depuis l’ouverture</p>
+  }
+  @if (group().gain !== null && group().series.length > 0) {
     <app-gain-curve class="curve" [labels]="labels()" [series]="group().series" [format]="signed" />
   }
 
   @if (account(); as envelope) {
+    <app-contributions class="contributions" [glyph]="envelope.glyph" [contributions]="envelope.contributions" data-testid="contributions" />
+
     <h3>Si tu retires tout @if (envelope.position.note && !envelope.position.missing) { <ui-info [text]="envelope.position.note" /> }</h3>
     @if (envelope.position.missing) {
       <p class="notice">{{ envelope.position.note }}</p>

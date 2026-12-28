@@ -33,7 +33,7 @@ input, select {
   display: flex; justify-content: space-between; margin: 16px 0 0; padding: 13px 16px;
   border-radius: 12px; background: var(--brand-soft); font-weight: 500;
 }
-.hint { margin: 0 0 14px; color: var(--ink-3); }
+.hint { margin: 0 0 14px; color: var(--ink-3); &.wide { margin: 0; font-size: 14px; } }
 .warning, .problem { margin: 0; padding: 10px 12px; border-radius: var(--r); font-size: 14px; }
 .warning { background: var(--warn-soft); color: #5F4300; }
 .problem { margin-top: 14px; background: var(--loss-soft); color: var(--loss); }

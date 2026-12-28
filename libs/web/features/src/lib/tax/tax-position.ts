@@ -1,3 +1,4 @@
+import { paymentsOf } from '@patrimo/contracts';
 import { INCOME_TAX_RATE, envelopeTax, formatDate, socialRate } from './envelope-tax';
 
 /**
@@ -48,22 +49,14 @@ const AV_ALLOWANCE: Record<Household, number> = { single: 4600, couple: 9200 };
 const AV_REDUCED_RATE = 7.5;
 const AV_PREMIUM_THRESHOLD = 150_000;
 
+/** Versements encore sur le compte : retraits déduits. */
 export function contributionsOf(
   operations: readonly TaxOperation[],
 ): { amount: number; source: 'deposits' | 'purchases' } | null {
-  let deposits = 0;
-  let purchases = 0;
-  for (const operation of operations) {
-    if (operation.type === 'DEPOSIT') deposits += operation.amount;
-    if (operation.type === 'WITHDRAWAL') deposits -= operation.amount;
-    if (operation.type === 'BUY') purchases += operation.amount + operation.fees + operation.taxes;
-    if (operation.type === 'SELL') purchases -= operation.amount - operation.fees - operation.taxes;
-  }
-  if (deposits <= 0 && purchases <= 0) return null;
-  // Le plus grand des deux : un versement saisi finance déjà les achats.
-  return deposits >= purchases
-    ? { amount: deposits, source: 'deposits' }
-    : { amount: purchases, source: 'purchases' };
+  const payments = paymentsOf(operations);
+  if (!payments || payments.source === 'declared') return null;
+  const amount = payments.paidIn - payments.withdrawn;
+  return amount > 0 ? { amount, source: payments.source } : null;
 }
 
 function availabilityOf(account: TaxAccount, now: Date): string {

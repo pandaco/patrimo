@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { EnvelopeService, PERIOD_OPTIONS, PerformanceService, PeriodService, ExchangeRateService, TransactionService } from '@patrimo/data-access';
+import { EnvelopeService, PERIOD_OPTIONS, PerformanceService, PeriodService, ExchangeRateService, TransactionService, contributionsByAccount } from '@patrimo/data-access';
 import type { PerformancePeriod } from '@patrimo/contracts';
 import { EnvGlyphComponent, VariationComponent, formatNumber } from '@patrimo/ui';
 import { envelopeDetail } from './envelope-detail';
+import { ContributionsComponent } from '../tax/contributions.component';
 import { formatDate } from '../tax/envelope-tax';
 import { TaxCalendarComponent } from '../tax/tax-calendar.component';
 
@@ -17,7 +18,7 @@ const TYPE_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-envelope-detail',
   standalone: true,
-  imports: [RouterLink, EnvGlyphComponent, VariationComponent, TaxCalendarComponent],
+  imports: [RouterLink, ContributionsComponent, EnvGlyphComponent, VariationComponent, TaxCalendarComponent],
   templateUrl: './envelope-detail.component.html',
   styleUrl: './envelope-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +42,15 @@ export class EnvelopeDetailComponent {
   protected readonly detail = computed(() =>
     envelopeDetail(this.envelopeId(), this.performanceService.variationHeld(), this.transactionService.all()),
   );
+
+  protected readonly contributions = computed(() => {
+    const value = this.row()?.value;
+    const accounts = this.envelopeService.all().map(account =>
+      (account.id === this.envelopeId() && value !== undefined ? { ...account, value } : account));
+    return contributionsByAccount(accounts, this.transactionService.all()).get(this.envelopeId()) ?? null;
+  });
+
+  protected readonly gainSinceOpening = computed(() => this.contributions()?.gain ?? null);
 
   protected readonly periodOptions = PERIOD_OPTIONS;
   protected readonly period = this.periodService.period;

@@ -65,6 +65,10 @@
                   @if (grouping() === 'type') {
                     <th scope="col" class="extra">Part</th>
                   } @else {
+                    <th scope="col" class="extra paid">
+                      Versé
+                      <ui-info text="Ce que tu as versé toi-même, sur le plafond du compte quand il en a un. Pour un livret, c’est le solde qui compte." />
+                    </th>
                     <th scope="col" class="extra">
                       Après impôt
                       <ui-info text="Ce qu’il te resterait si tu retirais tout aujourd’hui. C’est une estimation." />
@@ -98,6 +102,9 @@
                     @if (grouping() === 'type') {
                       <td class="extra">{{ share(row.group.share) }}</td>
                     } @else {
+                      <td class="extra paid">
+                        @if (row.account?.contributions; as contributions) { <app-paid-in [contributions]="contributions" /> }
+                      </td>
                       <td class="extra">
                         @if (row.account?.position?.missing) {
                           <button type="button" class="btn sm" (click)="editAccount(row.group.id); $event.stopPropagation()">Compléter</button>

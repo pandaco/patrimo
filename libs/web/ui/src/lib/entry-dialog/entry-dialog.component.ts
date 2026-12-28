@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, sig
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { CreateTransactionDto, EtfDto } from '@patrimo/contracts';
-import { Envelope, EnvelopeService, EtfService, ToastService, TransactionService, WealthOverviewService } from '@patrimo/data-access';
+import { Envelope, EnvelopeService, EtfService, ToastService, TransactionService, WealthOverviewService, contributionsByAccount } from '@patrimo/data-access';
 import { EnvelopeDialogComponent } from '../envelope-dialog/envelope-dialog.component';
 import { EtfDialogComponent } from '../etf-dialog/etf-dialog.component';
 import { formatEuro, formatQuantity } from '../format';
@@ -137,6 +137,11 @@ export class EntryDialogComponent {
     return account ? shiftedBalances(account, this.transactions.all(), change, this.date()) : {};
   });
   protected readonly newBalance = computed(() => this.shifted().declaredValue ?? null);
+  /** Ce qu'on peut encore verser ; un dépassement est signalé, jamais bloqué : c'est peut-être une vieille opération. */
+  protected readonly ceiling = computed(() => {
+    if (this.direction() !== 'DEPOSIT') return null;
+    return contributionsByAccount(this.accounts(), this.transactions.all()).get(this.accountId())?.ceiling ?? null;
+  });
 
   // ─── Valeur saisie à la main ──────────────────────────────────────────────
 

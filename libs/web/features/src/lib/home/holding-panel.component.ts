@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AssetTypeDto, WealthLineDto } from '@patrimo/contracts';
+import { AccountContributions, AssetTypeDto, WealthLineDto } from '@patrimo/contracts';
 import { Envelope, ExchangeRateService } from '@patrimo/data-access';
 import { AppIconComponent, AssetIconComponent, EnvGlyphComponent, InfoComponent, formatPercentRaw } from '@patrimo/ui';
+import { ContributionsComponent } from '../tax/contributions.component';
 import { envelopeTax, formatDate } from '../tax/envelope-tax';
 import { HouseholdService } from '../tax/household.service';
 import { Household, TaxPosition } from '../tax/tax-position';
@@ -13,7 +14,7 @@ import { WealthGroup } from './wealth-groups';
 @Component({
   selector: 'app-holding-panel',
   standalone: true,
-  imports: [RouterLink, AppIconComponent, AssetIconComponent, EnvGlyphComponent, GainCurveComponent, InfoComponent],
+  imports: [RouterLink, AppIconComponent, AssetIconComponent, ContributionsComponent, EnvGlyphComponent, GainCurveComponent, InfoComponent],
   templateUrl: './holding-panel.component.html',
   styleUrl: './holding-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,7 +22,7 @@ import { WealthGroup } from './wealth-groups';
 export class HoldingPanelComponent {
   readonly group = input.required<WealthGroup>();
   readonly assetType = input<AssetTypeDto | null>(null);
-  readonly account = input<(Envelope & { position: TaxPosition }) | null>(null);
+  readonly account = input<(Envelope & { position: TaxPosition; contributions: AccountContributions }) | null>(null);
   readonly accountLabels = input.required<ReadonlyMap<string, string>>();
   readonly labels = input.required<string[]>();
   readonly caption = input.required<string>();
@@ -39,8 +40,18 @@ export class HoldingPanelComponent {
   protected readonly singleBalance = computed(() =>
     this.account() !== null && this.lines().length === 1 && this.lines()[0].isin === null);
 
-  /** Gain depuis l'achat des titres encore détenus. */
+  /** Gain depuis l'ouverture du compte. Absent quand la période choisie donne déjà le même. */
+  protected readonly gainSinceOpening = computed(() => {
+    const account = this.account();
+    // Valeur et versements se contredisent : le panneau demande de vérifier, pas de croire ce chiffre.
+    const gain = account?.position.inconsistent ? null : account?.contributions.gain ?? null;
+    const period = this.group().gain;
+    return gain === null || (period !== null && Math.abs(gain - period) < 1) ? null : gain;
+  });
+
+  /** Gain depuis l'achat des titres encore détenus. Un compte montre plutôt son gain depuis l'ouverture. */
   protected readonly unrealised = computed(() => {
+    if ((this.account()?.contributions.gain ?? null) !== null) return null;
     const known = this.group().lines.filter(line => line.unrealisedGain !== null && line.value > 0);
     return known.length > 0 ? known.reduce((sum, line) => sum + (line.unrealisedGain ?? 0), 0) : null;
   });

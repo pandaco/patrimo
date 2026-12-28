@@ -60,6 +60,7 @@ tr.on > * { background: var(--brand-soft); }
 .gain { color: var(--gain); }
 .loss { color: var(--loss); }
 .flat { color: var(--ink-3); }
+.layout.open .paid { display: none; }
 .new-account { margin-top: 4px; color: var(--brand-ink); }
 
 .reminders {

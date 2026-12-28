@@ -4,7 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { Router, provideRouter } from '@angular/router';
 import type { PerformancePeriod, WealthLineDto, WealthOverviewDto } from '@patrimo/contracts';
 import {
-  Envelope, EnvelopeService, EtfService, ExchangeRateService, PeriodService, PreferencesService, TransactionService, WealthOverviewService,
+  Envelope, EnvelopeService, EtfService, ExchangeRateService, PeriodService, PreferencesService, Transaction, TransactionService, WealthOverviewService,
 } from '@patrimo/data-access';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeComponent } from './home.component';
@@ -32,6 +32,7 @@ const overview: WealthOverviewDto = {
 describe('HomeComponent', () => {
   const held = signal<WealthOverviewDto | null>(overview);
   const envelopes = signal<Envelope[]>([pea, gold]);
+  const operations = signal<Transaction[]>([]);
   const failure = signal<Error | undefined>(undefined);
   const loading = signal(false);
   const envelopesLoading = signal(false);
@@ -44,6 +45,7 @@ describe('HomeComponent', () => {
     localStorage.clear();
     held.set(overview);
     envelopes.set([pea, gold]);
+    operations.set([]);
     failure.set(undefined);
     loading.set(false);
     envelopesLoading.set(false);
@@ -57,7 +59,7 @@ describe('HomeComponent', () => {
         { provide: PeriodService, useValue: { period, set: (next: PerformancePeriod) => period.set(next) } },
         { provide: EnvelopeService, useValue: { all: envelopes, loading: envelopesLoading } },
         { provide: EtfService, useValue: { all: signal([]) } },
-        { provide: TransactionService, useValue: { all: signal([]), loading: signal(false) } },
+        { provide: TransactionService, useValue: { all: operations, loading: signal(false) } },
         { provide: PreferencesService, useValue: { loading: signal(false), current: () => ({ onboardingDone: onboardingDone() }) } },
         { provide: ExchangeRateService, useValue: { format: (amount: number) => `${Math.round(amount)} €` } },
         { provide: MatDialog, useValue: { open } },
@@ -96,6 +98,41 @@ describe('HomeComponent', () => {
     expect(rows()[0]).toContain('PEA Fortuneo');
     expect(text('thead')).toContain('Après impôt');
     expect(localStorage.getItem('patrimo:grouping')).toBe('account');
+  });
+
+  it('shows what was paid in against the ceiling, and the gain since the opening', () => {
+    press('Par compte');
+    expect(rows()[0]).toContain('900 € / 150000 €');
+    expect(rows()[1]).toBe('OOr Coffre | 800 € | — | — | —');
+
+    (root().querySelector('tbody .name') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(text('[data-testid="holding-panel"] .period')).toBe('+103 € · +11,4 % depuis le 1er janv.');
+    expect(text('[data-testid="gain-since-opening"]')).toBe('+300 € depuis l’ouverture');
+    expect(text('[data-testid="contributions"]')).toContain('900 € versés sur 150000 €');
+    expect(text('[data-testid="contributions"]')).toContain('Tu peux encore verser 149100 €');
+    // Le gain depuis l'ouverture remplace celui depuis l'achat : un seul chiffre pour « jusqu'à présent ».
+    expect(root().querySelector('[data-testid="holding-panel"] .since')).toBeNull();
+  });
+
+  it('says what was withdrawn, so that the amount paid in does not look lost', () => {
+    envelopes.set([{ ...pea, glyph: 'cto', code: 'CTO', label: 'Compte-titres', declaredContributions: null }]);
+    operations.set([
+      { id: '1', envelope: 'pea', type: 'DEPOSIT', amount: 5000, fees: 0, taxes: 0, date: '2026-01-01' },
+      { id: '2', envelope: 'pea', type: 'WITHDRAWAL', amount: 4000, fees: 0, taxes: 0, date: '2026-06-01' },
+    ] as Transaction[]);
+    fixture.detectChanges();
+    press('Par compte');
+    expect(rows()[0]).toContain('5000 € 4000 € retirés');
+  });
+
+  it('does not repeat the gain when the period already covers the whole life of the account', () => {
+    envelopes.set([{ ...pea, declaredContributions: 1097 }]);
+    fixture.detectChanges();
+    press('Par compte');
+    (root().querySelector('tbody .name') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(root().querySelector('[data-testid="gain-since-opening"]')).toBeNull();
   });
 
   it('opens the detail beside the list, then closes it with Escape', () => {

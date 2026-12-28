@@ -212,6 +212,30 @@ describe('AlertService', () => {
       const alert = list.find((a) => a.type === 'PLAFOND_NEAR');
       expect(alert?.severity).toBe('warn');
     });
+
+    it('knows the legal ceiling when none was typed, and gives the room left', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([
+        envelope({ id: 'env-1', code: 'PEA', glyph: 'pea', label: 'PEA', value: 0, plafond: null }),
+      ]);
+      transactionRepository.findByUserId.mockResolvedValue([
+        transaction({ envelopeId: 'env-1', type: 'DEPOSIT', amount: 130000 }),
+        transaction({ envelopeId: 'env-1', type: 'WITHDRAWAL', amount: 50000 }),
+      ]);
+
+      const alert = (await service.listForUser('user-1')).find((a) => a.type === 'PLAFOND_NEAR');
+      expect(alert?.title).toBe('Plafond PEA proche');
+      expect(alert?.body).toContain('Encore 20 000,00 €');
+    });
+
+    it('does not worry about a full savings account', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([
+        envelope({ id: 'env-1', code: 'Livret A', glyph: 'livret', label: 'Livret A', value: 23000, plafond: null }),
+      ]);
+
+      const alert = (await service.listForUser('user-1')).find((a) => a.type === 'PLAFOND_NEAR');
+      expect(alert).toMatchObject({ severity: 'info', title: 'Plafond Livret A atteint' });
+      expect(alert?.body).toContain('les intérêts continuent');
+    });
   });
 
   describe('DIVIDEND_RECENT rule', () => {

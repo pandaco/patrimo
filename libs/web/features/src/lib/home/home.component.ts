@@ -4,12 +4,13 @@ import { Router } from '@angular/router';
 import { AssetTypeDto, PerformancePeriod, WealthLineDto } from '@patrimo/contracts';
 import {
   EnvelopeService, EtfService, ExchangeRateService, PERIOD_OPTIONS, PeriodService, PreferencesService,
-  TransactionService, WealthOverviewService,
+  TransactionService, WealthOverviewService, contributionsByAccount,
 } from '@patrimo/data-access';
 import {
   AssetIconComponent, EntryDialogComponent, EnvGlyphComponent, EnvelopeDialogComponent, InfoComponent, ProgressLineComponent, formatPercentRaw,
 } from '@patrimo/ui';
 import { HouseholdService } from '../tax/household.service';
+import { PaidInComponent } from '../tax/paid-in.component';
 import { taxPosition } from '../tax/tax-position';
 import { GainCurveComponent } from './gain-curve.component';
 import { HoldingPanelComponent } from './holding-panel.component';
@@ -34,7 +35,7 @@ function storedGrouping(): Grouping {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [AssetIconComponent, EnvGlyphComponent, GainCurveComponent, HoldingPanelComponent, HomeLoadingComponent, InfoComponent, ProgressLineComponent],
+  imports: [AssetIconComponent, EnvGlyphComponent, GainCurveComponent, HoldingPanelComponent, HomeLoadingComponent, InfoComponent, PaidInComponent, ProgressLineComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,23 +86,20 @@ export class HomeComponent {
 
   protected readonly grouping = signal<Grouping>(storedGrouping());
 
-  /** Fiscalité de chaque compte, sur la valeur affichée à l'écran. */
+  /** Versements et fiscalité de chaque compte, sur la valeur affichée à l'écran. */
   private readonly accounts = computed(() => {
     const operations = this.transactions.all();
     const lines = this.lines();
-    return this.envelopes.all().map(envelope => {
-      const own = lines.filter(line => line.envelopeId === envelope.id);
-      const value = own.reduce((sum, line) => sum + line.value, 0);
-      return {
-        ...envelope,
-        value,
-        position: taxPosition(
-          { ...envelope, value },
-          operations.filter(operation => operation.envelope === envelope.id),
-          this.household(),
-        ),
-      };
-    });
+    const valued = this.envelopes.all().map(envelope => ({
+      ...envelope,
+      value: lines.filter(line => line.envelopeId === envelope.id).reduce((sum, line) => sum + line.value, 0),
+    }));
+    const contributions = contributionsByAccount(valued, operations);
+    return valued.map(envelope => ({
+      ...envelope,
+      contributions: contributions.get(envelope.id) ?? { payments: null, ceiling: null, gain: null },
+      position: taxPosition(envelope, operations.filter(operation => operation.envelope === envelope.id), this.household()),
+    }));
   });
 
   protected readonly rows = computed(() => {

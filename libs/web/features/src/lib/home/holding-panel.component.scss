@@ -15,8 +15,9 @@ header {
   .btn { width: 40px; height: 40px; font-size: 18px; }
 }
 .value { margin: 10px 0 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
-.period { margin: 0 0 8px; font-size: 14px; color: var(--ink-3); }
-.curve { --curve-height: 90px; color: var(--brand); }
+.period { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-3); }
+.curve { --curve-height: 90px; margin-top: 8px; color: var(--brand); }
+.contributions { margin-top: 22px; }
 
 h3 { display: flex; align-items: center; gap: 8px; margin: 22px 0 4px; font-size: 14px; font-weight: 500; color: var(--ink-3); }
 

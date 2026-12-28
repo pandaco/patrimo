@@ -5,6 +5,7 @@ import {
   Envelope,
   EnvelopeService,
   EtfService,
+  contributionsByAccount,
   etfValue,
   ExchangeRateService,
   ToastService,
@@ -13,13 +14,13 @@ import {
   unrealizedPnlPct,
   unrealizedPlusValueMulti,
   unrealizedPnlPctMulti,
-  capPct,
   PERIOD_OPTIONS,
   PerformanceService,
   PeriodService,
 } from '@patrimo/data-access';
 import { PerformancePeriod } from '@patrimo/contracts';
 import { computeLivretInterest } from './livret-interest';
+import { ContributionsComponent } from '../tax/contributions.component';
 import { envelopeTax } from '../tax/envelope-tax';
 import { TaxCalendarComponent } from '../tax/tax-calendar.component';
 import { sortEnvelopeRows } from './envelope-variation-rows';
@@ -61,7 +62,7 @@ export interface FamilyRow {
 @Component({
   selector: 'app-wealth',
   standalone: true,
-  imports: [AccountListComponent, RouterLink, DeltaComponent, EnvGlyphComponent, TipDirective, VariationComponent, TaxCalendarComponent],
+  imports: [AccountListComponent, ContributionsComponent, RouterLink, DeltaComponent, EnvGlyphComponent, TipDirective, VariationComponent, TaxCalendarComponent],
   templateUrl: './wealth.component.html',
   styleUrl: './wealth.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -170,7 +171,7 @@ export class WealthComponent {
 
   protected plusValue = unrealizedPlusValue;
   protected pnlPct = unrealizedPnlPct;
-  protected capPct = capPct;
+  protected readonly contributions = computed(() => contributionsByAccount(this.allEnv(), this.transactionService.all()));
 
   // Realized P&L YTD per envelope, computed via FIFO walk on the envelope's own transactions.
   protected readonly ytdRealizedByEnvelope = computed(() => {

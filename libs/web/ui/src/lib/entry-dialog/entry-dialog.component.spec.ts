@@ -104,6 +104,21 @@ describe('EntryDialogComponent', () => {
     expect(update).toHaveBeenCalledWith('av', { declaredValue: 1200, declaredContributions: 1100 });
   });
 
+  it('gives the room left under the ceiling, and warns without blocking when it is exceeded', async () => {
+    await open({ choice: 'cash', envelopeId: 'pea' });
+    // Aucun versement saisi : les 300,99 € d'achats comptent dans le plafond.
+    expect(byId('entry-ceiling').textContent).toContain('149 699,01 €');
+    await type('entry-amount', '149700');
+    expect(byId('entry-ceiling').textContent).toContain('dépasse le plafond');
+    await click('entry-save');
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'DEPOSIT', amount: 149700 }));
+  });
+
+  it('says nothing about a ceiling on an account that has none', async () => {
+    await open({ choice: 'cash', envelopeId: 'av' });
+    expect(byId('entry-ceiling')).toBeNull();
+  });
+
   it('records the rise of a euro fund as interest', async () => {
     await open({ choice: 'value', envelopeId: 'av' });
     await type('entry-value', '1025');

@@ -9,7 +9,7 @@ import type {
   UserPreferencesRepository,
 } from '@patrimo/api-domain';
 import { ALERT_RULE_REPOSITORY } from '@patrimo/api-domain';
-import { AlertDto, AlertSeverity, AlertType } from '@patrimo/contracts';
+import { AccountActivity, AlertDto, AlertSeverity, AlertType, accountContributions } from '@patrimo/contracts';
 import { AlertReadOrmEntity, ENVELOPE_REPOSITORY, ETF_REPOSITORY, TRANSACTION_REPOSITORY, USER_PREFERENCES_REPOSITORY } from '@patrimo/infrastructure';
 import { Repository } from 'typeorm';
 import { PortfolioService } from '../portfolio/portfolio.service';
@@ -101,24 +101,24 @@ export class AlertService {
       txByEnv.set(t.envelopeId, list);
     }
 
-    for (const env of envelopes) {
-      if (!env.plafond) continue;
-      const txs = txByEnv.get(env.id) ?? [];
-      const contributed = txs.reduce((sum, t) => {
-        if (t.type === 'DEPOSIT') return sum + t.amount;
-        if (t.type === 'WITHDRAWAL') return sum - t.amount;
-        return sum;
-      }, 0);
-      const ratio = contributed / env.plafond;
+    const activities: AccountActivity[] = envelopes.map(env => ({ ...env, operations: txByEnv.get(env.id) ?? [] }));
+    for (const env of activities) {
+      const { ceiling } = accountContributions(env, activities);
+      if (!ceiling) continue;
+      const ratio = 1 - ceiling.remaining / ceiling.limit;
       if (ratio < plafondNearThreshold) continue;
-      const remaining = env.plafond - contributed;
+      const full = ceiling.remaining <= 0;
+      // Un livret plein n'a rien d'anormal : ses intérêts continuent de s'ajouter.
+      const urgent = ceiling.basis === 'payments' && ratio >= 0.95;
       alerts.push(buildAlert(
         `plafond:${env.id}`,
         'PLAFOND_NEAR',
-        ratio >= 0.95 ? 'warn' : 'info',
-        `Plafond ${env.code} proche`,
-        `${Math.round(ratio * 100)} % du plafond atteints. Reste ${formatEuro(Math.max(0, remaining))} avant blocage des versements.`,
-        "Voir l'enveloppe",
+        urgent ? 'warn' : 'info',
+        full ? `Plafond ${env.code} atteint` : `Plafond ${env.code} proche`,
+        full
+          ? `Tu ne peux plus verser sur ce compte${ceiling.basis === 'balance' ? ', mais les intérêts continuent de s’ajouter' : ''}.`
+          : `Encore ${formatEuro(ceiling.remaining)} avant le plafond de ${formatEuro(ceiling.limit)}.`,
+        "Voir le compte",
         'info',
         readMap,
       ));
