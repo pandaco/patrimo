@@ -41,6 +41,9 @@
       </dl>
       @if (closesPlan()) { <p class="notice" role="note">Avant cette date, un retrait ferme ton PEA.</p> }
       @if (envelope.position.inconsistent) { <p class="notice" role="note">La valeur est loin de ce que tu as versé : vérifie le compte.</p> }
+      @if (canSimulate()) {
+        <a class="btn simulate" routerLink="/withdrawal" [queryParams]="{ account: envelope.id }" data-testid="holding-panel-withdrawal">Simuler un retrait</a>
+      }
       @if (envelope.glyph === 'av') {
         <label class="household">Impôts déclarés
           <select [value]="household()" (change)="setHousehold($any($event.target).value)">

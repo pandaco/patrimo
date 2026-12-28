@@ -1,5 +1,6 @@
 import { paymentsOf } from '@patrimo/contracts';
 import { INCOME_TAX_RATE, envelopeTax, formatDate, socialRate } from './envelope-tax';
+import { Household, WithdrawalAccount, contributionsLeft, isLifeInsurance, isPea, simulateWithdrawal } from './withdrawal';
 
 /**
  * Fiscalité appliquée à un compte : ce qui resterait après un retrait total aujourd'hui.
@@ -25,9 +26,6 @@ export interface TaxOperation {
   taxes: number;
 }
 
-/** `couple` : abattement d'assurance vie doublé (imposition commune). */
-export type Household = 'single' | 'couple';
-
 export type ContributionSource = 'declared' | 'deposits' | 'purchases';
 
 export interface TaxPosition {
@@ -45,18 +43,39 @@ export interface TaxPosition {
   inconsistent?: boolean;
 }
 
-const AV_ALLOWANCE: Record<Household, number> = { single: 4600, couple: 9200 };
-const AV_REDUCED_RATE = 7.5;
-const AV_PREMIUM_THRESHOLD = 150_000;
-
-/** Versements encore sur le compte : retraits déduits. */
+/** Versements encore sur le compte. Un retrait de PEA ou d'assurance vie n'en emporte qu'une part. */
 export function contributionsOf(
+  account: Pick<TaxAccount, 'glyph' | 'value'>,
   operations: readonly TaxOperation[],
 ): { amount: number; source: 'deposits' | 'purchases' } | null {
   const payments = paymentsOf(operations);
   if (!payments || payments.source === 'declared') return null;
-  const amount = payments.paidIn - payments.withdrawn;
-  return amount > 0 ? { amount, source: payments.source } : null;
+  const { paidIn, withdrawn, source } = payments;
+  const amount = isPea(account.glyph) || isLifeInsurance(account.glyph)
+    ? contributionsLeft(paidIn, withdrawn, account.value)
+    : paidIn - withdrawn;
+  return amount > 0 ? { amount, source } : null;
+}
+
+/** Ce qu'il faut savoir d'un PEA ou d'une assurance vie pour y simuler un retrait, `null` si les versements manquent. */
+export function withdrawalAccount(
+  account: TaxAccount,
+  operations: readonly TaxOperation[],
+  household: Household,
+  now = new Date(),
+): WithdrawalAccount | null {
+  const contributed = account.declaredContributions ?? contributionsOf(account, operations)?.amount ?? null;
+  if (contributed === null || !(account.value > 0)) return null;
+  return {
+    glyph: account.glyph,
+    value: account.value,
+    contributed,
+    matured: envelopeTax(account, now)?.milestone?.reached ?? false,
+    year: now.getUTCFullYear(),
+    // En fonds euros, les prélèvements sociaux sont retenus chaque année.
+    socialDue: !isLifeInsurance(account.glyph) || operations.some(operation => operation.type === 'BUY'),
+    household,
+  };
 }
 
 function availabilityOf(account: TaxAccount, now: Date): string {
@@ -89,7 +108,7 @@ export function taxPosition(
 ): TaxPosition {
   const { glyph, value } = account;
   const declared = account.declaredContributions;
-  const deduced = contributionsOf(operations);
+  const deduced = contributionsOf(account, operations);
   const contributed = declared ?? deduced?.amount ?? null;
   const source: ContributionSource | null = declared != null ? 'declared' : deduced?.source ?? null;
   const base = { contributed, source, availability: availabilityOf(account, now) };
@@ -112,27 +131,16 @@ export function taxPosition(
     return unknown('Saisis le total versé ou tes opérations.', 'contributions');
   }
   const gain = securitiesCost !== null ? value - account.cash - securitiesCost : value - (contributed as number);
-  const taxable = Math.max(0, gain);
-  const social = socialRate(glyph, now.getUTCFullYear());
-  const reached = envelopeTax(account, now)?.milestone?.reached ?? false;
-
-  if (glyph === 'cto') return result(gain, taxable * (INCOME_TAX_RATE + social) / 100, 'Sur la plus-value des titres détenus.');
-  if (glyph === 'pea' || glyph === 'peapme') {
-    const rate = reached ? social : INCOME_TAX_RATE + social;
-    return result(gain, taxable * rate / 100, null);
+  if (glyph === 'cto') {
+    const rate = INCOME_TAX_RATE + socialRate(glyph, now.getUTCFullYear());
+    return result(gain, Math.max(0, gain) * rate / 100, 'Sur la plus-value des titres détenus.');
   }
 
-  // Assurance vie. En fonds euros, les prélèvements sociaux sont retenus chaque année.
-  const hasUnits = operations.some(operation => operation.type === 'BUY');
-  const socialDue = hasUnits ? taxable * social / 100 : 0;
-  const socialNote = hasUnits
+  const basis = withdrawalAccount(account, operations, household, now) as WithdrawalAccount;
+  const { tax } = simulateWithdrawal(basis, value);
+  if (isPea(glyph)) return result(gain, tax, null);
+  const socialNote = basis.socialDue
     ? 'Majorant : la part en fonds euros a déjà payé ses prélèvements sociaux.'
     : 'Fonds euros : prélèvements sociaux déjà retenus chaque année.';
-  if (!reached) return result(gain, taxable * INCOME_TAX_RATE / 100 + socialDue, socialNote);
-
-  const afterAllowance = Math.max(0, taxable - AV_ALLOWANCE[household]);
-  const premiums = contributed ?? 0;
-  const reducedShare = premiums > AV_PREMIUM_THRESHOLD ? AV_PREMIUM_THRESHOLD / premiums : 1;
-  const incomeRate = AV_REDUCED_RATE * reducedShare + INCOME_TAX_RATE * (1 - reducedShare);
-  return result(gain, afterAllowance * incomeRate / 100 + socialDue, `Après abattement. ${socialNote}`);
+  return result(gain, tax, basis.matured ? `Après abattement. ${socialNote}` : socialNote);
 }

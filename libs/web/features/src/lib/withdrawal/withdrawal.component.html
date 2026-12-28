@@ -1,0 +1,128 @@
+<div class="page" data-testid="withdrawal-page">
+  <h1 class="page-title">Retirer</h1>
+
+  @if (loading()) {
+    <p class="muted">Chargement…</p>
+  } @else if (!account()) {
+    <section class="card"><p>Ajoute un PEA ou une assurance vie pour simuler un retrait.</p></section>
+  } @else {
+    <section class="card ask">
+      <label>Je veux retirer
+        <span class="input"><input type="number" inputmode="decimal" min="0" step="100" [ngModel]="amount()" (ngModelChange)="amount.set($event)" data-testid="withdrawal-amount" /> €</span>
+      </label>
+      <label>de
+        <select [ngModel]="accountId()" (ngModelChange)="accountId.set($event)" data-testid="withdrawal-account">
+          @for (item of accounts(); track item.id) { <option [value]="item.id">{{ item.label }}</option> }
+        </select>
+      </label>
+      @if (milestoneDate(); as date) {
+        <div class="when">
+          <div class="switch" role="group" aria-label="Quand ?">
+            <button type="button" [attr.aria-pressed]="!later()" (click)="showLater(false)">Aujourd’hui</button>
+            <button type="button" [attr.aria-pressed]="later()" (click)="showLater(true)" data-testid="withdrawal-later">Après le {{ date }}</button>
+          </div>
+          @if (later()) {
+            <label class="growth">Gain par an d’ici là
+              <span class="input"><input type="number" inputmode="decimal" min="0" max="15" step="0.5" [ngModel]="growth()" (ngModelChange)="growth.set($event)" /> %</span>
+            </label>
+          }
+        </div>
+      }
+    </section>
+
+    @if (result(); as r) {
+      <section class="card" data-testid="withdrawal-result">
+        @if (r.closesPlan) {
+          <div class="notice" role="note">
+            <p>Avant le {{ milestoneDate() }}, un retrait ferme ton PEA : tout sort, et l’impôt porte sur tous les gains.
+              <ui-info text="Sauf licenciement, invalidité, retraite anticipée ou création d’entreprise : dans ces cas, le PEA reste ouvert." /></p>
+            <button type="button" class="btn" (click)="showLater(true)">Voir après cette date</button>
+          </div>
+        }
+        <p class="answer">Tu reçois <b data-testid="withdrawal-net">{{ money.cents(r.net) }}</b></p>
+        <p class="muted">
+          {{ money.cents(r.gross) }} retirés, @if (r.tax > 0) { {{ money.cents(r.tax) }} d’impôt, soit {{ share(r.taxShare / 100) }} du retrait. } @else { sans impôt. }
+          @if (r.limited) { Le compte ne contient pas plus. }
+        </p>
+        <div class="bar" aria-hidden="true">
+          <span class="contributions" [style.flex-grow]="r.bar.contributions"></span>
+          @if (r.bar.gain > 0) { <span class="gain" [style.flex-grow]="r.bar.gain"></span> }
+          @if (r.bar.tax > 0) { <span class="tax" [style.flex-grow]="r.bar.tax"></span> }
+        </div>
+        <p class="legend muted">
+          <span><i class="contributions" aria-hidden="true"></i>Ton argent versé</span>
+          <span><i class="gain" aria-hidden="true"></i>Tes gains</span>
+          <span><i class="tax" aria-hidden="true"></i>L’impôt</span>
+        </p>
+        @if (lifeInsurance() && milestoneDate() && !later()) {
+          <div class="notice" role="note">
+            <p>L’abattement de {{ money.euro(yearlyAllowance()) }} de gains par an commence le {{ milestoneDate() }}.</p>
+            <button type="button" class="btn" (click)="showLater(true)">Voir après cette date</button>
+          </div>
+        }
+      </section>
+
+      <section class="card" data-testid="withdrawal-steps">
+        <h2>Le calcul <ui-info text="Un retrait contient la même part de gains que ton compte entier. Seule cette part est imposée : l’argent que tu as versé te revient sans impôt." /></h2>
+        <dl>
+          <div><dt>Valeur du compte @if (later()) { <small>estimée, sans nouveau versement</small> }</dt><dd>{{ money.cents(r.value) }}</dd></div>
+          <div><dt>Tes versements</dt><dd>− {{ money.cents(r.contributed) }}</dd></div>
+          <div class="sum"><dt>Gains dans le compte <small>{{ share(r.gainShare) }} de sa valeur</small></dt><dd>{{ money.cents(r.value * r.gainShare) }}</dd></div>
+          @if (r.gross < r.value) {
+            <div class="sum"><dt>Gains dans ton retrait <small>{{ share(r.gainShare) }} × {{ money.euro(r.gross) }}</small></dt><dd>{{ money.cents(r.gain) }}</dd></div>
+          }
+          @if (r.allowanceUsed > 0) {
+            <div><dt>Abattement de l’année <small>jusqu’à {{ money.euro(yearlyAllowance()) }}, sur l’impôt sur le revenu</small></dt><dd>− {{ money.cents(r.allowanceUsed) }}</dd></div>
+          }
+          @if (r.exempt) { <div><dt>Impôt sur le revenu <small>aucun après 5 ans</small></dt><dd>{{ money.cents(0) }}</dd></div> }
+          @for (part of r.parts; track $index) {
+            <div><dt>{{ taxLabel(part) }} <small>{{ rate(part.rate) }} × {{ money.cents(part.base) }}</small></dt><dd>{{ money.cents(part.amount) }}</dd></div>
+          }
+          @if (r.socialPaid) { <div><dt>Prélèvements sociaux <small>déjà retenus chaque année sur le fonds euros</small></dt><dd>{{ money.cents(0) }}</dd></div> }
+          <div class="total"><dt>Impôt à déduire</dt><dd>{{ money.cents(r.tax) }}</dd></div>
+        </dl>
+      </section>
+
+      @if (allowance(); as a) {
+        <section class="card" data-testid="withdrawal-allowance">
+          <header>
+            <h2>Ton abattement, chaque année
+              <ui-info text="Il sert une fois par an, pour toutes tes assurances vie de plus de 8 ans, et ne se reporte pas. L’assureur retient d’abord 7,5 % sur tous les gains ; le trop-payé t’est rendu après ta déclaration de revenus." />
+            </h2>
+            <label class="household">Impôts déclarés
+              <select [ngModel]="household()" (ngModelChange)="setHousehold($event)">
+                <option value="single">seul(e)</option>
+                <option value="couple">en couple</option>
+              </select>
+            </label>
+          </header>
+          <p>Ce retrait en utilise <b>{{ money.euro(a.used) }}</b> sur {{ money.euro(a.total) }}.</p>
+          <div class="meter" aria-hidden="true"><span [style.width.%]="a.progress"></span></div>
+          <p>
+            @if (a.whole) { Tu pourrais tout retirer la même année sans impôt sur le revenu. }
+            @else { Tu peux retirer jusqu’à <b data-testid="withdrawal-limit">{{ money.euro(a.limit) }}</b> par an sans impôt sur le revenu. }
+          </p>
+          @if (a.spread.length > 0) {
+            <table>
+              <caption>En plusieurs fois, l’abattement ressert</caption>
+              <thead><tr><th scope="col">Réparti sur</th><th scope="col">Chaque année</th><th scope="col">Impôt total</th><th scope="col">Tu reçois</th></tr></thead>
+              <tbody>
+                @for (row of a.spread; track row.years) {
+                  <tr><th scope="row">{{ row.years }} an{{ row.years > 1 ? 's' : '' }}</th><td>{{ money.euro(row.perYear) }}</td><td>{{ money.euro(row.tax) }}</td><td><b>{{ money.euro(row.net) }}</b></td></tr>
+                }
+              </tbody>
+            </table>
+          }
+        </section>
+      }
+      <p class="muted">Estimation avec les règles de 2026. Ta banque ou ton assureur fait le calcul exact.</p>
+    } @else if (amount()) {
+      <section class="card">
+        <p>Il manque la valeur de ce compte ou le total que tu y as versé.</p>
+        <a class="btn" routerLink="/dashboard" [queryParams]="{ account: accountId() }">Ouvrir le compte</a>
+      </section>
+    } @else {
+      <p class="muted">Indique un montant.</p>
+    }
+  }
+</div>

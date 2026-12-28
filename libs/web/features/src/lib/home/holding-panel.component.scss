@@ -45,6 +45,7 @@ small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-3); 
 
 .notice { margin: 8px 0; padding: 10px 12px; border-radius: var(--r); background: var(--warn-soft); color: #5F4300; font-size: 14px; }
 .since { display: flex; justify-content: space-between; margin: 0; padding: 10px 0; border-top: 1px solid var(--rule-soft); font-size: 14.5px; color: var(--ink-3); }
+.simulate { margin: 8px 0; text-decoration: none; }
 .household {
   display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 14px; color: var(--ink-3);
   select { padding: 6px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }

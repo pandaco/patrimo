@@ -12,6 +12,8 @@ const WORDS = [
   { word: 'Fonds euros', meaning: 'Le placement sans risque de l’assurance vie. Il ne gagne qu’une fois par an, quand les intérêts sont versés.' },
   { word: 'Private equity', meaning: 'Des entreprises non cotées. L’argent est bloqué plusieurs années et la valeur se saisit à la main.' },
   { word: 'Plafond', meaning: 'Le maximum que tu peux verser sur un compte. Les gains peuvent le dépasser.' },
+  { word: 'Part de gains', meaning: 'Ce que les gains pèsent dans un compte. Un retrait en contient la même part, et l’impôt ne porte que sur elle.' },
+  { word: 'Abattement', meaning: 'Les gains que l’impôt sur le revenu ignore chaque année sur une assurance vie de plus de 8 ans : 4 600 €, ou 9 200 € pour un couple.' },
   { word: 'Après impôt', meaning: 'Ce qui te resterait si tu retirais tout aujourd’hui. C’est une estimation.' },
 ] as const;
 
@@ -19,6 +21,7 @@ const HOW = [
   { question: 'Je viens d’acheter un fonds', answer: 'Bouton « Ajouter », puis « J’ai acheté ». Le prix et les frais sont proposés.' },
   { question: 'J’ai versé de l’argent', answer: 'Bouton « Ajouter », puis « J’ai versé ou retiré ».' },
   { question: 'Mon assurance vie a reçu ses intérêts', answer: 'Bouton « Ajouter », puis « Mettre à jour une valeur ». La hausse est notée comme un gain.' },
+  { question: 'Combien je reçois si je retire ?', answer: 'Page Retirer : le montant après impôt, et le calcul ligne par ligne.' },
   { question: 'Je veux corriger une erreur', answer: 'Page Opérations : chaque ligne se modifie ou se supprime.' },
 ] as const;
 

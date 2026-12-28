@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { Household } from './tax-position';
+import { Household } from './withdrawal';
 
 const STORAGE_KEY = 'patrimo.taxHousehold';
 

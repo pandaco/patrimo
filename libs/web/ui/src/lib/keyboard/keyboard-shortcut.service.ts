@@ -7,6 +7,7 @@ const NAV_MAP: Record<string, string> = {
   d: '/dashboard',
   t: '/transactions',
   i: '/invest',
+  r: '/withdrawal',
   a: '/analysis',
   o: '/goals',
 };

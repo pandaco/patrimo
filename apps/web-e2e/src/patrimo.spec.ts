@@ -120,6 +120,23 @@ test.describe('Patrimo E2E Tests', () => {
     await expect(panel.getByTestId('gain-since-opening')).toContainText(/\+200\s€ depuis l’ouverture/);
   });
 
+  test('should simulate a withdrawal, pro rata, with the yearly allowance', async ({ page }, testInfo) => {
+    await page.goto(DEV_LOGIN_URL);
+    await page.waitForURL(/\/dashboard(\?|#|$)/);
+    const label = `Assurance vie ${testInfo.project.name}`;
+    const id = await createEnvelope(page, {
+      code: label, glyph: 'av', label, broker: 'Test', openedAt: '2015-03-01', declaredValue: 600, declaredContributions: 400,
+    });
+    await page.goto(`/withdrawal?account=${id}`);
+
+    // A third of the account is gain, so a third of the withdrawal is, and the allowance covers it.
+    // Small amounts: the other tests read the total of the same database.
+    await page.getByTestId('withdrawal-amount').fill('300');
+    await expect(page.getByTestId('withdrawal-steps')).toContainText(/33,33\s% × 300\s€/);
+    await expect(page.getByTestId('withdrawal-net')).toHaveText(/^300,00\s€$/);
+    await expect(page.getByTestId('withdrawal-allowance')).toContainText(/utilise 100\s€ sur 4\s600\s€/);
+  });
+
   test('should never call a third-party host', async ({ page, baseURL }) => {
     const urls: string[] = [];
     page.on('request', request => urls.push(request.url()));
@@ -133,7 +150,7 @@ test.describe('Patrimo E2E Tests', () => {
     await page.goto(DEV_LOGIN_URL);
     await page.waitForURL(/\/dashboard(\?|#|$)/);
     for (const [route, testId] of [
-      ['/invest', 'invest-page'], ['/analysis', 'market-comparison'], ['/goals', 'future'],
+      ['/invest', 'invest-page'], ['/withdrawal', 'withdrawal-page'], ['/analysis', 'market-comparison'], ['/goals', 'future'],
       ['/alerts', 'alert-rules'], ['/report', 'report-page'], ['/help', 'help-page'],
       ['/settings/funds', 'funds'], ['/settings/activity', 'activity'],
     ] as const) {

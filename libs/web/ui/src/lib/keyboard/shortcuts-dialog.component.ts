@@ -8,6 +8,7 @@ const SHORTCUTS = [
   { keys: ['G', 'D'],  label: 'Patrimoine' },
   { keys: ['G', 'T'],  label: 'Opérations' },
   { keys: ['G', 'I'],  label: 'Investir' },
+  { keys: ['G', 'R'],  label: 'Retirer' },
   { keys: ['G', 'A'],  label: 'Analyse' },
   { keys: ['G', 'O'],  label: 'Objectifs' },
   { keys: ['?'],        label: 'Afficher cette aide' },

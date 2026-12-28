@@ -1,18 +1,19 @@
 import { AppIconName } from '@patrimo/ui';
 
 export interface NavigationEntry {
-  id: 'wealth' | 'transactions' | 'invest' | 'analysis' | 'goals';
+  id: 'wealth' | 'transactions' | 'invest' | 'withdrawal' | 'analysis' | 'goals';
   label: string;
   route: string;
   icon: AppIconName;
   shortcut: string;
 }
 
-/** Les cinq pages du menu. Le reste (alertes, bilan, réglages, aide) s'ouvre depuis la cloche ou le menu utilisateur. */
+/** Les pages du menu. Le reste (alertes, bilan, réglages, aide) s'ouvre depuis la cloche ou le menu utilisateur. */
 export const NAVIGATION: readonly NavigationEntry[] = [
   { id: 'wealth',       label: 'Patrimoine', route: '/dashboard',    icon: 'dashboard',   shortcut: 'D' },
   { id: 'transactions', label: 'Opérations', route: '/transactions', icon: 'transaction', shortcut: 'T' },
   { id: 'invest',       label: 'Investir',   route: '/invest',       icon: 'alloc',       shortcut: 'I' },
+  { id: 'withdrawal',   label: 'Retirer',    route: '/withdrawal',   icon: 'cash',        shortcut: 'R' },
   { id: 'analysis',     label: 'Analyse',    route: '/analysis',     icon: 'perf',        shortcut: 'A' },
   { id: 'goals',        label: 'Objectifs',  route: '/goals',        icon: 'goal',        shortcut: 'O' },
 ];
@@ -29,7 +30,7 @@ export function sectionOf(url: string): NavigationEntry | null {
   return NAVIGATION.find(item => path === item.route) ?? null;
 }
 
-/** Page à laquelle revenir ; `null` sur les cinq pages du menu. */
+/** Page à laquelle revenir ; `null` sur les pages du menu. */
 export function parentOf(url: string): NavigationEntry | null {
   const section = sectionOf(url);
   if (section && pathOf(url) === section.route) return null;

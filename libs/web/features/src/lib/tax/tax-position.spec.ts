@@ -10,10 +10,16 @@ const operation = (type: string, amount: number): TaxOperation => ({ type, amoun
 
 describe('fiscalité appliquée à un compte', () => {
   it('déduit le total versé des achats quand les versements manquent', () => {
-    expect(contributionsOf([operation('BUY', 900)])).toEqual({ amount: 900, source: 'purchases' });
-    expect(contributionsOf([operation('DEPOSIT', 1000), operation('BUY', 900)]))
+    expect(contributionsOf(account({}), [operation('BUY', 900)])).toEqual({ amount: 900, source: 'purchases' });
+    expect(contributionsOf(account({}), [operation('DEPOSIT', 1000), operation('BUY', 900)]))
       .toEqual({ amount: 1000, source: 'deposits' });
-    expect(contributionsOf([])).toBeNull();
+    expect(contributionsOf(account({}), [])).toBeNull();
+  });
+
+  it('ne retranche d’un ancien retrait que sa part de versements', () => {
+    const operations = [operation('DEPOSIT', 10_000), operation('WITHDRAWAL', 6000)];
+    expect(contributionsOf(account({ value: 6000 }), operations)?.amount).toBeCloseTo(5000);
+    expect(contributionsOf(account({ glyph: 'livret', value: 6000 }), operations)?.amount).toBe(4000);
   });
 
   it('taxe un PEA de moins de 5 ans à 31,4 % des gains', () => {

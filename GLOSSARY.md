@@ -61,6 +61,14 @@ _Avoid_: gain total, plus-value totale
 Current value of a support still held, minus what it cost to buy. It does not depend on the chosen period.
 _Avoid_: gain, bénéfice
 
+**Part de gains**:
+What the gains weigh in the value of a compte. A retrait from a PEA or an assurance vie holds the same share, and only that share is taxed; the rest is versements coming back.
+_Avoid_: prorata, quote-part
+
+**Abattement**:
+The gains that income tax ignores each year on assurances vie older than 8 years. It does not carry over to the next year, and it does not reduce the prélèvements sociaux.
+_Avoid_: exonération, franchise
+
 **Après impôt**:
 What would remain of a compte if it were fully withdrawn today, as an estimate.
 _Avoid_: net, valeur nette

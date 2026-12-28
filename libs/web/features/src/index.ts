@@ -1,6 +1,7 @@
 export * from './lib/home/home.component';
 export * from './lib/transactions/transactions.component';
 export * from './lib/invest/invest.component';
+export * from './lib/withdrawal/withdrawal.component';
 export * from './lib/analysis/analysis.component';
 export * from './lib/goals/goals.component';
 export * from './lib/alerts/alerts.component';

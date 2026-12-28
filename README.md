@@ -52,7 +52,7 @@ patrimo/
 │   ├── web/
 │   │   ├── ui/               # Composants atomiques (bar, info, loader, toast, …)
 │   │   ├── data-access/      # Services httpResource + signals
-│   │   └── features/         # Pages routées (accueil, opérations, investir, analyse,
+│   │   └── features/         # Pages routées (accueil, opérations, investir, retirer, analyse,
 │   │                         #   objectifs, alertes, bilan, réglages, aide)
 │   └── shared/contracts/     # DTOs partagés web ↔ api
 ├── design/                   # Prototype de référence visuelle

@@ -24,6 +24,8 @@ The database showed what was really used: no DCA plan, no strategy version, no g
   | `/analysis` | Am I doing better than the market, where is my money, what would a crash cost? |
   | `/goals` | When will I reach my goals, and what could my wealth become? |
 
+  `/withdrawal` joined them the same day: *what do I receive if I take money out?* No other page could answer it.
+
   `/alerts`, `/report`, `/settings` and `/help` complete them, one click away from the menu.
 - **The index is compared in euros.** `GET /performance/comparison` puts the same payments, at the same dates, into the index. Two gains in euros can be read without knowing what an annualised or a time-weighted return is.
 - **Former addresses redirect** to the page that took over their subject.

@@ -7,7 +7,8 @@ import { MoneyService } from '../shared/money.service';
 import { ContributionsComponent } from '../tax/contributions.component';
 import { envelopeTax, formatDate } from '../tax/envelope-tax';
 import { HouseholdService } from '../tax/household.service';
-import { Household, TaxPosition } from '../tax/tax-position';
+import { TaxPosition } from '../tax/tax-position';
+import { Household, isLifeInsurance, isPea } from '../tax/withdrawal';
 import { GainCurveComponent } from './gain-curve.component';
 import { WealthGroup } from './wealth-groups';
 
@@ -71,7 +72,12 @@ export class HoldingPanelComponent {
   });
   /** Un PEA de moins de 5 ans se ferme au premier retrait : l'avertissement reste toujours visible. */
   protected readonly closesPlan = computed(() =>
-    ['pea', 'peapme'].includes(this.account()?.glyph ?? '') && this.nextDate() !== null);
+    isPea(this.account()?.glyph ?? '') && this.nextDate() !== null);
+  /** Le simulateur connaît le PEA et l'assurance vie. */
+  protected readonly canSimulate = computed(() => {
+    const account = this.account();
+    return account !== null && account.position.net !== null && (isPea(account.glyph) || isLifeInsurance(account.glyph));
+  });
   /** Une valeur sans cours se met à jour à la main. */
   protected readonly manualValue = computed(() =>
     this.account() !== null && this.group().lines.some(line =>

@@ -5,6 +5,7 @@ describe('navigation', () => {
     ['/dashboard?account=abc', 'wealth'],
     ['/transactions?type=BUY', 'transactions'],
     ['/invest', 'invest'],
+    ['/withdrawal?account=abc', 'withdrawal'],
     ['/analysis/', 'analysis'],
     ['/report', 'analysis'],
     ['/goals', 'goals'],
@@ -17,7 +18,7 @@ describe('navigation', () => {
     expect(sectionOf('/settings/funds')).toBeNull();
   });
 
-  it('offers a way back only outside the five menu pages', () => {
+  it('offers a way back only outside the menu pages', () => {
     expect(parentOf('/dashboard')).toBeNull();
     expect(parentOf('/invest/')).toBeNull();
     expect(parentOf('/report')?.route).toBe('/analysis');

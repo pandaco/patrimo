@@ -24,7 +24,7 @@ test.describe('Mobile shell & responsive smoke', () => {
 
     const bottomNav = page.locator('.bottom-nav');
     await expect(bottomNav).toBeVisible();
-    await expect(bottomNav.locator('a')).toHaveText(['Patrimoine', 'Opérations', 'Investir', 'Analyse', 'Objectifs']);
+    await expect(bottomNav.locator('a')).toHaveText(['Patrimoine', 'Opérations', 'Investir', 'Retirer', 'Analyse', 'Objectifs']);
 
     await page.getByTestId('bottom-navigation-analysis').click();
     await page.waitForURL(/\/analysis(\?|#|$)/);
@@ -41,7 +41,7 @@ test.describe('Mobile shell & responsive smoke', () => {
   test('key pages never overflow the viewport horizontally', async ({ page }) => {
     await login(page);
 
-    for (const route of ['/dashboard', '/transactions', '/invest', '/analysis', '/goals', '/alerts', '/report', '/help', '/settings/general', '/settings/funds']) {
+    for (const route of ['/dashboard', '/transactions', '/invest', '/withdrawal', '/analysis', '/goals', '/alerts', '/report', '/help', '/settings/general', '/settings/funds']) {
       await page.goto(route);
       // Let the async resources render their widest content.
       await expect(page.locator('h1').first()).toBeVisible();

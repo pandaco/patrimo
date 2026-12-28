@@ -57,6 +57,7 @@ export const appRoutes: Route[] = [
       { path: 'dashboard', loadComponent: () => import('@patrimo/features').then(m => m.HomeComponent) },
       { path: 'transactions', loadComponent: () => import('@patrimo/features').then(m => m.TransactionsComponent) },
       { path: 'invest', loadComponent: () => import('@patrimo/features').then(m => m.InvestComponent) },
+      { path: 'withdrawal', loadComponent: () => import('@patrimo/features').then(m => m.WithdrawalComponent) },
       { path: 'analysis', loadComponent: () => import('@patrimo/features').then(m => m.AnalysisComponent) },
       { path: 'goals', loadComponent: () => import('@patrimo/features').then(m => m.GoalsComponent) },
       { path: 'alerts', loadComponent: () => import('@patrimo/features').then(m => m.AlertsComponent) },
