@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import * as cheerio from 'cheerio';
 import * as https from 'https';
+import { elementsByTestId, textByTestId } from './html-by-test-id';
 import { syntheticExposures } from './synthetic-exposures';
 
 @Injectable()
@@ -10,25 +10,8 @@ export class JustEtfProvider {
   async fetchExposure(isin: string): Promise<{ geography: Record<string, number>; sector: Record<string, number> }> {
     try {
       const html = await this.fetchUrl(`https://www.justetf.com/en/etf-profile.html?isin=${isin}`);
-      const $ = cheerio.load(html);
-
-      const geography: Record<string, number> = {};
-      $('tr[data-testid="etf-holdings_countries_row"]').each((i, el) => {
-        const name = $(el).find('[data-testid="tl_etf-holdings_countries_value_name"]').text().trim();
-        const pct = $(el).find('[data-testid="tl_etf-holdings_countries_value_percentage"]').text().trim();
-        if (name && name.toLowerCase() !== 'other') {
-          geography[name] = this.parsePct(pct);
-        }
-      });
-
-      const sector: Record<string, number> = {};
-      $('tr[data-testid="etf-holdings_sectors_row"]').each((i, el) => {
-        const name = $(el).find('[data-testid="tl_etf-holdings_sectors_value_name"]').text().trim();
-        const pct = $(el).find('[data-testid="tl_etf-holdings_sectors_value_percentage"]').text().trim();
-        if (name && name.toLowerCase() !== 'other') {
-          sector[name] = this.parsePct(pct);
-        }
-      });
+      const geography = this.parseBreakdown(html, 'countries');
+      const sector = this.parseBreakdown(html, 'sectors');
 
       // Fallback for synthetic ETFs tracking major indices that hide their exposure
       if (Object.keys(geography).length === 0) {
@@ -47,26 +30,24 @@ export class JustEtfProvider {
   async fetchMetadata(isin: string): Promise<{ ter: number | null; repli: string | null; distrib: string | null; issuer: string | null; size: number | null; inception: string | null }> {
     try {
       const html = await this.fetchUrl(`https://www.justetf.com/en/etf-profile.html?isin=${isin}`);
-      const $ = cheerio.load(html);
-
-      const terText = $('[data-testid="tl_etf-basics_value_ter"]').text().trim();
+      const terText = textByTestId(html, 'tl_etf-basics_value_ter');
       const ter = this.parsePct(terText) * 100; // parsePct returns a fraction, multiply by 100 to get percentage points. But wait, `0.14% p.a.` -> parsePct gives 0.0014 * 100 = 0.14. Perfect.
 
-      const repliRaw = $('[data-testid="tl_etf-basics_value_replication-method"]').text().trim().toLowerCase();
+      const repliRaw = textByTestId(html, 'tl_etf-basics_value_replication-method').toLowerCase();
       let repli: string | null = null;
       if (repliRaw.includes('physical')) repli = 'Physique';
       if (repliRaw.includes('unfunded swap') || repliRaw.includes('synthetic')) repli = 'Synthétique';
 
-      const distribRaw = $('[data-testid="tl_etf-basics_value_distribution-policy"]').text().trim().toLowerCase();
+      const distribRaw = textByTestId(html, 'tl_etf-basics_value_distribution-policy').toLowerCase();
       let distrib: string | null = null;
       if (distribRaw.includes('accumulating')) distrib = 'Capitalisant';
       if (distribRaw.includes('distributing')) distrib = 'Distribuant';
 
-      const issuer = $('[data-testid="tl_etf-basics_value_fund-provider"]').text().trim() || null;
+      const issuer = textByTestId(html, 'tl_etf-basics_value_fund-provider') || null;
       
-      const inception = $('[data-testid="tl_etf-basics_value_launch-date"]').text().trim() || null;
+      const inception = textByTestId(html, 'tl_etf-basics_value_launch-date') || null;
       
-      const sizeText = $('[data-testid="etf-basics_row_fund-size"]').text().trim().replace(/\s+/g, ' ');
+      const sizeText = textByTestId(html, 'etf-basics_row_fund-size');
       // SizeText looks like "Fund size EUR 351 m"
       let size: number | null = null;
       const sizeMatch = sizeText.match(/([\d,.]+)\s*m/);
@@ -86,6 +67,17 @@ export class JustEtfProvider {
       this.logger.error(`Failed to fetch JustETF metadata for ${isin}`, err);
       return { ter: null, repli: null, distrib: null, issuer: null, size: null, inception: null };
     }
+  }
+
+  private parseBreakdown(html: string, kind: 'countries' | 'sectors'): Record<string, number> {
+    const breakdown: Record<string, number> = {};
+    for (const row of elementsByTestId(html, `etf-holdings_${kind}_row`)) {
+      const name = textByTestId(row, `tl_etf-holdings_${kind}_value_name`);
+      if (name && name.toLowerCase() !== 'other') {
+        breakdown[name] = this.parsePct(textByTestId(row, `tl_etf-holdings_${kind}_value_percentage`));
+      }
+    }
+    return breakdown;
   }
 
   private fetchUrl(url: string): Promise<string> {
