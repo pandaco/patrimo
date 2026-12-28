@@ -156,7 +156,7 @@ describe('AlertService', () => {
       const cashIdle = list.find((a) => a.type === 'CASH_IDLE');
       expect(cashIdle).toBeDefined();
       expect(cashIdle?.severity).toBe('warn');
-      expect(cashIdle?.title).toContain('Cash dormant');
+      expect(cashIdle?.title).toContain('Espèces qui dorment');
     });
 
     it('does not generate CASH_IDLE when cash is below threshold', async () => {
@@ -223,7 +223,7 @@ describe('AlertService', () => {
       ]);
 
       const alert = (await service.listForUser('user-1')).find((a) => a.type === 'PLAFOND_NEAR');
-      expect(alert?.title).toBe('Plafond PEA proche');
+      expect(alert?.title).toBe('PEA : plafond proche');
       expect(alert?.body).toContain('Encore 20 000,00 €');
     });
 
@@ -233,7 +233,7 @@ describe('AlertService', () => {
       ]);
 
       const alert = (await service.listForUser('user-1')).find((a) => a.type === 'PLAFOND_NEAR');
-      expect(alert).toMatchObject({ severity: 'info', title: 'Plafond Livret A atteint' });
+      expect(alert).toMatchObject({ severity: 'info', title: 'Livret A : plafond atteint' });
       expect(alert?.body).toContain('les intérêts continuent');
     });
   });
@@ -301,7 +301,7 @@ describe('AlertService', () => {
       expect(alert).toBeDefined();
       expect(alert?.severity).toBe('warn');
       // ratio: 1000 / 1200 = 83.3% > 70%
-      expect(alert?.body).toContain('83 % de tes positions');
+      expect(alert?.body).toContain('83 % de tes fonds');
     });
   });
 
@@ -314,7 +314,7 @@ describe('AlertService', () => {
       const alert = list.find((a) => a.type === 'DCA_PENDING');
       expect(alert).toBeDefined();
       expect(alert?.severity).toBe('warn');
-      expect(alert?.title).toContain('Versement DCA en attente');
+      expect(alert?.title).toContain('Achat du mois à faire');
     });
 
     it('does not generate DCA_PENDING warning if a BUY exists this month', async () => {
@@ -329,16 +329,16 @@ describe('AlertService', () => {
   });
 
   describe('ALLOCATION_DRIFT rule', () => {
-    const strategicPrefs = {
+    const fundPreferences = {
       monthlyTarget: 0,
-      allocationTargets: { strategic: { stocks: 60, bonds: 40 }, tactic: { core: 0, satellite: 0, bonds: 0 }, etf: {} },
-    } as UserPreferences;
+      allocationTargets: { strategic: { stocks: 60, bonds: 40 }, tactic: { core: 0, satellite: 0, bonds: 0 }, etf: { STOCK: 60, BOND: 40 } },
+    } as unknown as UserPreferences;
 
-    it('alerts with a rebalancing CTA when the stocks share drifts past the threshold', async () => {
-      preferencesRepository.findByUserId.mockResolvedValue(strategicPrefs);
+    it('names the fund that drifted the farthest, with its share and its target', async () => {
+      preferencesRepository.findByUserId.mockResolvedValue(fundPreferences);
       etfRepository.findAll.mockResolvedValue([
-        etf({ isin: 'ISIN-STOCK', alloc: 'Core' }),
-        etf({ isin: 'ISIN-BOND', alloc: 'Obligations' }),
+        etf({ isin: 'ISIN-STOCK', ticker: 'STOCK', name: 'Fonds actions', alloc: 'Core' }),
+        etf({ isin: 'ISIN-BOND', ticker: 'BOND', alloc: 'Obligations' }),
       ]);
       // 100 % stocks vs a 60/40 target → 40 pts drift.
       portfolio.listForUser.mockResolvedValue([
@@ -349,16 +349,16 @@ describe('AlertService', () => {
       const alert = list.find((a) => a.type === 'ALLOCATION_DRIFT');
       expect(alert).toBeDefined();
       expect(alert?.severity).toBe('warn'); // ≥ 10 pts
-      expect(alert?.body).toContain('40 pts');
-      expect(alert?.cta).toBe('Voir le plan de rééquilibrage');
+      expect(alert?.body).toContain('Fonds actions pèse 100 % au lieu de 60 %');
+      expect(alert?.cta).toBe('Voir quoi acheter');
     });
 
-    it('stays silent below the threshold and without a strategic target', async () => {
+    it('stays silent below the threshold and without a target', async () => {
       // 62 % stocks vs 60 % target → 2 pts < 5 pts default threshold.
-      preferencesRepository.findByUserId.mockResolvedValue(strategicPrefs);
+      preferencesRepository.findByUserId.mockResolvedValue(fundPreferences);
       etfRepository.findAll.mockResolvedValue([
-        etf({ isin: 'ISIN-STOCK', alloc: 'Core' }),
-        etf({ isin: 'ISIN-BOND', alloc: 'Obligations' }),
+        etf({ isin: 'ISIN-STOCK', ticker: 'STOCK', name: 'Fonds actions', alloc: 'Core' }),
+        etf({ isin: 'ISIN-BOND', ticker: 'BOND', alloc: 'Obligations' }),
       ]);
       portfolio.listForUser.mockResolvedValue([
         { etfIsin: 'ISIN-STOCK', qty: 62, avgPrice: 10, currentPrice: 10 },
@@ -374,8 +374,8 @@ describe('AlertService', () => {
     });
 
     it('respects a disabled rule', async () => {
-      preferencesRepository.findByUserId.mockResolvedValue(strategicPrefs);
-      etfRepository.findAll.mockResolvedValue([etf({ isin: 'ISIN-STOCK', alloc: 'Core' })]);
+      preferencesRepository.findByUserId.mockResolvedValue(fundPreferences);
+      etfRepository.findAll.mockResolvedValue([etf({ isin: 'ISIN-STOCK', ticker: 'STOCK', name: 'Fonds actions', alloc: 'Core' })]);
       portfolio.listForUser.mockResolvedValue([
         { etfIsin: 'ISIN-STOCK', qty: 10, avgPrice: 100, currentPrice: 100 },
       ]);
@@ -385,6 +385,22 @@ describe('AlertService', () => {
 
       const list = await service.listForUser('user-1');
       expect(list.find((a) => a.type === 'ALLOCATION_DRIFT')).toBeUndefined();
+    });
+  });
+
+  describe('rules set by the user', () => {
+    it('silences any type of alert once its rule is off', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([envelope({ id: 'env-1', code: 'PEA', cash: 5000 })]);
+      expect((await service.listForUser('user-1')).some(a => a.type === 'CASH_IDLE')).toBe(true);
+      alertRuleRepository.findByUserId.mockResolvedValue([rule({ type: 'CASH_IDLE', threshold: 100, enabled: false })]);
+      expect((await service.listForUser('user-1')).some(a => a.type === 'CASH_IDLE')).toBe(false);
+    });
+
+    it('reads a ceiling threshold typed as a percentage', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([envelope({ id: 'env-1', code: 'PEA', value: 0, plafond: 150000 })]);
+      transactionRepository.findByUserId.mockResolvedValue([transaction({ envelopeId: 'env-1', type: 'DEPOSIT', amount: 130000 })]);
+      alertRuleRepository.findByUserId.mockResolvedValue([rule({ type: 'PLAFOND_NEAR', threshold: 80 })]);
+      expect((await service.listForUser('user-1')).some(a => a.type === 'PLAFOND_NEAR')).toBe(true);
     });
   });
 
