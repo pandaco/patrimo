@@ -3,7 +3,7 @@ import type { InstrumentValuationRepository } from '@patrimo/api-domain';
 import { INSTRUMENT_VALUATION_REPOSITORY } from '@patrimo/infrastructure';
 import { PriceCacheService, Quote } from './price-cache.service';
 import { HistoricalPoint, SymbolCandidate, YahooPriceProvider } from './yahoo-price.provider';
-import { toYahooSymbol } from './yahoo-symbol';
+import { toYahooHistorySymbol, toYahooSymbol } from './yahoo-symbol';
 
 import { JustEtfProvider } from './justetf.provider';
 
@@ -102,7 +102,7 @@ export class PriceService {
     // reportent la dernière connue.
     const manual = await this.valuations.findByIsin(isin);
     if (manual.length > 0) return manual.map(({ date, price }) => ({ date, close: price }));
-    const symbol = toYahooSymbol(isin, ticker);
+    const symbol = toYahooHistorySymbol(isin, ticker);
     const hit = await this.cache.getHistory(symbol, days, interval);
     if (hit) return hit;
     const fresh = await this.provider.fetchHistorical(symbol, days, interval);

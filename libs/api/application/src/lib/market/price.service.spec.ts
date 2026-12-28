@@ -44,6 +44,18 @@ describe('PriceService', () => {
     expect(provider.fetchHistorical).not.toHaveBeenCalled();
   });
 
+  it('reads the gold history from Frankfurt and its live price from Paris', async () => {
+    provider.fetch.mockResolvedValue({ price: 134.75, prevClose: 133.16 });
+    provider.fetchHistorical.mockResolvedValue([{ date: '2026-12-23', close: 133.14 }]);
+
+    await service.getQuote('FR0013416716', 'GOLD');
+    await service.getHistorical('FR0013416716', 'GOLD', 30);
+
+    expect(provider.fetch).toHaveBeenCalledWith('GOLD-EUR.PA');
+    expect(provider.fetchHistorical).toHaveBeenCalledWith('GLDA.DE', 30, '1d');
+    expect(cache.setHistory).toHaveBeenCalledWith('GLDA.DE', 30, [{ date: '2026-12-23', close: 133.14 }], '1d');
+  });
+
   it('returns the cached quote and does not touch Yahoo on a hit', async () => {
     const cached: Quote = { price: 42, prevClose: 41 };
     cache.getQuote.mockResolvedValue(cached);

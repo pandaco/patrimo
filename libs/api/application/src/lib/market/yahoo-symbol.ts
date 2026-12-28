@@ -20,6 +20,16 @@ const YAHOO_OVERRIDES: Record<string, string> = {
   'FR0013416716': 'GOLD-EUR.PA',
 };
 
+// Yahoo ne garde qu'un jour de cours pour certaines cotations de Paris. L'historique vient
+// alors d'une autre place, même fonds et même devise ; le prix du jour reste celui de Paris.
+const YAHOO_HISTORY_OVERRIDES: Record<string, string> = {
+  'FR0013416716': 'GLDA.DE',
+};
+
+export function toYahooHistorySymbol(isin: string, ticker: string): string {
+  return YAHOO_HISTORY_OVERRIDES[isin] ?? toYahooSymbol(isin, ticker);
+}
+
 export function toYahooSymbol(isin: string, ticker: string): string {
   const override = YAHOO_OVERRIDES[isin];
   if (override) return override;
