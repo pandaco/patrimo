@@ -46,6 +46,13 @@ small { font-size: 13px; color: var(--ink-3); }
 .noted { text-align: center; font-size: 14px; font-weight: 600; color: var(--ink-3); }
 .notice { padding: 10px 12px; border-radius: var(--r); background: var(--warn-soft); color: #5F4300; font-size: 14px; }
 
+.against {
+  display: grid; gap: 12px; padding: 14px 18px; border-radius: var(--r-lg); font-size: 15px; line-height: 1.5;
+  b { display: block; }
+  div { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ghost { color: inherit; }
+}
+
 @media (max-width: 600px) {
   .ask { grid-template-columns: minmax(0, 1fr); }
   .orders li { grid-template-columns: minmax(0, 1fr) auto; .btn { grid-column: 1 / -1; min-height: 44px; } }

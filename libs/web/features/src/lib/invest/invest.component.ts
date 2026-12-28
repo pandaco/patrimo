@@ -3,11 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { EURO_FUND } from '@patrimo/contracts';
 import { EnvelopeService, EtfService, PreferencesService, ToastService, TransactionService, WealthOverviewService, contributionsByAccount } from '@patrimo/data-access';
-import { EntryDialogComponent, EntryDialogData, InfoComponent, formatPercentRaw, formatQuantity, suggestedFees } from '@patrimo/ui';
+import { EntryDialogComponent, EntryDialogData, EntryResult, InfoComponent, formatPercentRaw, formatQuantity, suggestedFees } from '@patrimo/ui';
+import { RegularOperationsService } from '../regular/regular-operations.service';
 import { MoneyService } from '../shared/money.service';
 import { INVESTING_ACCOUNTS, MonthPlanService } from '../shared/month-plan.service';
+import { PostponedService } from '../shared/postponed.service';
 import { isLifeInsurance, isPea } from '../tax/withdrawal';
 import { Approach, Proposal, ProposedAccount, proposeAccounts } from './account-plan';
+import { AgainstSplit, purchasesAgainstSplit } from './against-split';
 import { PlannedOrder, planOrders } from './order-plan';
 import { SplitWizardComponent, WizardAccount, WizardAnswer } from './split-wizard.component';
 import { savedAccountTargets, toAllocationTargets } from './targets';
@@ -15,6 +18,8 @@ import { savedAccountTargets, toAllocationTargets } from './targets';
 const APPROACH_KEY = 'patrimo.investApproach';
 /** Proposé quand aucun montant mensuel n'est fixé dans les réglages. */
 const EXAMPLE_AMOUNT = 500;
+/** « Garder ainsi » : l'écart se redit un trimestre plus tard, s'il est toujours là. */
+const KEPT_DAYS = 90;
 const APPROACHES: Record<Approach, string> = { 'catch-up': 'Rattraper l’écart', split: 'Partager ce versement' };
 
 interface InvestAccount extends WizardAccount {
@@ -48,6 +53,8 @@ export class InvestComponent {
   private readonly overview = inject(WealthOverviewService);
   private readonly preferences = inject(PreferencesService);
   private readonly toast = inject(ToastService);
+  private readonly regular = inject(RegularOperationsService);
+  private readonly postponed = inject(PostponedService);
   protected readonly month = inject(MonthPlanService);
   protected readonly money = inject(MoneyService);
   protected readonly quantity = formatQuantity;
@@ -106,6 +113,21 @@ export class InvestComponent {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /** Un achat mensuel qui éloigne de la répartition : signalé, l'utilisateur décide. */
+  protected readonly againstSplit = computed(() => purchasesAgainstSplit(
+    this.regular.all().filter(series => series.type === 'BUY'), this.accounts(), this.targets(),
+  ).filter(item => !this.postponed.isPostponed(this.noticeId(item))));
+
+  private noticeId({ key }: AgainstSplit): string {
+    return `against-split|${key}`;
+  }
+  protected keep(item: AgainstSplit): void {
+    this.postponed.postpone(this.noticeId(item), KEPT_DAYS);
+  }
+  protected fundName(isin: string): string {
+    return this.etfs.all().find(etf => etf.isin === isin)?.name ?? isin;
   }
 
   // --- Les propositions
@@ -205,10 +227,13 @@ export class InvestComponent {
   }
   private record(key: string, data: EntryDialogData): void {
     this.recording.set(true);
-    this.dialog.open(EntryDialogComponent, {
+    const [accountId] = key.split(':');
+    this.dialog.open<EntryDialogComponent, EntryDialogData, EntryResult>(EntryDialogComponent, {
       panelClass: 'transaction-dialog-panel', maxWidth: 'min(580px, calc(100vw - 24px))', width: '100%', data,
-    }).afterClosed().subscribe((result: unknown) => {
-      if (result === 'saved') this.done.update(done => new Set([...done, key]));
+    }).afterClosed().subscribe(result => {
+      // Le versement noté avec l'achat n'est plus à faire à part.
+      const keys = result === 'saved-with-deposit' ? [key, `${accountId}:deposit`] : result ? [key] : [];
+      this.done.update(done => new Set([...done, ...keys]));
       this.recording.set(false);
     });
   }

@@ -35,7 +35,7 @@ describe('InvestComponent', () => {
   let fixture: ComponentFixture<InvestComponent>;
 
   beforeEach(() => {
-    localStorage.removeItem('patrimo.investApproach');
+    localStorage.clear();
     targets.set(perAccount);
     operations.set(past);
     lines.set([line('pea', 'ESE', 900), line('pea', 'EM', 100), line('av', null, 500)]);
@@ -108,7 +108,7 @@ describe('InvestComponent', () => {
     it('asks only for the rest of the month', async () => {
       await show(noted('pea', 'DEPOSIT', 100), noted('pea', 'BUY', 100), noted('av', 'DEPOSIT', 40), noted('cto', 'BUY', 500));
       expect(amount()).toBe('60');
-      expect(all('[data-testid="invest-month"]')[0]).toBe('Tu as déjà placé 140 € ce mois-ci, sur les 200 € prévus.');
+      expect(all('[data-testid="invest-month"]')[0]).toBe('Sur les 200 € prévus ce mois-ci : 140 € déjà placés.');
     });
 
     it('says when the month is done, and still takes another amount', async () => {
@@ -172,5 +172,29 @@ describe('InvestComponent', () => {
     await fixture.componentInstance['save']({ amount: 900, accounts: [{ accountId: 'pea', share: 100, funds: { ESE: 100 } }] });
     expect(update.mock.calls[0][0].allocationTargets).toMatchObject({ etf: { ESE: 100 }, accounts: [{ accountId: 'pea', share: 100 }] });
     expect(fixture.componentInstance['amount']()).toBe(900);
+  });
+
+  it('marks the payment as noted too when the purchase came with it', () => {
+    button('J’ai acheté').click();
+    closed.next('saved-with-deposit');
+    fixture.detectChanges();
+    expect(root().querySelector('[data-testid="invest-deposit"] .noted')).not.toBeNull();
+  });
+
+  it('warns about a monthly purchase that goes against the split, until the user keeps it', () => {
+    const months = Array.from({ length: 3 }, (_, index) => {
+      const date = new Date();
+      date.setDate(1);
+      date.setMonth(date.getMonth() - index);
+      return { id: `m${index}`, type: 'BUY', envelope: 'pea', etf: 'ESE', date: date.toLocaleDateString('sv-SE'), qty: 10, amount: 100, fees: 0, taxes: 0 } as Transaction;
+    });
+    expect(root().querySelector('[data-testid="invest-against-split"]')).toBeNull();
+    operations.set(months);
+    fixture.detectChanges();
+    const [notice] = all('[data-testid="invest-against-split"]');
+    expect(notice).toContain('S&P 500 pèse 90 % du compte PEA, pour 60 % visés.');
+    expect(notice).toContain('Le plus en retard : Émergents, 10 % pour 40 %.');
+    press('Garder ainsi');
+    expect(root().querySelector('[data-testid="invest-against-split"]')).toBeNull();
   });
 });

@@ -14,16 +14,31 @@
         <span class="input"><input type="number" inputmode="decimal" min="0" step="50" placeholder="0" [ngModel]="amount()" (ngModelChange)="setAmount($event)" data-testid="invest-amount" /> €</span>
       </label>
       <button type="button" class="btn" (click)="editing.set(true)" data-testid="invest-edit">Changer ma répartition</button>
-      @if (month.target() > 0 && month.placed() >= 1) {
+      @if (month.target() > 0 && month.placed() + month.upcoming() >= 1) {
         <p class="muted" data-testid="invest-month">
-          @if (month.left() >= 1) { Tu as déjà placé {{ money.euro(month.placed()) }} ce mois-ci, sur les {{ money.euro(month.target()) }} prévus. }
-          @else { <b>C’est fait pour ce mois-ci</b> : {{ money.euro(month.placed()) }} placés, pour {{ money.euro(month.target()) }} prévus. }
+          @if (month.left() >= 1 || month.upcoming() >= 1) {
+            Sur les {{ money.euro(month.target()) }} prévus ce mois-ci : {{ money.euro(month.placed()) }} déjà placés@if (month.upcoming() >= 1) {, {{ money.euro(month.upcoming()) }} réservés à tes opérations régulières}.
+          } @else { <b>C’est fait pour ce mois-ci</b> : {{ money.euro(month.placed()) }} placés, pour {{ money.euro(month.target()) }} prévus. }
         </p>
         @if (!amount()) {
           <button type="button" class="btn primary ahead" (click)="setAmount(month.target())" data-testid="invest-ahead">Préparer le mois prochain</button>
         }
       }
     </section>
+
+    @for (item of againstSplit(); track item.key) {
+      <section class="notice against" data-testid="invest-against-split">
+        <p>
+          <b>Ton achat mensuel t’éloigne de ta répartition.</b>
+          {{ fundName(item.isin) }} pèse {{ money.share(item.share) }} du compte {{ labelOf(item.accountId) }}, pour {{ money.share(item.target) }} visés.
+          @if (item.late; as late) { Le plus en retard : {{ fundName(late.isin) }}, {{ money.share(late.share) }} pour {{ money.share(late.target) }}. }
+        </p>
+        <div>
+          <button type="button" class="btn" (click)="editing.set(true)">Changer ma répartition</button>
+          <button type="button" class="btn ghost" (click)="keep(item)">Garder ainsi</button>
+        </div>
+      </section>
+    }
 
     @if (proposals().length > 1) {
       <section class="proposals" data-testid="invest-proposals">
