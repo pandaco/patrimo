@@ -12,6 +12,7 @@ import {
   etfValue,
 } from '@patrimo/data-access';
 import { EtfDialogComponent } from '../etf-dialog/etf-dialog.component';
+import { brokerageFee } from '../entry-dialog/entry';
 import { formatEuro, formatNumber, formatPercentRaw } from '../format';
 
 export interface TransactionDialogData {
@@ -26,12 +27,6 @@ export interface TransactionDialogData {
 
 type DialogTransactionType = TransactionType | 'TRANSFER';
 type TransactionTypeEntry = { id: DialogTransactionType; label: string; sym: string };
-
-// Barème courtage Fortuneo : 0,99 € jusqu'à 500 €, 0,35 % au-delà.
-export function brokerageFee(amount: number): number {
-  if (amount <= 0) return 0;
-  return amount <= 500 ? 0.99 : Math.round(amount * 0.35) / 100;
-}
 
 const TRANSACTION_TYPES: TransactionTypeEntry[] = [
   { id: 'BUY',        label: 'Achat',     sym: '+' },

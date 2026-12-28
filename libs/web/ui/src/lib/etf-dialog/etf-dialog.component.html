@@ -138,6 +138,14 @@
       </div>
     </div>
 
+    <div class="field">
+      <label for="etf-asset-type">Type d’actif</label>
+      <select id="etf-asset-type" [ngModel]="assetType()" (ngModelChange)="assetType.set($event)">
+        @if (!editing) { <option value="">Déduit automatiquement</option> }
+        @for (type of assetTypes; track type.id) { <option [value]="type.id">{{ type.label }}</option> }
+      </select>
+    </div>
+
     <div class="field-row">
       <div class="field">
         <label for="etf-issuer">Émetteur <span class="muted">(optionnel)</span></label>

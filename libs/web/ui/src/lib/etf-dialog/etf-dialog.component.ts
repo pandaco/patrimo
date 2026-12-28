@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { CreateEtfDto, EtfAllocationDto, EtfDto, EtfLookupResultDto } from '@patrimo/contracts';
+import { CreateEtfDto, EtfAllocationDto, EtfDto, EtfLookupResultDto, INSTRUMENT_ASSET_TYPES, InstrumentAssetTypeDto } from '@patrimo/contracts';
 import { EtfService, ToastService } from '@patrimo/data-access';
+import { ASSET_TYPE_LABELS } from '../asset-type/asset-type';
 
 export interface EtfDialogData {
   etf?: EtfDto;
@@ -41,6 +42,10 @@ export class EtfDialogComponent {
   protected readonly index    = signal(this.data?.etf?.index  ?? '');
   protected readonly pea      = signal(this.data?.etf?.pea    ?? false);
   protected readonly alloc    = signal<EtfAllocationDto>(this.data?.etf?.alloc ?? 'Core');
+
+  protected readonly assetTypes = INSTRUMENT_ASSET_TYPES.map(id => ({ id, label: ASSET_TYPE_LABELS[id] }));
+  /** Vide : le type est déduit de l'instrument. */
+  protected readonly assetType = signal<InstrumentAssetTypeDto | ''>(this.data?.etf?.assetType ?? '');
 
   protected readonly submitting = signal(false);
 
@@ -134,6 +139,7 @@ export class EtfDialogComponent {
           distrib: this.distrib(),
           pea:     this.pea(),
           alloc:   this.alloc(),
+          ...(this.assetType()     ? { assetType: this.assetType() as InstrumentAssetTypeDto } : {}),
           ...(this.repli()         ? { repli:  this.repli() }          : {}),
           ...(this.issuer().trim() ? { issuer: this.issuer().trim() }  : {}),
           ...(this.index().trim()  ? { index:  this.index().trim() }   : {}),
@@ -153,6 +159,7 @@ export class EtfDialogComponent {
           distrib: this.distrib(),
           pea:     this.pea(),
           alloc:   this.alloc(),
+          ...(this.assetType()     ? { assetType: this.assetType() as InstrumentAssetTypeDto } : {}),
           ...(this.repli()         ? { repli:  this.repli() }          : {}),
           ...(this.issuer().trim() ? { issuer: this.issuer().trim() }  : {}),
           ...(this.index().trim()  ? { index:  this.index().trim() }   : {}),

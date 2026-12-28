@@ -117,8 +117,8 @@ export class KeyboardShortcutService {
 
   async openTx(): Promise<void> {
     await this.openOnce(async () => {
-      const { TransactionDialogComponent } = await import('../transaction-dialog/transaction-dialog.component');
-      this.dialog.open(TransactionDialogComponent, { panelClass: 'transaction-dialog-panel', maxWidth: 'min(580px, calc(100vw - 24px))', width: '100%' });
+      const { EntryDialogComponent } = await import('../entry-dialog/entry-dialog.component');
+      this.dialog.open(EntryDialogComponent, { panelClass: 'transaction-dialog-panel', maxWidth: 'min(580px, calc(100vw - 24px))', width: '100%' });
     });
   }
 
