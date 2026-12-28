@@ -31,6 +31,10 @@ _Avoid_: mouvement, transaction
 Money brought into a compte from outside. It raises the patrimoine but is never a gain.
 _Avoid_: dépôt, apport
 
+**Plafond**:
+The most a compte may receive by law. On a PEA it counts every versement since the opening, and retraits give no room back; on a livret it is compared with the balance. The PEA and the PEA-PME share a common one.
+_Avoid_: limite, maximum
+
 **Valorisation**:
 A dated price typed by hand for a support that has no market quote.
 _Avoid_: cours manuel, mise à jour
@@ -44,6 +48,10 @@ _Avoid_: patrimoine net, encours
 **Gain** (`variation`):
 What investments earned or lost over the chosen period, versements and retraits excluded. It is negative for a loss.
 _Avoid_: performance, évolution, variation
+
+**Gain depuis l'ouverture**:
+The gain of a compte over its whole life: its value, plus retraits, minus versements.
+_Avoid_: gain total, plus-value totale
 
 **Plus-value latente** (`pnl`):
 Current value of a support still held, minus what it cost to buy. It does not depend on the chosen period.

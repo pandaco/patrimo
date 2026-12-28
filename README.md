@@ -28,7 +28,7 @@ Référence exhaustive des commandes `npm run …` : [`docs/commands.md`](docs/c
 |---|---|
 | [`docs/dev-setup.md`](docs/dev-setup.md) | Installation locale, Docker, OAuth Google, structure du projet, problèmes courants |
 | [`docs/commands.md`](docs/commands.md) | Toutes les commandes npm — démarrer, build, test, lint, Docker, release, combinaisons |
-| [`design/README.md`](design/README.md) | Prototype HTML/JSX servant de source de vérité visuelle |
+| [`design/README.md`](design/README.md) | Prototype HTML/JSX d'origine, antérieur à la refonte de décembre 2026 |
 
 > Documentation interne (planification, modèles de données, état d'avancement, port plan Angular) : `tmp/` — gitignored, non distribuée.
 
