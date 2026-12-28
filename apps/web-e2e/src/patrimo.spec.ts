@@ -184,18 +184,20 @@ test.describe('Patrimo E2E Tests', () => {
     await expect(page.getByTestId('envelope-totals')).toBeVisible();
   });
 
-  test('should create a goal and estimate when it is reached', async ({ page }) => {
+  test('should create a goal and estimate when it is reached', async ({ page }, testInfo) => {
+    // Les navigateurs partagent la même base : un nom par projet évite les homonymes.
+    const goalName = `Voiture ${testInfo.project.name}`;
     await page.goto(DEV_LOGIN_URL);
     await page.waitForURL(/\/dashboard(\?|#|$)/);
 
     await page.goto('/goals');
     await page.getByTestId('goal-add').click();
-    await page.fill('#goal-name', 'Voiture');
+    await page.fill('#goal-name', goalName);
     await page.fill('#goal-target', '20000');
     await page.fill('#goal-monthly', '500');
     await page.getByTestId('goal-save').click();
 
-    const card = page.getByTestId('goal-card').filter({ hasText: 'Voiture' });
+    const card = page.getByTestId('goal-card').filter({ hasText: goalName });
     await expect(card).toBeVisible();
     await expect(card).toContainText('atteint vers');
   });
