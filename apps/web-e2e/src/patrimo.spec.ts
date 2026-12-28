@@ -399,6 +399,36 @@ test.describe('Patrimo E2E Tests', () => {
     await expect(page.getByTestId('regular-settings').getByRole('switch')).toBeChecked();
   });
 
+  test('should explain a figure line by line, and answer five questions', async ({ page }, testInfo) => {
+    await page.goto(DEV_LOGIN_URL);
+    await page.waitForURL(url => url.pathname === '/dashboard');
+    const label = `Contrat expliqué ${testInfo.project.name}`;
+    const account = await createEnvelope(page, {
+      ...PEA, glyph: 'av', label, code: `AV ${crypto.randomUUID().slice(0, 8)}`, plafond: null, value: 1200, declaredContributions: 1000,
+    });
+
+    // 200 € de plus-value, imposés à 12,8 % : le fonds euros a déjà payé ses prélèvements sociaux.
+    await page.goto(`/dashboard?account=${account}`);
+    await page.getByTestId('gain-since-opening').getByRole('button').click();
+    const calculation = page.getByTestId('calculation');
+    await expect(calculation).toContainText(/Valeur aujourd’hui\s*1\s200,00\s€.*Tes versements.*−\s1\s000,00\s€.*Ta plus-value.*\+\s200,00\s€/s);
+    await page.keyboard.press('Escape');
+    await expect(calculation).toBeHidden();
+
+    await page.getByTestId('holding-panel-tax').click();
+    await expect(calculation).toContainText(/Impôt à déduire\s*25,60\s€.*Il te reste.*1\s174,40\s€/s);
+    await calculation.getByRole('button', { name: 'Fermer' }).click();
+    await expect(calculation).toBeHidden();
+
+    await page.goto('/analysis');
+    const questions = page.getByTestId('analysis-page').getByRole('heading', { level: 2 }).getByRole('button');
+    await expect(questions).toHaveCount(5);
+    await expect(questions.first()).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('crash')).not.toContainText('Il te resterait en tout');
+    await page.getByRole('button', { name: /Et si la bourse chutait/ }).click();
+    await expect(page.getByTestId('crash')).toContainText('Il te resterait en tout');
+  });
+
   test('should add a fund from its code alone', async ({ page }) => {
     const created: Record<string, unknown>[] = [];
     // Yahoo et JustETF ne répondent pas toujours : le test porte sur la fenêtre.

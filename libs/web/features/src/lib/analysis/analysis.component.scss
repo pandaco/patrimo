@@ -1,15 +1,14 @@
-.page { display: grid; gap: 16px; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 860px; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
-h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
-h2 ui-info, dt ui-info { color: var(--ink-3); font-weight: 400; }
+h3 { margin: 6px 0 -8px; font-size: 14px; font-weight: 500; color: var(--ink-3); }
+ui-info { color: var(--ink-3); font-weight: 400; }
 
-.card { position: relative; display: grid; align-content: start; gap: 14px; min-width: 0; }
-.market { overflow: hidden; }
+app-question { display: block; min-width: 0; }
 .refreshing { opacity: 0.65; transition: opacity 160ms var(--ease-out); }
-.blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
 
 p { margin: 0; }
-.answer { font-size: 16px; color: var(--ink-2); b { font-size: 20px; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; } .loss { color: var(--loss); } }
+app-question b { font-weight: 700; }
+.with-info { display: flex; align-items: center; gap: 8px; }
 .muted { font-size: 14px; }
 .gain { color: var(--gain); }
 .loss { color: var(--loss); }

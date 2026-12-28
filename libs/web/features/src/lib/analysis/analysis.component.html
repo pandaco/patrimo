@@ -4,114 +4,138 @@
     <a class="btn" routerLink="/report">Bilan à imprimer</a>
   </div>
 
-  <section class="card market" [class.refreshing]="loading() && comparison()" [attr.aria-busy]="loading()" data-testid="market-comparison">
-    @if (loading()) { <ui-progress-line /> }
-    <h2>Fais-tu mieux que le marché ?
-      <ui-info text="Chaque achat et chaque vente est rejoué dans l’indice, le même jour et pour le même montant. Tes versements ne faussent donc pas la comparaison." />
-    </h2>
-    <app-period-picker />
-    @if (verdict(); as result) {
-      @if (invested()) {
-        @if (result.gap !== null) {
-          <p class="answer" data-testid="market-verdict">
+  <app-question name="market" title="Fais-tu mieux que le marché ?" [opened]="true" [class.refreshing]="loading() && comparison()" [attr.aria-busy]="loading()" data-testid="market-comparison">
+    <ng-container answer>
+      @if (!invested()) { Saisis un premier achat pour le savoir. }
+      @else if (verdict(); as result) {
+        <span data-testid="market-verdict">
+          @if (result.gap === null) { L’indice n’a pas de cours sur toute la période. }
+          @else {
             @if (result.gap >= 0.5) { Oui : <b>{{ money.euro(result.gap) }} de plus</b> que le {{ comparison()!.benchmarkName }} }
             @else if (result.gap <= -0.5) { Non : <b>{{ money.euro(-result.gap) }} de moins</b> que le {{ comparison()!.benchmarkName }} }
             @else { Autant que le {{ comparison()!.benchmarkName }} }
             {{ caption() }}
-          </p>
-        } @else {
-          <p class="muted">Pas de cours de l’indice sur toute la période : seule ta plus-value s’affiche.</p>
-        }
+          }
+        </span>
+      }
+      @else if (failed()) { <span role="alert">La comparaison n’a pas pu être chargée.</span> }
+      @else { Je compare… }
+    </ng-container>
+
+    @if (invested()) {
+      <app-period-picker />
+      @if (verdict(); as result) {
         <ul class="legend">
           <li><span class="key mine" aria-hidden="true"></span>Tes fonds <b [class]="money.tone(result.mine)">{{ money.signed(result.mine) }}</b></li>
           @if (result.benchmark !== null) {
-            <li><span class="key benchmark" aria-hidden="true"></span>Le même argent dans le {{ comparison()!.benchmarkName }} <b [class]="money.tone(result.benchmark)">{{ money.signed(result.benchmark) }}</b></li>
+            <li>
+              <span class="key benchmark" aria-hidden="true"></span>Le même argent dans le {{ comparison()!.benchmarkName }} <b [class]="money.tone(result.benchmark)">{{ money.signed(result.benchmark) }}</b>
+              <ui-info text="Comme si chacun de tes achats avait été fait dans l’indice, le même jour et pour le même montant." />
+            </li>
           }
         </ul>
         <app-comparison-curve [labels]="comparison()!.labels" [mine]="comparison()!.gain" [benchmark]="comparison()!.benchmarkGain"
                               [benchmarkName]="comparison()!.benchmarkName" [format]="money.signed" />
-      } @else {
-        <p class="muted">Saisis un premier achat pour voir la comparaison.</p>
       }
-    } @else if (failed()) {
-      <p class="muted" role="alert">La comparaison n’a pas pu être chargée.</p>
-    } @else {
-      <p class="muted">Chargement…</p>
     }
-  </section>
+  </app-question>
 
-  <div class="blocks">
-    <section class="card" data-testid="exposure">
-      <h2>Où sont investis tes fonds ?</h2>
-      <div class="switch" role="group" aria-label="Regroupement">
-        <button type="button" [attr.aria-pressed]="kind() === 'country'" (click)="kind.set('country')">Par pays</button>
-        <button type="button" [attr.aria-pressed]="kind() === 'sector'" (click)="kind.set('sector')">Par secteur</button>
-      </div>
-      <ul class="bars">
-        @for (row of exposureRows(); track row.label) {
-          <li>
-            <span>{{ row.label }}</span><b>{{ money.share(row.share) }}</b>
-            <span class="track" aria-hidden="true"><span [style.width.%]="row.share"></span></span>
-          </li>
-        } @empty { <li class="muted">Pas encore de détail pour tes fonds.</li> }
-      </ul>
-    </section>
+  <app-question name="exposure" title="Où sont investis tes fonds ?" data-testid="exposure">
+    <ng-container answer>
+      @if (mainCountries(); as main) { <b>{{ main.first.label }} {{ money.share(main.first.share) }}</b>{{ main.others }} }
+      @else { Pas encore de détail pour tes fonds. }
+    </ng-container>
 
-    <section class="card" data-testid="crash">
-      <h2>Et si la bourse chutait ?
-        <ui-info text="La baisse s’applique à tes actions seulement. Tes espèces, ton fonds euros et ton or restent à leur valeur. C’est un ordre de grandeur, pas une prévision." />
-      </h2>
-      <div class="switch four" role="group" aria-label="Baisse passée">
-        @for (item of crashes; track item.id) {
-          <button type="button" [attr.aria-pressed]="crashId() === item.id" (click)="crashId.set(item.id)">{{ item.label }}</button>
-        }
-      </div>
-      <p class="answer">Comme en {{ crash().label }}, tu perdrais <b class="loss">{{ money.euro(crash().loss) }}</b></p>
-      <dl>
-        <div><dt>Baisse des actions</dt><dd>−{{ crash().drop }} %</dd></div>
-        <div><dt>Il te resterait</dt><dd>{{ money.euro(crash().left) }}</dd></div>
-      </dl>
-      <p class="muted">{{ crash().recovery }}</p>
-    </section>
+    <div class="switch" role="group" aria-label="Regroupement">
+      <button type="button" [attr.aria-pressed]="kind() === 'country'" (click)="kind.set('country')">Par pays</button>
+      <button type="button" [attr.aria-pressed]="kind() === 'sector'" (click)="kind.set('sector')">Par secteur</button>
+    </div>
+    <ul class="bars">
+      @for (row of exposureRows(); track row.label) {
+        <li>
+          <span>{{ row.label }}</span><b>{{ money.share(row.share) }}</b>
+          <span class="track" aria-hidden="true"><span [style.width.%]="row.share"></span></span>
+        </li>
+      } @empty { <li class="muted">Pas encore de détail pour tes fonds.</li> }
+    </ul>
+  </app-question>
 
-    <section class="card" data-testid="savings">
-      <h2>Combien mets-tu de côté ?
-        <ui-info text="Tes versements moins tes retraits, tous comptes confondus. Un virement entre deux de tes comptes ne compte pas." />
-      </h2>
-      <p class="answer"><b>{{ money.euro(savedTotal()) }}</b> en 12 mois, soit {{ money.euro(savedTotal() / 12) }} par mois</p>
-      <ol class="months">
-        @for (month of months(); track month.id) {
-          <li [attr.aria-label]="month.title + ' : ' + money.signed(month.net)" [title]="month.title + ' : ' + money.signed(month.net)">
-            <span class="column"><span [class.out]="month.net < 0" [style.height.%]="month.height"></span></span>
-            <small aria-hidden="true">{{ month.label }}</small>
-          </li>
-        }
-      </ol>
-      @if (hasWithdrawals()) { <p class="muted key-line"><span class="key out" aria-hidden="true"></span>Tu as retiré plus que versé</p> }
-    </section>
+  <app-question name="crash" title="Et si la bourse chutait ?" data-testid="crash">
+    <ng-container answer>Comme en {{ crash().label }}, tu perdrais <b>{{ money.euro(crash().loss) }}</b> sur {{ money.euro(crash().total) }}</ng-container>
 
-    <section class="card" data-testid="yearly">
-      <h2>Ton année {{ year }}</h2>
-      <dl>
-        <div><dt>Intérêts et dividendes reçus</dt><dd [class]="money.tone(yearly().income)">{{ money.signed(yearly().income) }}</dd></div>
-        <div>
-          <dt>{{ yearly().sales < 0 ? 'Moins-value' : 'Plus-value' }} sur tes ventes <ui-info text="La différence entre le prix de vente et le prix d’achat, frais compris, pour ce que tu as vendu cette année." /></dt>
-          <dd [class]="money.tone(yearly().sales)">{{ money.signed(yearly().sales) }}</dd>
-        </div>
-        <div>
-          <dt>Impôt à prévoir <ui-info text="Sur les ventes de ton compte-titres. Une vente dans un PEA ou une assurance vie n’est pas imposée tant que tu ne retires pas. Estimation à vérifier avec le relevé fiscal de ta banque." /></dt>
-          <dd>{{ money.euro(yearly().tax) }}</dd>
-        </div>
-        <div><dt>Frais de courtage</dt><dd>{{ money.euro(fees().brokerageYtd) }}</dd></div>
-        <div>
-          <dt>Frais des fonds <ui-info text="Déjà déduits du cours de chaque fonds : tu ne les paies pas en plus." /></dt>
-          <dd>{{ money.euro(fees().terDragYtd) }}</dd>
-        </div>
-        <div><dt>… et sur 30 ans <ui-info [text]="longTermFeesHelp()" /></dt><dd>≈ {{ money.euro(longTermFees()) }}</dd></div>
-      </dl>
-      @if (fundsWithoutFees().length > 0) {
-        <p class="notice">Frais à compléter : {{ fundsWithoutFees().join(', ') }}. <a routerLink="/settings/funds">Compléter</a></p>
+    <div class="switch four" role="group" aria-label="Baisse passée">
+      @for (item of crashes; track item.id) {
+        <button type="button" [attr.aria-pressed]="crashId() === item.id" (click)="crashId.set(item.id)">{{ item.label }}</button>
       }
-    </section>
-  </div>
+    </div>
+    <dl>
+      <div><dt>Tes actions aujourd’hui</dt><dd>{{ money.euro(crash().stocks) }}</dd></div>
+      <div>
+        <dt>Baisse de {{ crash().drop }} % <ui-info text="Seules tes actions baissent. C’est un ordre de grandeur, pas une prévision." /></dt>
+        <dd class="loss">{{ money.signed(-crash().loss) }}</dd>
+      </div>
+      <div><dt>Il te resterait en tout</dt><dd>{{ money.euro(crash().left) }}</dd></div>
+    </dl>
+    <p class="muted">{{ crash().recovery }}</p>
+  </app-question>
+
+  <app-question name="savings" title="Combien mets-tu de côté ?" data-testid="savings">
+    <ng-container answer>
+      @if (savedTotal() < 0) { Tu as retiré <b>{{ money.euro(-savedTotal()) }} de plus</b> que versé, en 12 mois }
+      @else if (mainMonth(); as main) { <b>{{ money.euro(savedTotal()) }}</b> en 12 mois, dont {{ money.euro(main.net) }} en {{ main.name }} }
+      @else { <b>{{ money.euro(savedTotal() / 12) }} par mois</b> en moyenne, sur 12 mois }
+    </ng-container>
+
+    <p class="muted with-info">{{ money.euro(savedTotal()) }} en tout, soit {{ money.euro(savedTotal() / 12) }} par mois
+      <ui-info text="Tes versements moins tes retraits. Un virement entre tes comptes ne compte pas." />
+    </p>
+    <ol class="months">
+      @for (month of months(); track month.id) {
+        <li [attr.aria-label]="month.title + ' : ' + money.signed(month.net)" [title]="month.title + ' : ' + money.signed(month.net)">
+          <span class="column"><span [class.out]="month.net < 0" [style.height.%]="month.height"></span></span>
+          <small aria-hidden="true">{{ month.label }}</small>
+        </li>
+      }
+    </ol>
+    @if (hasWithdrawals()) { <p class="muted key-line"><span class="key out" aria-hidden="true"></span>Tu as retiré plus que versé</p> }
+  </app-question>
+
+  <app-question name="costs" title="Combien te coûtent les frais et l’impôt ?" data-testid="costs">
+    <ng-container answer><b>{{ fundsWithoutFees().length > 0 ? 'Au moins ' : '' }}{{ money.euro(fees().totalYtd) }} de frais</b> et <b>{{ money.euro(tax().pfuTotal) }} d’impôt</b> sur tes ventes, en {{ year }}</ng-container>
+
+    <h3>Frais</h3>
+    <dl>
+      <div><dt>Achats et ventes</dt><dd>{{ money.euro(fees().brokerageYtd) }}</dd></div>
+      <div>
+        <dt>Gestion de tes fonds <ui-info text="Déjà déduits de leur cours : rien à payer en plus." /></dt>
+        <dd>{{ money.euro(fees().terDragYtd) }}</dd>
+      </div>
+      <div>
+        <dt>Gestion de tes fonds, sur {{ feeYears }} ans</dt>
+        <dd><button app-explained (click)="explainLongTermFees()">≈ {{ money.euro(longTermFees().lostGrowth) }}</button></dd>
+      </div>
+    </dl>
+    @if (fundsWithoutFees().length > 0) {
+      <p class="notice">Frais à compléter : {{ fundsWithoutFees().join(', ') }}. <a routerLink="/settings/funds">Compléter</a></p>
+    }
+
+    <h3>Impôt</h3>
+    <dl>
+      <div>
+        <dt>Plus-value sur les ventes de ton compte-titres</dt>
+        <dd [class]="money.tone(tax().taxableRealizedYtd)">{{ money.signed(tax().taxableRealizedYtd) }}</dd>
+      </div>
+      <div>
+        <dt>Impôt à prévoir</dt>
+        <dd><button app-explained (click)="explainTax()" data-testid="yearly-tax">{{ money.euro(tax().pfuTotal) }}</button></dd>
+      </div>
+      @if (tax().deferredRealizedYtd; as untaxed) {
+        <div>
+          <dt>{{ untaxed < 0 ? 'Moins-value' : 'Plus-value' }} sur les ventes en PEA et assurance vie <ui-info text="Sans effet sur ton impôt tant que tu ne retires pas." /></dt>
+          <dd [class]="money.tone(untaxed)">{{ money.signed(untaxed) }}</dd>
+        </div>
+      }
+      <div><dt>Intérêts et dividendes reçus <ui-info text="Leur impôt n’est pas compté ici : regarde le relevé fiscal de ta banque." /></dt><dd [class]="money.tone(income())">{{ money.signed(income()) }}</dd></div>
+    </dl>
+  </app-question>
 </div>
