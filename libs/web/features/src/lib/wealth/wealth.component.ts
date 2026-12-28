@@ -26,6 +26,7 @@ import { sortEnvelopeRows } from './envelope-variation-rows';
 import { PositionSortKey, SortState, nextSort } from '../portfolio/sort-rows';
 import { computeRealized, startOfYearISO } from '../portfolio/realized-plusValue';
 import { DeltaComponent, EnvGlyphComponent, formatPercentRaw, EnvelopeDialogComponent, TipDirective, TransactionDialogComponent, VariationComponent } from '@patrimo/ui';
+import { AccountListComponent } from '../dashboard/account-list.component';
 
 interface Family { label: string; glyphs: string[]; color: string }
 
@@ -60,7 +61,7 @@ export interface FamilyRow {
 @Component({
   selector: 'app-wealth',
   standalone: true,
-  imports: [RouterLink, DeltaComponent, EnvGlyphComponent, TipDirective, VariationComponent, TaxCalendarComponent],
+  imports: [AccountListComponent, RouterLink, DeltaComponent, EnvGlyphComponent, TipDirective, VariationComponent, TaxCalendarComponent],
   templateUrl: './wealth.component.html',
   styleUrl: './wealth.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

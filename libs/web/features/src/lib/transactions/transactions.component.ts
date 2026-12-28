@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { MatDialog } from '@angular/material/dialog';
 import { API_BASE_URL, EnvelopeService, EtfService, ExchangeRateService, ToastService, Transaction, TransactionService, TransactionType } from '@patrimo/data-access';
-import { EnvGlyphComponent, formatDate, formatNumber, formatQuantity, TipDirective, TransactionDialogComponent } from '@patrimo/ui';
+import { EntryDialogComponent, EnvGlyphComponent, formatDate, formatNumber, formatQuantity, TipDirective, TransactionDialogComponent } from '@patrimo/ui';
 import { firstValueFrom } from 'rxjs';
 
 type FilterType = TransactionType | 'ALL';
@@ -206,7 +206,7 @@ export class TransactionsComponent {
   }
 
   protected async openNewTx(): Promise<void> {
-    this.dialog.open(TransactionDialogComponent, {
+    this.dialog.open(EntryDialogComponent, {
       panelClass: 'transaction-dialog-panel',
       maxWidth: 'min(580px, calc(100vw - 24px))',
       width: '100%',

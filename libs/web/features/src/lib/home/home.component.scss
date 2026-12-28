@@ -1,0 +1,111 @@
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.left { display: grid; gap: 14px; min-width: 0; }
+.layout.open { grid-template-columns: minmax(0, 1fr) 380px; }
+
+.refreshing { opacity: 0.65; transition: opacity 160ms var(--ease-out); }
+
+.hero {
+  --curve-surface: var(--brand-ink);
+  padding: 20px 24px 14px;
+  border-radius: var(--r-lg);
+  background: var(--brand-ink);
+  color: #fff;
+
+  h1 { margin: 0; font-size: 15px; font-weight: 500; color: var(--brand-glow); }
+}
+.total { margin: 0; font-size: 42px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; }
+.result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 10px; }
+.caption, .result ui-info { color: var(--brand-glow); }
+.placeholder { height: 212px; }
+
+.pill {
+  padding: 4px 11px; border: 0; border-radius: 8px;
+  font-size: 15px; font-weight: 600;
+  &.gain { background: #CFF7E1; color: #075535; }
+  &.loss { background: #FFE0E3; color: #8E1526; }
+  &.flat { background: rgba(255, 255, 255, 0.16); color: #fff; }
+}
+
+.periods {
+  display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px;
+  padding: 5px; border: 1px solid var(--rule-soft); border-radius: 14px; background: var(--surface);
+}
+.periods button, .switch button {
+  min-height: 40px; padding: 0; border: 0; border-radius: var(--r);
+  background: none; color: var(--ink-3); font-size: 14.5px; font-weight: 500; cursor: pointer;
+  &[aria-pressed='true'] { background: var(--brand); color: #fff; }
+}
+
+.holdings { padding: 16px 12px 8px; }
+.switch {
+  display: inline-grid; grid-template-columns: 130px 130px; gap: 4px;
+  margin: 0 8px 8px; padding: 4px; border-radius: 12px; background: var(--paper);
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 0 8px; text-align: right; }
+tbody td { white-space: nowrap; }
+thead th { padding-block: 8px; font-size: 13px; font-weight: 500; color: var(--ink-3); }
+tbody th, thead th:first-child { text-align: left; font-weight: 600; }
+tbody tr { cursor: pointer; }
+tbody th, tbody td { border-top: 1px solid var(--rule-soft); }
+tr.on > * { background: var(--brand-soft); }
+
+.name {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 0;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  small { display: block; font-size: 13px; font-weight: 400; color: var(--ink-3); }
+}
+.strong { font-weight: 600; }
+.rate { margin-left: 8px; }
+.gain { color: var(--gain); }
+.loss { color: var(--loss); }
+.flat { color: var(--ink-3); }
+.new-account { margin-top: 4px; color: var(--brand-ink); }
+
+.reminders {
+  display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none;
+  li {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px;
+    border-radius: 12px; background: var(--warn-soft); color: #5F4300; font-size: 14px;
+  }
+  button { padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+}
+
+.start {
+  display: grid; justify-items: start; gap: 12px; max-width: 520px; margin: 40px auto; padding: 32px;
+  h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+  p { margin: 0; color: var(--ink-3); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .periods button:not([aria-pressed='true']):hover,
+  .switch button:not([aria-pressed='true']):hover,
+  tbody tr:not(.on):hover > * { background: var(--paper); }
+  .reminders button:hover { text-decoration: underline; }
+}
+
+// Sous cette largeur le détail passe par-dessus la page : voir holding-panel.
+@media (max-width: 1100px) {
+  .layout.open { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .hero { padding: 16px 16px 10px; --curve-height: 130px; }
+  .total { font-size: 34px; }
+  // Onze périodes au toucher : deux rangées, toutes visibles.
+  .periods { grid-template-columns: repeat(6, 1fr); button { min-height: 44px; } }
+  .switch { display: grid; grid-template-columns: 1fr 1fr; button { min-height: 44px; } }
+  .extra { display: none; }
+  .rate { display: block; margin: 0; font-size: 13px; }
+  .name { gap: 10px; min-height: 68px; }
+  th, td { padding-inline: 5px; }
+  .holdings { padding-inline: 8px; }
+  table { font-size: 14.5px; }
+}
+
+.stale {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 0; padding: 10px 14px;
+  border-radius: var(--r-md); background: var(--warn-soft); color: var(--warn); font-size: 0.875rem;
+}

@@ -1,0 +1,143 @@
+<div class="page">
+  @switch (state()) {
+    @case ('empty') {
+      <section class="card start" data-testid="home-empty">
+        <h1>Commence par un compte</h1>
+        <p>PEA, assurance vie, livret… Ajoute-le, puis saisis ce que tu y as.</p>
+        <button type="button" class="btn primary" (click)="addAccount()" data-testid="home-add-account">Ajouter un compte</button>
+      </section>
+    }
+    @case ('error') {
+      <section class="card start" role="alert">
+        <h1>Ton patrimoine n’a pas pu être chargé</h1>
+        <p>Vérifie que le serveur est lancé, puis réessaie.</p>
+        <button type="button" class="btn primary" (click)="retry()">Réessayer</button>
+      </section>
+    }
+    @default {
+      <div class="layout" [class.open]="selected()">
+        <div class="left">
+          <section class="hero" [class.refreshing]="loading()" [attr.aria-busy]="loading()">
+            <h1>Mon patrimoine</h1>
+            @if (state() === 'loading') {
+              <p class="total" aria-label="Chargement">…</p>
+              <div class="placeholder"></div>
+            } @else {
+              <p class="total" data-testid="home-total">{{ euro(total().value) }}</p>
+              <p class="result" aria-live="polite">
+                @if (total().gain; as gain) {
+                  <span class="pill" [class]="tone(gain)" data-testid="home-gain">
+                    {{ signed(gain) }}@if (total().percent !== null) {&ngsp;· {{ percent(total().percent!) }}}
+                  </span>
+                } @else {
+                  <span class="pill flat" data-testid="home-gain">{{ euro(0) }}</span>
+                }
+                <span class="caption">{{ caption() }}</span>
+                <ui-info [text]="gainHelp()" />
+              </p>
+              <app-gain-curve [labels]="labels()" [series]="total().series" [format]="signed" />
+            }
+          </section>
+
+          @if (stale()) {
+            <p class="stale" role="alert">
+              L’actualisation a échoué : ces montants sont les derniers connus.
+              <button type="button" class="btn sm" (click)="retry()">Réessayer</button>
+            </p>
+          }
+
+          <div class="periods" role="group" aria-label="Période">
+            @for (option of periods; track option.id) {
+              <button type="button" [attr.aria-pressed]="period() === option.id" [title]="option.caption"
+                      (click)="setPeriod(option.id)">{{ option.label }}</button>
+            }
+          </div>
+
+          <section class="card holdings" [class.refreshing]="loading()">
+            <div class="switch" role="group" aria-label="Regroupement">
+              <button type="button" [attr.aria-pressed]="grouping() === 'type'" (click)="setGrouping('type')">Par type</button>
+              <button type="button" [attr.aria-pressed]="grouping() === 'account'" (click)="setGrouping('account')">Par compte</button>
+            </div>
+
+            <table data-testid="home-holdings">
+              <thead>
+                <tr>
+                  <th scope="col"><span class="sr-only">{{ grouping() === 'type' ? 'Type' : 'Compte' }}</span></th>
+                  <th scope="col">Valeur</th>
+                  <th scope="col">Gain {{ caption() }}</th>
+                  @if (grouping() === 'type') {
+                    <th scope="col" class="extra">Part</th>
+                  } @else {
+                    <th scope="col" class="extra">
+                      Après impôt
+                      <ui-info text="Ce qu’il te resterait si tu retirais tout aujourd’hui. C’est une estimation." />
+                    </th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.group.id) {
+                  <tr [class.on]="selected()?.group?.id === row.group.id" (click)="toggle(row.group.id)">
+                    <th scope="row">
+                      <button type="button" class="name" [attr.aria-expanded]="selected()?.group?.id === row.group.id"
+                              (click)="toggle(row.group.id); $event.stopPropagation()">
+                        @if (row.assetType; as type) { <ui-asset-icon [type]="type" /> }
+                        @else if (row.account; as account) { <ui-env-glyph [env]="account" [size]="38" /> }
+                        <span>{{ row.group.label }}
+                          @if (row.account; as account) { <small>{{ account.broker }}</small> }
+                        </span>
+                      </button>
+                    </th>
+                    <td class="strong">{{ euro(row.group.value) }}</td>
+                    <td [class]="tone(row.group.gain)">
+                      @if (hasGain(row.group)) {
+                        <span class="strong">{{ signed(row.group.gain!) }}</span>
+                        @if (row.group.percent !== null) { <span class="rate"> {{ percent(row.group.percent) }}</span> }
+                        @if (row.group.unmeasured >= 1) {
+                          <ui-info [text]="unmeasuredHelp(row.group.unmeasured)" (click)="$event.stopPropagation()" />
+                        }
+                      } @else { <span aria-label="Sans objet">—</span> }
+                    </td>
+                    @if (grouping() === 'type') {
+                      <td class="extra">{{ share(row.group.share) }}</td>
+                    } @else {
+                      <td class="extra">
+                        @if (row.account?.position?.missing) {
+                          <button type="button" class="btn sm" (click)="editAccount(row.group.id); $event.stopPropagation()">Compléter</button>
+                        } @else if ((row.account?.position?.net ?? null) !== null) { {{ euro(row.account!.position.net!) }} }
+                        @else { <span aria-label="Non estimé">—</span> }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (grouping() === 'account') {
+              <button type="button" class="btn ghost new-account" (click)="addAccount()">+ Ajouter un compte</button>
+            }
+          </section>
+
+          @if (reminders().length > 0) {
+            <ul class="reminders" aria-label="À savoir" data-testid="home-reminders">
+              @for (reminder of reminders(); track reminder.id) {
+                <li>
+                  @if (reminder.envelopeId) {
+                    <button type="button" (click)="follow(reminder)">{{ reminder.text }}</button>
+                  } @else { <span>{{ reminder.text }}</span> }
+                  @if (reminder.detail) { <ui-info [text]="reminder.detail" /> }
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        @if (selected(); as row) {
+          <app-holding-panel
+            [group]="row.group" [assetType]="row.assetType" [account]="row.account"
+            [accountLabels]="accountLabels()" [labels]="labels()" [caption]="caption()"
+            (closed)="close()" (edit)="editAccount(row.group.id)" (updateValue)="updateValue(row.group.id)" />
+        }
+      </div>
+    }
+  }
+</div>

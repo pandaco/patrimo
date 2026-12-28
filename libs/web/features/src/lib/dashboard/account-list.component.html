@@ -11,15 +11,7 @@
           </select>
         </label>
       }
-      <a class="btn sm" routerLink="/wealth">Tout le patrimoine →</a>
     </div>
-
-    @for (reminder of reminders(); track reminder.id) {
-      <a class="reminder" routerLink="/wealth">
-        <strong>{{ reminder.title }}</strong>
-        <span>{{ reminder.body }}</span>
-      </a>
-    }
 
     <div class="card">
       <table>

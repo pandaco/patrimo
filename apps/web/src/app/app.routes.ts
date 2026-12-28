@@ -34,9 +34,7 @@ export const appRoutes: Route[] = [
       {
         path: 'dashboard',
         loadComponent: () =>
-          import('@patrimo/features').then(
-            (m) => m.DashboardComponent,
-          ),
+          import('@patrimo/features').then((m) => m.HomeComponent),
       },
       {
         path: 'tools',
@@ -45,6 +43,7 @@ export const appRoutes: Route[] = [
           import('@patrimo/features').then((m) => m.ToolsComponent),
       },
       {
+        // L'ancien tableau de bord, avec ses courbes et ses meilleures positions.
         path: 'tools/overview',
         loadComponent: () =>
           import('@patrimo/features').then((m) => m.DashboardComponent),

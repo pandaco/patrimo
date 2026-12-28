@@ -97,7 +97,8 @@ describe('PrivacyService', () => {
       privacy.toggle();
       TestBed.tick();
 
-      host.querySelector('#live')!.firstChild!.textContent = '1 000 €';
+      const text = host.querySelector('#live')?.firstChild as Text;
+      text.textContent = '1 000 €';
       await Promise.resolve();
 
       expect(host.querySelector('#live')?.classList.contains('privacy-mask')).toBe(true);

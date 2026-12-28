@@ -26,14 +26,6 @@
 
     <div class="field-row">
       <div class="field">
-        <label for="pref-uimode">Mode d'affichage</label>
-        <select id="pref-uimode" [ngModel]="uiMode()" (ngModelChange)="uiMode.set($event)">
-          <option value="simple">Simple — l'essentiel (5 pages)</option>
-          <option value="expert">Expert — tout afficher (12 pages)</option>
-        </select>
-        <div class="field-help">Le mode simple masque les outils avancés (performance, comparateur, calendrier…).</div>
-      </div>
-      <div class="field">
         <label for="pref-benchmark">Benchmark de référence</label>
         <select id="pref-benchmark" [ngModel]="benchmarkIsin()" (ngModelChange)="benchmarkIsin.set($event)">
           @for (e of etfCatalog(); track e.isin) {

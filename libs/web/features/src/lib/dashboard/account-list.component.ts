@@ -1,12 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { EnvelopeService, ExchangeRateService, PerformanceService, TransactionService, type Envelope } from '@patrimo/data-access';
 import { EnvGlyphComponent, EnvelopeDialogComponent } from '@patrimo/ui';
-import { taxReminders } from '../tax/envelope-tax';
+import { HouseholdService } from '../tax/household.service';
 import { ContributionSource, Household, taxPosition } from '../tax/tax-position';
 
-const HOUSEHOLD_KEY = 'patrimo.taxHousehold';
 const SOURCE_LABELS: Record<ContributionSource, string> = {
   declared: 'saisi',
   deposits: 'versements',
@@ -29,9 +28,8 @@ export class AccountListComponent {
   private readonly exchangeRate = inject(ExchangeRateService);
   private readonly dialog = inject(MatDialog);
 
-  protected readonly household = signal<Household>(
-    localStorage.getItem(HOUSEHOLD_KEY) === 'couple' ? 'couple' : 'single',
-  );
+  private readonly householdService = inject(HouseholdService);
+  protected readonly household = this.householdService.household;
   protected readonly sourceLabels = SOURCE_LABELS;
 
   protected readonly accounts = computed(() => {
@@ -64,12 +62,10 @@ export class AccountListComponent {
   });
 
   protected readonly hasLifeInsurance = computed(() => this.envelopes.all().some(e => e.glyph === 'av'));
-  protected readonly reminders = computed(() => taxReminders(this.envelopes.all()));
   protected readonly formatEuro = (n: number): string => this.exchangeRate.format(n, 0);
 
   protected setHousehold(household: Household): void {
-    this.household.set(household);
-    localStorage.setItem(HOUSEHOLD_KEY, household);
+    this.householdService.set(household);
   }
 
   protected edit(envelope: Envelope): void {

@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AlertService, AuthService, EnvelopeService, EtfService, ExchangeRateService, PERIOD_OPTIONS, PeriodService, PerformanceService, PreferencesService, TransactionService, etfCost, etfValue } from '@patrimo/data-access';
 import { AlertType, PerformancePeriod, PerformanceSeriesDto, WealthCategory, WealthReturnKey, WealthSeriesDto } from '@patrimo/contracts';
 import { SparklineComponent, TermComponent, TipDirective, VariationComponent, formatNumber, formatPercent } from '@patrimo/ui';
-import { AccountListComponent } from './account-list.component';
+import { alertRoute } from '../alerts/alert-route';
 import { PerfChartComponent } from './perf-chart.component';
 import { WealthChartComponent } from './wealth-chart.component';
 import { computeContributed } from './contributed';
@@ -38,7 +38,7 @@ function isParisMarketOpen(now: Date): boolean {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, AccountListComponent, PerfChartComponent, WealthChartComponent, SparklineComponent, TermComponent, TipDirective, VariationComponent],
+  imports: [RouterLink, PerfChartComponent, WealthChartComponent, SparklineComponent, TermComponent, TipDirective, VariationComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,15 +73,6 @@ export class DashboardComponent {
   constructor() {
     const timer = setInterval(() => this.nowTick.set(Date.now()), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
-
-    // First-time users land on the welcome flow instead of an empty
-    // dashboard. Only fires once the real preferences are loaded so the
-    // pessimistic default (onboardingDone: true) never causes a flash.
-    effect(() => {
-      if (!this.preferences.loading() && !this.preferences.current().onboardingDone && this.isEmpty()) {
-        this.router.navigateByUrl('/welcome');
-      }
-    });
   }
 
   protected readonly envAll       = this.envelopes.all;
@@ -360,16 +351,5 @@ export class DashboardComponent {
     await this.alerts.dismiss(id);
   }
 
-  protected alertRoute(type: AlertType): string {
-    switch (type) {
-      case 'CASH_IDLE':         return '/tools/dca';   // CTA « Lancer le DCA »
-      case 'PLAFOND_NEAR':      return '/wealth';
-      case 'DIVIDEND_RECENT':   return '/transactions';
-      case 'PEA_AGE_NEAR':      return '/wealth';
-      case 'USD_CONCENTRATION': return '/allocation';
-      case 'DCA_PENDING':       return '/transactions';
-      case 'ALLOCATION_DRIFT':  return '/allocation';  // CTA « Voir le plan de rééquilibrage »
-      default:                  return '/tools/alerts';
-    }
-  }
+  protected readonly alertRoute = alertRoute;
 }

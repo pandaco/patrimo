@@ -1,0 +1,76 @@
+<button type="button" class="veil" (click)="closed.emit()" tabindex="-1" aria-hidden="true"></button>
+<aside class="panel" aria-labelledby="holding-title" data-testid="holding-panel">
+  <header>
+    @if (assetType(); as type) { <ui-asset-icon [type]="type" /> }
+    @else if (account(); as envelope) { <ui-env-glyph [env]="envelope" [size]="38" /> }
+    <h2 id="holding-title">{{ group().label }}</h2>
+    <button type="button" class="btn icon ghost" (click)="closed.emit()" aria-label="Fermer le détail"><app-ico name="close" /></button>
+  </header>
+
+  <p class="value">{{ euro(group().value) }}</p>
+  @if (group().gain !== null && group().series.length > 0) {
+    <p class="period">
+      <b [class]="tone(group().gain)">{{ signed(group().gain!) }}@if (group().percent !== null) { · {{ percent(group().percent!) }} }</b> {{ caption() }}
+    </p>
+    <app-gain-curve class="curve" [labels]="labels()" [series]="group().series" [format]="signed" />
+  }
+
+  @if (account(); as envelope) {
+    <h3>Si tu retires tout @if (envelope.position.note && !envelope.position.missing) { <ui-info [text]="envelope.position.note" /> }</h3>
+    @if (envelope.position.missing) {
+      <p class="notice">{{ envelope.position.note }}</p>
+      <button type="button" class="btn primary" (click)="edit.emit()">Compléter</button>
+    } @else {
+      <dl>
+        @if (envelope.position.net !== null) {
+          <div><dt>Il te reste</dt><dd>{{ euro(envelope.position.net) }}</dd></div>
+          <div><dt>Impôt estimé</dt><dd>{{ euro(envelope.position.tax ?? 0) }}</dd></div>
+        }
+        @if (nextDate(); as date) {
+          <div><dt>{{ closesPlan() ? 'Retrait libre dès le' : 'Impôt réduit dès le' }}</dt><dd>{{ date }}</dd></div>
+        } @else {
+          <div><dt>Retrait</dt><dd>{{ envelope.position.availability }}</dd></div>
+        }
+      </dl>
+      @if (closesPlan()) { <p class="notice" role="note">Avant cette date, un retrait ferme ton PEA.</p> }
+      @if (envelope.position.inconsistent) { <p class="notice" role="note">La valeur est loin de ce que tu as versé : vérifie le compte.</p> }
+      @if (envelope.glyph === 'av') {
+        <label class="household">Impôts déclarés
+          <select [value]="household()" (change)="setHousehold($any($event.target).value)">
+            <option value="single" [selected]="household() === 'single'">seul(e)</option>
+            <option value="couple" [selected]="household() === 'couple'">en couple</option>
+          </select>
+        </label>
+      }
+    }
+  }
+
+  @if (!singleBalance()) {
+  <h3>Contenu</h3>
+  <ul>
+    @for (line of lines(); track line.id) {
+      <li>
+        <span class="what">
+          @if (line.isin) { <a routerLink="/portfolio" [queryParams]="{ isin: line.isin }">{{ line.label }}</a> }
+          @else { {{ line.label }} }
+          @if (subtitle(line); as text) { <small>{{ text }}</small> }
+        </span>
+        <span class="amounts">{{ euro(line.value) }}
+          @if (line.gain !== null && (line.capitalBase || line.gain)) { <small [class]="tone(line.gain)">{{ signed(line.gain) }}</small> }
+        </span>
+      </li>
+    } @empty { <li class="flat">Rien pour le moment.</li> }
+  </ul>
+  }
+  @if (unrealised() !== null) {
+    <p class="since">Depuis l’achat <b [class]="tone(unrealised())">{{ signed(unrealised()!) }}</b></p>
+  }
+
+  @if (account(); as envelope) {
+    <footer>
+      @if (manualValue()) { <button type="button" class="btn" (click)="updateValue.emit()">Mettre à jour la valeur</button> }
+      <button type="button" class="btn" (click)="edit.emit()">Modifier</button>
+      <a class="btn" [routerLink]="['/wealth', envelope.id]" data-testid="holding-panel-open">Tout voir</a>
+    </footer>
+  }
+</aside>
