@@ -46,6 +46,7 @@ export class UpdateTransactionDtoBody {
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  @Min(0)
   price?: number | null;
 
   @IsOptional()

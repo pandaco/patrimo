@@ -1,3 +1,4 @@
+import { ImportTransactionsResultDto } from '@patrimo/contracts';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
@@ -178,6 +179,11 @@ export class TransactionsComponent {
     })).sort((a, b) => Math.abs(b.cashBalance) - Math.abs(a.cashBalance));
   });
 
+  /** Enveloppes dont les achats dépassent les versements saisis (au centime près). */
+  protected readonly unfunded = computed(() => this.cashDetails().filter(row => row.cashBalance < -0.005));
+
+  protected readonly importReport = signal<ImportTransactionsResultDto | null>(null);
+
   private readonly exchangeRateService = inject(ExchangeRateService);
   // Exchange-aware: converts EUR-base amounts into the display currency.
   protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
@@ -249,12 +255,15 @@ export class TransactionsComponent {
   }
 
   protected downloadTemplate(): void {
-    const header = "date,type,envelope,etf,qty,price,fees,taxes,amount,transferId";
-    const example1 = "2024-01-15,DEPOSIT,pea,,,0,0,0,1000,";
-    const example2 = "2024-01-16,BUY,pea,IE00B5BMR087,2,450.50,0.99,0,901.99,";
-    const csvContent = `${header}\n${example1}\n${example2}\n`;
-    
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    // Mêmes colonnes que celles attendues par l'import ; « ; » s'ouvre directement dans Excel.
+    const envelope = this.envelopeService.all()[0]?.code ?? 'PEA';
+    const csvContent = [
+      'Date;Type;Enveloppe;ISIN ou ticker;Quantité;Prix;Frais;Taxes;Montant',
+      `15/01/2024;Versement;${envelope};;;;0;0;1000`,
+      `16/01/2024;Achat;${envelope};IE00B5BMR087;2;450,50;0,99;0;901,99`,
+    ].join('\n') + '\n';
+
+    const blob = new Blob(['\uFEFF', csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -269,10 +278,13 @@ export class TransactionsComponent {
     if (!file || this.importing()) return;
 
     this.importing.set(true);
+    this.importReport.set(null);
     try {
-      const { count, skipped } = await this.transactionService.importCsv(file);
+      const report = await this.transactionService.importCsv(file);
+      const { count, skipped } = report;
+      if (skipped > 0) this.importReport.set(report);
       const skipNote = skipped > 0 ? ` (${skipped} ligne${skipped > 1 ? 's' : ''} ignorée${skipped > 1 ? 's' : ''})` : '';
-      this.toasts.success(`${count} transactions importées${skipNote}.`);
+      this.toasts.success(`${count} opération${count > 1 ? 's' : ''} importée${count > 1 ? 's' : ''}${skipNote}.`);
     } catch (err) {
       console.error('Import failed', err);
       this.toasts.error('Erreur lors de l\'import CSV. Vérifie le format.');

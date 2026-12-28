@@ -74,11 +74,38 @@
     }
   </div>
 
+  @if (importReport(); as report) {
+    <div class="card" role="status" style="margin-bottom:12px;padding:14px 18px">
+      <div class="row">
+        <span class="small">
+          <b>Dernier import :</b> {{ report.count }} ajoutée(s), {{ report.duplicates }} déjà présente(s),
+          {{ report.errors.length }} refusée(s).
+        </span>
+        <button class="btn sm ghost" style="margin-left:auto" (click)="importReport.set(null)">Fermer</button>
+      </div>
+      @if (report.errors.length > 0) {
+        <ul class="muted small" style="margin:8px 0 0;padding-left:18px">
+          @for (error of report.errors.slice(0, 20); track error.line) {
+            <li>Ligne {{ error.line }} : {{ error.reason }}</li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
   <!-- CONSISTENCY BANNER -->
   <div class="card" style="margin-bottom:20px;padding:14px 18px;background:var(--paper-2);border:1px dashed var(--rule)">
     <div class="row">
-      <span class="pill gain"><span class="dot"></span>Cohérence OK</span>
-      <span class="muted small">Solde cash recalculé = somme des opérations · Aucun écart détecté</span>
+      @if (unfunded().length === 0) {
+        <span class="pill gain"><span class="dot"></span>Cohérence OK</span>
+        <span class="muted small">Chaque achat est couvert par un versement ou une vente.</span>
+      } @else {
+        <span class="pill"><span class="dot"></span>À compléter</span>
+        <span class="muted small">
+          {{ unfunded().length }} enveloppe{{ unfunded().length > 1 ? 's ont' : ' a' }} des achats sans versement saisi :
+          ajoute les virements pour suivre tes apports et ton cash.
+        </span>
+      }
       <button class="btn sm ghost" style="margin-left:auto" (click)="showCashDetails.set(!showCashDetails())">
         {{ showCashDetails() ? 'Fermer ↑' : 'Détails ↓' }}
       </button>

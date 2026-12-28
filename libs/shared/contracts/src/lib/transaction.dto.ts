@@ -40,3 +40,11 @@ export interface CreateTransactionDto {
 }
 
 export type UpdateTransactionDto = Partial<CreateTransactionDto>;
+
+export interface ImportTransactionsResultDto {
+  count: number;
+  skipped: number;
+  /** Lignes déjà présentes, ignorées (comprises dans `skipped`). */
+  duplicates: number;
+  errors: { line: number; reason: string }[];
+}

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -17,7 +18,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
-import { TransactionDto } from '@patrimo/contracts';
+import { ImportTransactionsResultDto, TransactionDto } from '@patrimo/contracts';
 import { SessionGuard } from '../auth/session.guard';
 import { SessionUser } from '../auth/session-user.decorator';
 import { AuthUser } from '../auth/types';
@@ -76,12 +77,13 @@ export class TransactionController {
 
   @Post('import')
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 1_000_000 } }))
   import(
     @SessionUser() user: AuthUser,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     @UploadedFile() file: any,
-  ): Promise<{ count: number; skipped: number }> {
+  ): Promise<ImportTransactionsResultDto> {
+    if (!file) throw new BadRequestException('Missing file');
     return this.transactions.importCsv(user.id, file.buffer.toString());
   }
 

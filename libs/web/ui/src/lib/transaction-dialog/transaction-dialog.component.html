@@ -72,20 +72,28 @@
         <select id="transaction-etf" [ngModel]="etfIsin()" (ngModelChange)="etfIsin.set($event)">
           @for (etf of etfs(); track etf.isin) {
             <option [value]="etf.isin">
-              {{ etf.ticker }} — {{ etf.name }}{{ (!etf.pea && selectedEnv()?.code === 'PEA') ? '  · ⚠ non éligible PEA' : '' }}
+              {{ etf.ticker }} — {{ etf.name }}{{ (!etf.pea && selectedEnv()?.glyph === 'pea') ? '  · ⚠ non éligible PEA' : '' }}
             </option>
           }
         </select>
-        @if (selectedEtf() && selectedEnv()?.code === 'PEA' && !selectedEtf()!.pea) {
+        @if (selectedEtf() && selectedEnv()?.glyph === 'pea' && !selectedEtf()!.pea) {
           <div class="field-help" style="color:var(--loss)">
             ⚠ {{ selectedEtf()!.ticker }} n'est pas éligible PEA. Choisis CTO ou un ETF de substitution.
           </div>
         }
         @if (selectedEtf()) {
           <div class="field-help">
-            Dernier cours {{ formatEuro(selectedEtf()!.price, 2) }} · <span title="TER (Total Expense Ratio) : Frais de gestion annuels prélevés automatiquement par l'émetteur de l'ETF. Plus c'est bas, mieux c'est !" style="cursor:help;border-bottom:1px dotted var(--ink-3)">TER {{ formatPercentRaw(selectedEtf()!.ter, 2) }}</span> · {{ selectedEtf()!.distrib }}
+            @if (selectedEtf()!.price > 0) { Dernier cours {{ formatEuro(selectedEtf()!.price, 2) }} · }
+            <span title="TER (Total Expense Ratio) : Frais de gestion annuels prélevés automatiquement par l'émetteur de l'ETF. Plus c'est bas, mieux c'est !" style="cursor:help;border-bottom:1px dotted var(--ink-3)">TER {{ formatPercentRaw(selectedEtf()!.ter, 2) }}</span> · {{ selectedEtf()!.distrib }}
           </div>
         }
+      </div>
+    }
+
+    @if (selectedEnv()?.glyph === 'av') {
+      <div class="field-help" data-testid="av-help" style="margin-bottom:12px">
+        Fonds euros : saisis tes versements en « Dépôt », puis le montant net crédité chaque année en « Intérêts ».
+        Unité de compte ou FCPR : une ligne « Achat » (coche « Support non coté » en ajoutant un FCPR).
       </div>
     }
 
@@ -99,7 +107,7 @@
         <div class="field">
           <label for="transaction-price">Prix unitaire (€)</label>
           <input id="transaction-price" type="number" step="0.01" class="num-input" [ngModel]="price()" (ngModelChange)="price.set($event)" />
-          @if (selectedEtf()) {
+          @if (selectedEtf() && selectedEtf()!.price > 0) {
             <div class="field-help">Prix live à l'instant : {{ formatEuro(selectedEtf()!.price, 2) }}</div>
           }
         </div>

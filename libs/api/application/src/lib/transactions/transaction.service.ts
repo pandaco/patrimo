@@ -1,8 +1,9 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { EtfRepository, EnvelopeRepository, Transaction, TransactionRepository, TransactionSeed, TransactionType } from '@patrimo/api-domain';
-import { CreateTransactionDto, CreateTransferDto, TransactionDto, TransactionTypeDto, UpdateTransactionDto } from '@patrimo/contracts';
+import { CreateTransactionDto, CreateTransferDto, ImportTransactionsResultDto, TransactionDto, TransactionTypeDto, UpdateTransactionDto } from '@patrimo/contracts';
 import { ETF_REPOSITORY, ENVELOPE_REPOSITORY, TRANSACTION_REPOSITORY } from '@patrimo/infrastructure';
+import { parseTransactionCsv } from './transaction-csv';
 
 function toDto(transaction: Transaction): TransactionDto {
   return {
@@ -34,23 +35,15 @@ function toPatch(input: UpdateTransactionDto): Partial<TransactionSeed> {
   return patch;
 }
 
-function parseCsvLine(line: string): string[] {
-  const result: string[] = [];
-  let current = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-    if (char === '"') {
-      inQuotes = !inQuotes;
-    } else if (char === ',' && !inQuotes) {
-      result.push(current.trim());
-      current = '';
-    } else {
-      current += char;
-    }
-  }
-  result.push(current.trim());
-  return result.map(val => val.replace(/^"|"$/g, '').trim());
+function duplicateKey(transaction: TransactionSeed): string {
+  return [
+    transaction.envelopeId,
+    transaction.date.toISOString().slice(0, 10),
+    transaction.type,
+    transaction.etfIsin ?? '',
+    Number(transaction.quantity).toFixed(6),
+    Number(transaction.amount).toFixed(2),
+  ].join('|');
 }
 
 @Injectable()
@@ -66,7 +59,16 @@ export class TransactionService {
     return rows.map(toDto);
   }
 
+  /** Le dépôt ne filtre que `userId` : l'enveloppe visée doit aussi appartenir à l'appelant. */
+  private async assertOwnsEnvelope(userId: string, envelopeId: string): Promise<void> {
+    const owned = await this.envelopes.findByUserId(userId);
+    if (!owned.some(envelope => envelope.id === envelopeId)) {
+      throw new BadRequestException('Unknown envelope');
+    }
+  }
+
   async create(userId: string, input: CreateTransactionDto): Promise<TransactionDto> {
+    await this.assertOwnsEnvelope(userId, input.envelopeId);
     const created = await this.transactions.create({
       userId,
       envelopeId: input.envelopeId,
@@ -84,6 +86,7 @@ export class TransactionService {
   }
 
   async update(id: string, userId: string, input: UpdateTransactionDto): Promise<TransactionDto | null> {
+    if (input.envelopeId !== undefined) await this.assertOwnsEnvelope(userId, input.envelopeId);
     const updated = await this.transactions.updateForUser(id, userId, toPatch(input));
     return updated ? toDto(updated) : null;
   }
@@ -153,69 +156,58 @@ export class TransactionService {
     return header + lines.join('\n');
   }
 
-  async importCsv(userId: string, csv: string): Promise<{ count: number; skipped: number }> {
-    const lines = csv.split('\n').map(l => l.trim()).filter(Boolean);
-    const [userEnvelopes, allEtfs] = await Promise.all([
+  /**
+   * Import idempotent : une ligne déjà présente (même enveloppe, date, type,
+   * instrument, quantité et montant) est ignorée, autant de fois qu'elle
+   * existe en base — deux achats identiques le même jour restent possibles.
+   */
+  async importCsv(userId: string, csv: string): Promise<ImportTransactionsResultDto> {
+    const [userEnvelopes, allEtfs, existing] = await Promise.all([
       this.envelopes.findByUserId(userId),
       this.etfs.findAll(),
+      this.transactions.findByUserId(userId),
     ]);
 
-    const envMap = new Map(userEnvelopes.map(e => [e.code, e.id]));
-    const etfMap = new Map(allEtfs.map(e => [e.ticker, e.isin]));
+    const envelopeIds = new Map<string, string>();
+    for (const envelope of userEnvelopes) envelopeIds.set(envelope.label.toLowerCase(), envelope.id);
+    for (const envelope of userEnvelopes) envelopeIds.set(envelope.code.toLowerCase(), envelope.id);
+    const isins = new Map<string, string>();
+    for (const etf of allEtfs) isins.set(etf.ticker.toLowerCase(), etf.isin);
+    for (const etf of allEtfs) isins.set(etf.isin.toLowerCase(), etf.isin);
 
-    const positionTypes = new Set<TransactionType>(['BUY', 'SELL']);
-    let count = 0;
-    let skipped = 0;
-    for (const line of lines) {
-      const parsed = parseCsvLine(line);
-      if (parsed.length === 0 || parsed[0].toLowerCase() === 'date') continue;
-
-      // 9 columns since the taxes column shipped; 8-column exports from
-      // older versions are still accepted (taxes default to 0).
-      const [date, type, envCode, ticker, qty, price, fees, col8, col9] = parsed;
-      const hasTaxes = parsed.length >= 9;
-      const taxesRaw = hasTaxes ? col8 : '0';
-      const amountRaw = hasTaxes ? col9 : col8;
-
-      const envelopeId = envMap.get(envCode);
-      if (!envelopeId) { skipped++; continue; }
-
-      const etfIsin   = ticker ? etfMap.get(ticker) : null;
-      const txType    = type as TransactionType;
-      const quantity  = parseFloat(qty)      || 0;
-      const fee       = parseFloat(fees)     || 0;
-      const tax       = parseFloat(taxesRaw) || 0;
-      const amt       = parseFloat(amountRaw) || 0;
-      const parsedDate = new Date(date);
-
-      // For BUY/SELL the qty and amount must both be strictly positive — a
-      // zero-qty or zero-amount row would produce an undefined cost basis
-      // when downstream FIFO math divides by qty. Other types (DEPOSIT,
-      // WITHDRAWAL, DIVIDEND, INTEREST) only need a positive amount.
-      const needsLot = positionTypes.has(txType);
-      const invalid =
-        Number.isNaN(parsedDate.getTime()) ||
-        amt <= 0 ||
-        (needsLot && quantity <= 0) ||
-        (needsLot && !etfIsin);
-      if (invalid) { skipped++; continue; }
-
-      await this.transactions.create({
-        userId,
-        envelopeId,
-        etfIsin: etfIsin ?? null,
-        type: txType,
-        date: parsedDate,
-        quantity,
-        price: price ? parseFloat(price) : null,
-        fees: fee,
-        taxes: tax,
-        amount: amt,
-        transferId: null,
-      });
-      count++;
+    const known = new Map<string, number>();
+    for (const transaction of existing) {
+      const key = duplicateKey(transaction);
+      known.set(key, (known.get(key) ?? 0) + 1);
     }
 
-    return { count, skipped };
+    const { rows, errors } = parseTransactionCsv(csv);
+    const seeds: TransactionSeed[] = [];
+    let duplicates = 0;
+    for (const { line, envelope, instrument, ...row } of rows) {
+      const envelopeId = envelopeIds.get(envelope.toLowerCase());
+      const etfIsin = instrument ? isins.get(instrument.toLowerCase()) : undefined;
+      if (!envelopeId) {
+        errors.push({ line, reason: `enveloppe inconnue « ${envelope} »` });
+        continue;
+      }
+      if (instrument && !etfIsin) {
+        errors.push({ line, reason: `instrument absent du catalogue « ${instrument} »` });
+        continue;
+      }
+      const seed: TransactionSeed = { ...row, userId, envelopeId, etfIsin: etfIsin ?? null, transferId: null };
+      const key = duplicateKey(seed);
+      const remaining = known.get(key) ?? 0;
+      if (remaining > 0) {
+        known.set(key, remaining - 1);
+        duplicates++;
+        continue;
+      }
+      seeds.push(seed);
+    }
+
+    if (seeds.length > 0) await this.transactions.createMany(seeds);
+    errors.sort((a, b) => a.line - b.line);
+    return { count: seeds.length, skipped: errors.length + duplicates, duplicates, errors };
   }
 }
