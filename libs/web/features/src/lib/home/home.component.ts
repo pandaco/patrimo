@@ -4,7 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AssetTypeDto } from '@patrimo/contracts';
 import {
-  EnvelopeService, EtfService, PERIOD_OPTIONS, PeriodService, PreferencesService,
+  EnvelopeService, EtfService, PERIOD_OPTIONS, PeriodService,
   TransactionService, WealthOverviewService, contributionsByAccount,
 } from '@patrimo/data-access';
 import {
@@ -50,7 +50,6 @@ export class HomeComponent {
   private readonly envelopes = inject(EnvelopeService);
   private readonly etfs = inject(EtfService);
   private readonly transactions = inject(TransactionService);
-  private readonly preferences = inject(PreferencesService);
   private readonly money = inject(MoneyService);
   private readonly household = inject(HouseholdService).household;
   private readonly dialog = inject(MatDialog);
@@ -130,12 +129,6 @@ export class HomeComponent {
   });
 
   constructor() {
-    // Première visite : l'accueil guidé, une fois les vraies préférences connues.
-    effect(() => {
-      if (this.state() === 'empty' && !this.preferences.loading() && !this.preferences.current().onboardingDone) {
-        this.router.navigateByUrl('/welcome');
-      }
-    });
     // `?account=` et `?fund=` ouvrent un détail, depuis la recherche ou un ancien favori.
     effect(() => {
       const account = this.query().get('account');

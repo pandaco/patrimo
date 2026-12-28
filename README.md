@@ -28,6 +28,7 @@ Référence exhaustive des commandes `npm run …` : [`docs/commands.md`](docs/c
 |---|---|
 | [`docs/dev-setup.md`](docs/dev-setup.md) | Installation locale, Docker, OAuth Google, structure du projet, problèmes courants |
 | [`docs/commands.md`](docs/commands.md) | Toutes les commandes npm — démarrer, build, test, lint, Docker, release, combinaisons |
+| [`docs/page-classification.md`](docs/page-classification.md) | Les pages de l'application et la question à laquelle chacune répond |
 | [`design/README.md`](design/README.md) | Prototype HTML/JSX d'origine, antérieur à la refonte de décembre 2026 |
 
 > Documentation interne (planification, modèles de données, état d'avancement, port plan Angular) : `tmp/` — gitignored, non distribuée.
@@ -49,12 +50,10 @@ patrimo/
 │   │   ├── infrastructure/   # Adapters TypeORM, OAuth, Redis, Yahoo/JustETF + migrations
 │   │   └── shared/
 │   ├── web/
-│   │   ├── ui/               # Composants atomiques (bar, donut, sparkline, toast, …)
+│   │   ├── ui/               # Composants atomiques (bar, info, loader, toast, …)
 │   │   ├── data-access/      # Services httpResource + signals
-│   │   └── features/         # Pages routées (dashboard, patrimoine, portefeuille,
-│   │                         #   passifs, transactions, allocation, performance,
-│   │                         #   analyses, bilan, DCA, calendrier, comparateur,
-│   │                         #   alertes, glossaire, préférences, …)
+│   │   └── features/         # Pages routées (accueil, opérations, investir, analyse,
+│   │                         #   objectifs, alertes, bilan, réglages, aide)
 │   └── shared/contracts/     # DTOs partagés web ↔ api
 ├── design/                   # Prototype de référence visuelle
 ├── docs/                     # Documentation publique (+ docs/adr/ — décisions)

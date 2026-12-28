@@ -30,6 +30,7 @@ weighted-average but went FIFO because…") belong here, not in code comments.
 | 006 | [Life insurance: AV cash counts as fonds euros](./006-life-insurance-cash-is-fonds-euros.md) | Accepted |
 | 007 | [Manual valuations for unquoted funds](./007-manual-valuations.md) | Accepted |
 | 008 | [The home total counts every account, cash included](./008-cash-and-every-account-in-the-total.md) | Accepted |
+| 009 | [One source of figures, fewer pages](./009-one-source-of-figures-fewer-pages.md) | Accepted |
 
 ## When to write an ADR
 

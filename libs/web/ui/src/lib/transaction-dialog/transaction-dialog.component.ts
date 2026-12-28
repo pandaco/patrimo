@@ -31,7 +31,7 @@ type TransactionTypeEntry = { id: DialogTransactionType; label: string; sym: str
 const TRANSACTION_TYPES: TransactionTypeEntry[] = [
   { id: 'BUY',        label: 'Achat',     sym: '+' },
   { id: 'SELL',       label: 'Vente',     sym: '−' },
-  { id: 'DEPOSIT',    label: 'Dépôt',     sym: '↘' },
+  { id: 'DEPOSIT',    label: 'Versement', sym: '↘' },
   { id: 'WITHDRAWAL', label: 'Retrait',   sym: '↗' },
   { id: 'DIVIDEND',   label: 'Dividende', sym: '€' },
   { id: 'INTEREST',   label: 'Intérêts',  sym: '%' },

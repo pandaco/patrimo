@@ -29,6 +29,6 @@ ADR 005 limited the displayed wealth to securities and livrets. Uninvested cash 
 
 ## Consequences
 
-- The home total is larger than the one of the detailed view (`/tools/overview`), « Mes positions » and the performance page, which keep the scope of ADR 005. The home page is the reference for "how much do I have".
+- At first the detailed view, « Mes positions » and the performance page kept the scope of ADR 005 and showed a smaller total. [ADR 009](009-one-source-of-figures-fewer-pages.md) removed them: every page now shows these figures.
 - Fees count on both sides of a trade: they raise the cost of a purchase and lower the proceeds of a sale. For an account whose deposits are all recorded, gain since the first operation = value − net deposits.
 - Non-goals: tax is not part of the gain. It has its own column, « Après impôt », in the by-account view.

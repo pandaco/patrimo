@@ -6,11 +6,3 @@ export function safeValue<T>(resource: { value: () => T | undefined }, fallback:
     return fallback;
   }
 }
-
-export function safeValueOrUndefined<T>(resource: { value: () => T | undefined }): T | undefined {
-  try {
-    return resource.value();
-  } catch {
-    return undefined;
-  }
-}

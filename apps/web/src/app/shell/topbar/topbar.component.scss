@@ -8,6 +8,12 @@
 
 .back { margin-left: -14px; color: var(--ink-3); }
 
+// Sur un téléphone, la flèche suffit ; le nom de la page reste lu par un lecteur d'écran.
+@include respond-below(sm) {
+  .back { min-width: 44px; min-height: 44px; margin-left: -10px; font-size: 19px; }
+  .back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
 .btn.icon { font-size: 19px; }
 .refreshing app-ico { animation: rotate 0.8s linear infinite; }
 

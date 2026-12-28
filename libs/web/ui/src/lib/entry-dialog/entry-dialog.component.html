@@ -53,7 +53,7 @@
 
       @if (isTrade()) {
         <div class="wide support">
-          <label>Support
+          <label>Fonds
             <select name="support" data-testid="entry-support" [ngModel]="isin()" (ngModelChange)="isin.set($event)">
               @for (item of supports(); track item.isin) { <option [value]="item.isin">{{ item.name }} ({{ item.ticker }})</option> }
             </select>

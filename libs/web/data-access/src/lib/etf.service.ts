@@ -9,13 +9,6 @@ import { safeValue } from './safe';
 import { Etf } from './models';
 
 export const etfValue  = (e: Etf) => e.qty * e.price;
-export const etfCost   = (e: Etf) => e.qty * e.pru;
-export const etfPnl    = (e: Etf) => etfValue(e) - etfCost(e);
-export const etfPnlPct = (e: Etf) => {
-  const cost = etfCost(e);
-  return cost ? etfValue(e) / cost - 1 : 0;
-};
-export const etfDayPct = (e: Etf) => (e.prev ? e.price / e.prev - 1 : 0);
 
 function fromCatalog(d: EtfDto): Etf {
   return {
@@ -95,13 +88,6 @@ export class EtfService {
 
   readonly loading = computed(() => this.catalogResource.isLoading() || this.portfolioResource.isLoading());
   readonly error   = computed(() => this.catalogResource.error() ?? this.portfolioResource.error());
-
-  private readonly sparksResource = httpResource<Record<string, number[]>>(
-    () => (this.auth.isAuthenticated() ? `${this.baseUrl}/portfolio/sparks` : undefined),
-    { defaultValue: {} },
-  );
-
-  readonly sparks = computed(() => safeValue(this.sparksResource, {}));
 
   /** Appelé après chaque écriture : les montants calculés ailleurs suivent aussi. */
   reload(): void {

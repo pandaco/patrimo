@@ -95,7 +95,7 @@
       <dl>
         <div><dt>Intérêts et dividendes reçus</dt><dd [class]="money.tone(yearly().income)">{{ money.signed(yearly().income) }}</dd></div>
         <div>
-          <dt>Gains sur tes ventes <ui-info text="La différence entre le prix de vente et le prix d’achat, frais compris, pour ce que tu as vendu cette année." /></dt>
+          <dt>{{ yearly().sales < 0 ? 'Pertes' : 'Gains' }} sur tes ventes <ui-info text="La différence entre le prix de vente et le prix d’achat, frais compris, pour ce que tu as vendu cette année." /></dt>
           <dd [class]="money.tone(yearly().sales)">{{ money.signed(yearly().sales) }}</dd>
         </div>
         <div>

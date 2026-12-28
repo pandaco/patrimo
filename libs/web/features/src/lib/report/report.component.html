@@ -13,12 +13,13 @@
     <section class="card">
       <h2>Par compte</h2>
       <table>
-        <thead><tr><th scope="col">Compte</th><th scope="col">Valeur</th><th scope="col">Versé</th><th scope="col">Gain depuis l’ouverture</th></tr></thead>
+        <thead><tr><th scope="col">Compte</th><th scope="col">Valeur</th><th scope="col">Versé</th><th scope="col">Retiré</th><th scope="col">Gain depuis l’ouverture</th></tr></thead>
         <tbody>
           @for (account of accounts(); track account.id) {
             <tr>
               <th scope="row">{{ account.label }}</th><td>{{ money.euro(account.value) }}</td>
               <td>{{ account.paidIn === null ? '—' : money.euro(account.paidIn) }}</td>
+              <td>{{ account.withdrawn > 0 ? money.euro(account.withdrawn) : '—' }}</td>
               <td [class]="money.tone(account.sinceOpening)">{{ account.sinceOpening === null ? '—' : money.signed(account.sinceOpening) }}</td>
             </tr>
           }
@@ -42,7 +43,7 @@
         <tbody>
           <tr><th scope="row">Gains imposables cette année</th><td>{{ money.signed(tax().taxableRealizedYtd) }}</td></tr>
           <tr><th scope="row">Impôt à prévoir</th><td>{{ money.euro(tax().pfuTotal) }}</td></tr>
-          <tr><th scope="row">Gains non imposés tant que tu ne retires pas (PEA, assurance vie)</th><td>{{ money.signed(tax().deferredRealizedYtd) }}</td></tr>
+          <tr><th scope="row">{{ tax().deferredRealizedYtd < 0 ? 'Pertes sur tes ventes en PEA et assurance vie, sans effet sur l’impôt' : 'Gains non imposés tant que tu ne retires pas (PEA, assurance vie)' }}</th><td>{{ money.signed(tax().deferredRealizedYtd) }}</td></tr>
         </tbody>
       </table>
       <p>À vérifier avec le relevé fiscal de ta banque.</p>

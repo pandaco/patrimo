@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { PreferencesService, WealthOverviewService } from '@patrimo/data-access';
 import { InfoComponent } from '@patrimo/ui';
 import { MoneyService } from '../shared/money.service';
-import { computeProjection } from './projection';
+import { computeProjection, milestones } from './projection';
 
 const MARGIN = 2;
 
@@ -78,10 +78,9 @@ export class FutureComponent {
     const highest = points[years].value || 1;
     const lowRate = Math.max(0, rate - MARGIN);
     const highRate = rate + MARGIN;
-    const steps = [...new Set([1, 2, 3, 4].map(quarter => Math.round((years * quarter) / 4)))].filter(year => year > 0);
     return {
       value: points[years].value, low: at(lowRate)[years].value, high: at(highRate)[years].value, lowRate, highRate,
-      steps: steps.map(year => ({
+      steps: milestones(years).map(year => ({
         year,
         label: `Dans ${year} an${year > 1 ? 's' : ''}`,
         value: points[year].value,

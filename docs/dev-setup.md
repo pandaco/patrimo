@@ -186,9 +186,9 @@ patrimo/
 │   └── web-e2e/          # E2E Playwright (via /api/auth/dev-login)
 ├── libs/
 │   ├── web/
-│   │   ├── ui/           # Composants atomiques (bar, donut, sparkline, toast, …)
+│   │   ├── ui/           # Composants atomiques (bar, info, loader, toast, …)
 │   │   ├── data-access/  # Services Angular (httpResource + signals)
-│   │   └── features/     # Pages routées (dashboard, wealth, portfolio, …)
+│   │   └── features/     # Pages routées (home, transactions, invest, analysis, …)
 │   ├── api/
 │   │   ├── domain/       # Entités + ports (hexagonal, TS pur)
 │   │   ├── application/  # Use-cases + controllers + auth

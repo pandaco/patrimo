@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeProjection } from './projection';
+import { computeProjection, milestones } from './projection';
 
 describe('computeProjection', () => {
   it('returns one point per year plus year 0, starting at the initial value', () => {
@@ -24,5 +24,13 @@ describe('computeProjection', () => {
   it('derives swrMonthly as 4%/yr of the projected value', () => {
     const points = computeProjection(100_000, 0, 0, 1);
     expect(points[0].swrMonthly).toBeCloseTo((100_000 * 0.04) / 12, 2);
+  });
+});
+
+describe('milestones', () => {
+  it.each([
+    [0, []], [1, [1]], [3, [1, 2, 3]], [8, [2, 4, 6, 8]], [13, [5, 10, 13]], [25, [5, 10, 15, 20, 25]], [40, [10, 20, 30, 40]],
+  ])('stops at round years up to %i', (years, expected) => {
+    expect(milestones(years)).toEqual(expected);
   });
 });

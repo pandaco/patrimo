@@ -42,3 +42,10 @@ export function computeProjection(
 
   return points;
 }
+
+/** Des repères ronds jusqu'à l'échéance : 5, 10, 15, 20 et 25 ans plutôt que 6, 13, 19 et 25. */
+export function milestones(years: number): number[] {
+  const step = years <= 5 ? 1 : years <= 10 ? 2 : years <= 25 ? 5 : 10;
+  const rounded = Array.from({ length: Math.ceil(years / step) - 1 }, (_, index) => (index + 1) * step);
+  return years > 0 ? [...rounded, years] : [];
+}

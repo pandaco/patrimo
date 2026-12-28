@@ -28,20 +28,6 @@ export interface Envelope {
   updatedOn?: string;
 }
 
-export type LiabilityKind = 'mortgage' | 'consumer_loan' | 'other';
-
-export interface Liability {
-  id: string;
-  label: string;
-  kind: LiabilityKind;
-  initialAmount: number;
-  currentBalance: number;
-  ratePct: number;
-  monthlyPayment: number;
-  startDate: string;
-  endDate: string | null;
-}
-
 export interface EtfExposureBreakdown {
   geography: Record<string, number>;
   sector: Record<string, number>;
@@ -97,13 +83,6 @@ export interface TransactionLabel {
   dir: '+' | '−';
 }
 
-export interface Targets {
-  strategic: { stocks: number; bonds: number };
-  tactic: { core: number; satellite: number; bonds: number };
-  etf: Record<string, number>;
-  envelope: Record<string, number>;
-}
-
 export interface Alert {
   id: string;
   type: string;
@@ -114,34 +93,4 @@ export interface Alert {
   date: string;
   read: boolean;
   dismissed: boolean;
-}
-
-export interface Dividend {
-  date: string;
-  etf: string | null;
-  amount: number | null;
-  envelope: string;
-  status: string;
-  marker?: boolean;
-}
-
-export interface GlossaryEntry {
-  term: string;
-  title: string;
-  body: string;
-  example: string;
-}
-
-export interface Broker {
-  id: string;
-  name: string;
-  pea: boolean;
-  cto: boolean;
-  av: boolean;
-  per: boolean;
-}
-
-export interface Exposure {
-  key: string;
-  pct: number;
 }

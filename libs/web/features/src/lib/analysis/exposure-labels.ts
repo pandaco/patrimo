@@ -29,7 +29,7 @@ export interface ExposureRow { label: string; share: number }
 const isOther = (label: string) => /^(others?|autres?|unknown|n\/a)$/i.test(label);
 
 /**
- * Les plus grosses parts, en français, un nom par pays ou secteur. Ce qui manque
+ * Les parts reçues vont de 0 à 1, celles rendues de 0 à 100. Les plus grosses parts, en français, un nom par pays ou secteur. Ce qui manque
  * (or, petites parts, fonds sans détail) est regroupé pour que le total fasse 100.
  */
 export function exposureRows(exposure: readonly ExposureDto[], kind: ExposureKind, limit = 6): ExposureRow[] {
@@ -37,7 +37,7 @@ export function exposureRows(exposure: readonly ExposureDto[], kind: ExposureKin
   const shares = new Map<string, number>();
   for (const { key, pct } of exposure) {
     const known = names[key.trim().toLowerCase().replace(/_/g, ' ')] ?? key.trim();
-    if (!isOther(known)) shares.set(known, (shares.get(known) ?? 0) + pct);
+    if (!isOther(known)) shares.set(known, (shares.get(known) ?? 0) + pct * 100);
   }
   const rows = [...shares].map(([label, share]) => ({ label, share })).sort((a, b) => b.share - a.share).slice(0, limit);
   const rest = 100 - rows.reduce((sum, row) => sum + row.share, 0);

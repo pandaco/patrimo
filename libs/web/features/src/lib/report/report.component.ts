@@ -37,6 +37,7 @@ export class ReportComponent {
     return groupByAccount([...this.overview.lines()], accounts).map(group => ({
       ...group,
       paidIn: contributions.get(group.id)?.payments?.paidIn ?? null,
+      withdrawn: contributions.get(group.id)?.payments?.withdrawn ?? 0,
       sinceOpening: contributions.get(group.id)?.gain ?? null,
     }));
   });

@@ -5,7 +5,7 @@
       #queryInput
       type="search"
       class="search-query"
-      placeholder="Rechercher ETF, ISIN, compte, transaction…"
+      placeholder="Un compte, un fonds, une opération…"
       autocomplete="off"
       spellcheck="false"
       [ngModel]="query()"
@@ -53,7 +53,7 @@
   } @else {
     <div class="search-hint search-hint--empty">
       <span>Rechercher dans</span>
-      <span class="pill">ETF / ISIN</span>
+      <span class="pill">Fonds</span>
       <span class="pill">Comptes</span>
       <span class="pill">Opérations</span>
     </div>

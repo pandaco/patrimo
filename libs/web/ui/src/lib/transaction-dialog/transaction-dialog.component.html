@@ -92,7 +92,7 @@
 
     @if (selectedEnv()?.glyph === 'av') {
       <div class="field-help" data-testid="av-help" style="margin-bottom:12px">
-        Fonds euros : saisis tes versements en « Dépôt », puis le montant net crédité chaque année en « Intérêts ».
+        Fonds euros : saisis tes versements en « Versement », puis le montant net crédité chaque année en « Intérêts ».
         Unité de compte ou FCPR : une ligne « Achat » (coche « Support non coté » en ajoutant un FCPR).
       </div>
     }
@@ -186,7 +186,7 @@
         </div>
       } @else {
         <div class="recap-line">
-          <span>{{ type() === 'DEPOSIT' ? 'Dépôt' : 'Mouvement' }} sur {{ selectedEnv()?.label || '' }}</span>
+          <span>{{ type() === 'DEPOSIT' ? 'Versement' : 'Opération' }} sur {{ selectedEnv()?.label || '' }}</span>
           <b>{{ formatEuro(amount() ?? 0, 2) }}</b>
         </div>
       }

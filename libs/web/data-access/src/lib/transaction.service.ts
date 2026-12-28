@@ -6,7 +6,7 @@ import { API_BASE_URL } from './api-base-url';
 import { safeValue } from './safe';
 import { AuthService } from './auth.service';
 import { EtfService } from './etf.service';
-import { TRANSACTION_LABELS } from './mock-data';
+import { TRANSACTION_LABELS } from './transaction-labels';
 import { Transaction, TransactionLabel, TransactionType } from './models';
 
 function fromDto(d: TransactionDto): Transaction {

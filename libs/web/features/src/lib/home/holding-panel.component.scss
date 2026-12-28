@@ -34,7 +34,7 @@ dd { margin: 0; font-weight: 600; text-align: right; }
   &::after { content: '›'; display: inline-block; margin-left: 8px; color: var(--ink-3); transition: transform 160ms var(--ease-out); }
   &[aria-expanded='true']::after { transform: rotate(90deg); }
 }
-.fund { display: grid; gap: 10px; padding: 2px 12px 12px; margin-bottom: 8px; border: 0; border-radius: var(--r); background: var(--paper); > dl > div:first-child { border-top: 0; } }
+.fund { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 2px 12px 12px; margin-bottom: 8px; border: 0; border-radius: var(--r); background: var(--paper); > dl > div:first-child { border-top: 0; } }
 .links { display: flex; flex-wrap: wrap; gap: 8px; .btn { text-decoration: none; } }
 .amounts { flex-shrink: 0; font-weight: 600; text-align: right; }
 small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-3); }

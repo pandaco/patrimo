@@ -1,7 +1,7 @@
 <header class="topbar" role="banner">
   @if (parent(); as page) {
     <a class="btn ghost back" [routerLink]="page.route" data-testid="navigation-back">
-      <app-ico name="back" aria-hidden="true" /> {{ page.label }}
+      <app-ico name="back" aria-hidden="true" /> <span class="back-label">{{ page.label }}</span>
     </a>
   }
 
