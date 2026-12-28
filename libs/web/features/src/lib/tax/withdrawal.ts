@@ -55,6 +55,9 @@ export interface Withdrawal {
   net: number;
 }
 
+/** Chaque impôt s'arrondit au centime : la somme écrite à l'écran tombe alors juste. */
+export const taxOn = (base: number, rate: number): number => Math.round(base * rate) / 100;
+
 export const isPea = (glyph: string): boolean => glyph === 'pea' || glyph === 'peapme';
 export const isLifeInsurance = (glyph: string): boolean => glyph === 'av';
 
@@ -90,7 +93,7 @@ export function simulateWithdrawal(account: WithdrawalAccount, amount: number): 
     { kind: 'social' as const, rate: socialRate(account.glyph, account.year), base: account.socialDue ? gain : 0 },
   ]
     .filter(part => part.base > 0)
-    .map(part => ({ ...part, amount: part.base * part.rate / 100 }));
+    .map(part => ({ ...part, amount: taxOn(part.base, part.rate) }));
   const tax = parts.reduce((sum, part) => sum + part.amount, 0);
   return {
     gross, closesPlan, gainShare, gain, parts, tax,

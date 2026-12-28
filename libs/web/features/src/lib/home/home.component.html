@@ -31,14 +31,14 @@
             <h2>{{ (total().gain ?? 0) < -0.5 ? 'Ta moins-value' : 'Ta plus-value' }}</h2>
             <p class="result" aria-live="polite">
               @if (total().gain; as gain) {
-                <span class="pill" [class]="tone(gain)" data-testid="home-gain">
+                <button app-explained class="pill" [class]="tone(gain)" (click)="explain.period('Tout ton patrimoine', lines(), true)" data-testid="home-gain">
                   {{ signed(gain) }}@if (total().percent !== null) {&ngsp;· {{ percent(total().percent!) }}}
-                </span>
+                </button>
               } @else {
                 <span class="pill flat" data-testid="home-gain">{{ euro(0) }}</span>
               }
               <span class="caption">{{ caption() }}</span>
-              <ui-info [text]="gainHelp()" />
+              <ui-info text="Ce que tes placements ont rapporté, sans compter tes versements." />
             </p>
             <app-gain-curve [labels]="labels()" [series]="total().series" [format]="signed" />
           </section>
@@ -71,11 +71,11 @@
                   } @else {
                     <th scope="col" class="extra paid">
                       Versé
-                      <ui-info text="Ce que tu as versé toi-même, sur le plafond du compte quand il en a un. Pour un livret, c’est le solde qui compte." />
+                      <ui-info text="Ce que tu as versé, et le plafond du compte. Pour un livret, c’est le solde qui compte." />
                     </th>
                     <th scope="col" class="extra">
                       Après impôt
-                      <ui-info text="Ce qu’il te resterait si tu retirais tout aujourd’hui. C’est une estimation." />
+                      <ui-info text="Ce qu’il te resterait si tu retirais tout aujourd’hui." />
                     </th>
                   }
                 </tr>
@@ -96,8 +96,10 @@
                     <td class="strong">{{ euro(row.group.value) }}</td>
                     <td [class]="tone(row.group.gain)">
                       @if (hasGain(row.group)) {
-                        <span class="strong">{{ signed(row.group.gain!) }}</span>
-                        @if (row.group.percent !== null) { <span class="rate"> {{ percent(row.group.percent) }}</span> }
+                        <button app-explained (click)="explain.period(row.group.label, row.group.lines, row.account !== null); $event.stopPropagation()">
+                          <span class="strong">{{ signed(row.group.gain!) }}</span>
+                          @if (row.group.percent !== null) { <span class="rate"> {{ percent(row.group.percent) }}</span> }
+                        </button>
                         @if (row.group.unmeasured >= 1) {
                           <ui-info [text]="unmeasuredHelp(row.group.unmeasured)" (click)="$event.stopPropagation()" />
                         }
@@ -112,7 +114,9 @@
                       <td class="extra">
                         @if (row.account?.position?.missing) {
                           <button type="button" class="btn sm" (click)="editAccount(row.group.id); $event.stopPropagation()">Compléter</button>
-                        } @else if ((row.account?.position?.net ?? null) !== null) { {{ euro(row.account!.position.net!) }} }
+                        } @else if ((row.account?.position?.net ?? null) !== null) {
+                          <button app-explained (click)="explain.tax(row.account!); $event.stopPropagation()">{{ euro(row.account!.position.net!) }}</button>
+                        }
                         @else { <span aria-label="Non estimé">—</span> }
                       </td>
                     }

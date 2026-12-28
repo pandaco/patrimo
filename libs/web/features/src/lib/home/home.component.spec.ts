@@ -8,6 +8,7 @@ import {
   Envelope, EnvelopeService, EtfService, ExchangeRateService, PeriodService, PreferencesService, ReminderRuleService, ToastService, Transaction, TransactionService, WealthOverviewService, valuesByAccount,
 } from '@patrimo/data-access';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Calculation } from '../shared/calculation/calculation';
 import { HomeComponent } from './home.component';
 
 const line = (overrides: Partial<WealthLineDto>): WealthLineDto => ({
@@ -247,6 +248,47 @@ describe('HomeComponent', () => {
     fixture.detectChanges();
     (root().querySelector('[data-testid="home-add-account"]') as HTMLButtonElement).click();
     expect(open).toHaveBeenCalledOnce();
+  });
+
+  describe('explains its figures on click', () => {
+    const click = (selector: string) => (root().querySelector(selector) as HTMLButtonElement).click();
+    const shown = () => {
+      const { title, subtitle, blocks } = open.mock.calls.at(-1)?.[1].data as Calculation;
+      return [title, subtitle, ...blocks[0].steps.map(step => `${step.label} ${step.amount}`)];
+    };
+
+    it('the gain of the period, for everything then for one account, without opening its detail', () => {
+      click('[data-testid="home-gain"]');
+      expect(shown()).toEqual(['D’où vient ta plus-value ?', 'Tout ton patrimoine, depuis le 1er janv.',
+        'Valeur aujourd’hui 2000 €', 'Valeur au 1er janvier − 1550 €', 'Tes versements − 347 €', 'Ta plus-value + 103 €']);
+      press('Par compte');
+      click('tbody td button');
+      expect(shown()).toContain('PEA Fortuneo, depuis le 1er janv.');
+      expect(root().querySelector('[data-testid="holding-panel"]')).toBeNull();
+    });
+
+    it('the gain since the opening, and the tax', () => {
+      press('Par compte');
+      click('tbody .name');
+      fixture.detectChanges();
+      click('[data-testid="gain-since-opening"] button');
+      expect(shown()).toEqual(['D’où vient ta plus-value ?', 'PEA Fortuneo, depuis l’ouverture',
+        'Valeur aujourd’hui 1200 €', 'Tes versements − 900 €', 'Ta plus-value + 300 €']);
+      click('[data-testid="holding-panel-tax"]');
+      expect(shown().slice(0, 2)).toEqual(['Si tu retirais tout aujourd’hui', 'PEA Fortuneo']);
+      expect(shown().at(-2)).toMatch(/^Impôt à déduire 5\d €$/);
+      expect(shown().at(-1)).toMatch(/^Il te reste 11\d\d €$/);
+    });
+
+    it('the gain since the purchase, from the shares held', () => {
+      operations.set([{ id: '1', envelope: 'pea', etf: 'ESE', type: 'BUY', qty: 10, price: 75, amount: 750, fees: 0, taxes: 0, date: '2026-01-05' }] as Transaction[]);
+      fixture.detectChanges();
+      click('tbody .name');
+      fixture.detectChanges();
+      click('.since button');
+      expect(shown()).toEqual(['D’où vient ta plus-value ?', 'BNP S&P 500, depuis l’achat',
+        'Valeur aujourd’hui 1000 €', 'Ce que tu as payé − 750 €', 'Ta plus-value + 250 €']);
+    });
   });
 
   it('unfolds a fund in the detail: shares, average price, fees', () => {

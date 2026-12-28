@@ -13,6 +13,7 @@ import {
 import { RegularChoiceDialogComponent } from '../regular/regular-choice-dialog.component';
 import { RegularConfirmDialogComponent } from '../regular/regular-confirm-dialog.component';
 import { RegularOperationsService } from '../regular/regular-operations.service';
+import { ExplainedComponent } from '../shared/calculation/explained.component';
 import { MoneyService } from '../shared/money.service';
 import { MonthPlanService } from '../shared/month-plan.service';
 import { PeriodPickerComponent } from '../shared/period-picker.component';
@@ -22,6 +23,7 @@ import { HouseholdService } from '../tax/household.service';
 import { PaidInComponent } from '../tax/paid-in.component';
 import { computeTaxEstimate } from '../tax/tax-estimate';
 import { taxPosition } from '../tax/tax-position';
+import { ExplanationService } from './explanation.service';
 import { GainCurveComponent } from './gain-curve.component';
 import { HoldingPanelComponent } from './holding-panel.component';
 import { HomeLoadingComponent } from './home-loading.component';
@@ -52,7 +54,7 @@ function storedGrouping(): Grouping {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [AssetIconComponent, EnvGlyphComponent, GainCurveComponent, HoldingPanelComponent, HomeLoadingComponent, InfoComponent, PaidInComponent, PeriodPickerComponent, ProgressLineComponent, ToDoListComponent],
+  imports: [AssetIconComponent, EnvGlyphComponent, ExplainedComponent, GainCurveComponent, HoldingPanelComponent, HomeLoadingComponent, InfoComponent, PaidInComponent, PeriodPickerComponent, ProgressLineComponent, ToDoListComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,6 +73,7 @@ export class HomeComponent {
   private readonly postponed = inject(PostponedService);
   private readonly toast = inject(ToastService);
   private readonly money = inject(MoneyService);
+  protected readonly explain = inject(ExplanationService);
   private readonly household = inject(HouseholdService).household;
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
@@ -89,19 +92,13 @@ export class HomeComponent {
   /** L'actualisation a échoué alors que des montants plus anciens sont à l'écran. */
   protected readonly stale = computed(() => this.overview() !== null && !this.loading() && this.overviewService.error() !== undefined);
   protected readonly labels = computed(() => this.overview()?.labels ?? []);
-  private readonly lines = this.overviewService.lines;
+  protected readonly lines = this.overviewService.lines;
   protected readonly total = computed(() => summarise(this.lines()));
 
   /** Ce qu'il y avait, ce qui a été versé, ce que ça a rapporté : l'addition qui mène au total. */
   protected readonly origin = computed(() => {
     const [openedOn] = this.labels();
     return openedOn ? totalOrigin(this.total(), openedOn) : [];
-  });
-
-  protected readonly gainHelp = computed(() => {
-    const unmeasured = this.total().unmeasured;
-    return 'Ce que tes placements ont rapporté ou perdu, intérêts et dividendes compris, sans tes versements. Le pourcentage tient compte de leur date : l’argent arrivé hier n’a travaillé qu’un jour.'
-      + (unmeasured >= 1 ? ` ${this.unmeasuredHelp(unmeasured)}` : '');
   });
 
   protected readonly state = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
@@ -258,7 +255,7 @@ export class HomeComponent {
   protected readonly tone = this.money.tone;
 
   protected unmeasuredHelp(value: number): string {
-    return `Calculé sans ${this.euro(value)} dont la valeur est saisie à la main, sans historique.`;
+    return `Sans ${this.euro(value)} saisis à la main : ils n’ont pas d’historique.`;
   }
   /** Les intérêts d'un compte espèces sont un gain, même sans pourcentage. */
   protected hasGain(group: WealthGroup): boolean {

@@ -10,11 +10,11 @@
   <p class="value">{{ euro(group().value) }}</p>
   @if (group().gain !== null && group().series.length > 0) {
     <p class="period">
-      <b [class]="tone(group().gain)">{{ signed(group().gain!) }}@if (group().percent !== null) { · {{ percent(group().percent!) }} }</b> {{ caption() }}
+      <button app-explained class="figure" [class]="tone(group().gain)" (click)="explain.period(group().label, group().lines, account() !== null)">{{ signed(group().gain!) }}@if (group().percent !== null) { · {{ percent(group().percent!) }} }</button> {{ caption() }}
     </p>
   }
   @if (gainSinceOpening(); as gain) {
-    <p class="period" data-testid="gain-since-opening"><b [class]="tone(gain)">{{ signed(gain) }}</b> depuis l’ouverture</p>
+    <p class="period" data-testid="gain-since-opening"><button app-explained class="figure" [class]="tone(gain)" (click)="explain.sinceOpening(account()!, account()!.contributions.payments!)">{{ signed(gain) }}</button> depuis l’ouverture</p>
   }
   @if (group().gain !== null && group().series.length > 0) {
     <app-gain-curve class="curve" [labels]="labels()" [series]="group().series" [format]="signed" />
@@ -23,15 +23,15 @@
   @if (account(); as envelope) {
     <app-contributions class="contributions" [glyph]="envelope.glyph" [contributions]="envelope.contributions" data-testid="contributions" />
 
-    <h3>Si tu retires tout @if (envelope.position.note && !envelope.position.missing) { <ui-info [text]="envelope.position.note" /> }</h3>
+    <h3>Si tu retires tout @if (envelope.position.net === null && envelope.position.note && !envelope.position.missing) { <ui-info [text]="envelope.position.note" /> }</h3>
     @if (envelope.position.missing) {
       <p class="notice">{{ envelope.position.note }}</p>
       <button type="button" class="btn primary" (click)="edit.emit()">Compléter</button>
     } @else {
       <dl>
         @if (envelope.position.net !== null) {
-          <div><dt>Il te reste</dt><dd>{{ euro(envelope.position.net) }}</dd></div>
-          <div><dt>Impôt estimé</dt><dd>{{ euro(envelope.position.tax ?? 0) }}</dd></div>
+          <div><dt>Il te reste</dt><dd><button app-explained class="figure" (click)="explain.tax(envelope)">{{ euro(envelope.position.net) }}</button></dd></div>
+          <div><dt>Impôt estimé</dt><dd><button app-explained class="figure" (click)="explain.tax(envelope)" data-testid="holding-panel-tax">{{ euro(envelope.position.tax ?? 0) }}</button></dd></div>
         }
         @if (nextDate(); as date) {
           <div><dt>{{ closesPlan() ? 'Retrait libre dès le' : 'Impôt réduit dès le' }}</dt><dd>{{ date }}</dd></div>
@@ -67,7 +67,7 @@
           @if (subtitle(line); as text) { <small>{{ text }}</small> }
         </span>
         <span class="amounts">{{ euro(line.value) }}
-          @if (line.gain !== null && (line.capital.length || line.gain)) { <small [class]="tone(line.gain)">{{ signed(line.gain) }}</small> }
+          @if (line.gain !== null && (line.capital.length || line.gain)) { <small [class]="tone(line.gain)"><button app-explained (click)="explain.period(line.label, [line], false)">{{ signed(line.gain) }}</button></small> }
         </span>
       </li>
       @if (isOpen(line) && fund(); as detail) {
@@ -79,7 +79,7 @@
               <div><dt>{{ detail.quoted ? 'Cours' : 'Valeur d’une part' }}</dt><dd>{{ cents(detail.price!) }}</dd></div>
             }
             @if (line.unrealisedGain !== null && line.value > 0) {
-              <div><dt>{{ line.unrealisedGain < 0 ? 'Moins-value' : 'Plus-value' }} depuis l’achat</dt><dd [class]="tone(line.unrealisedGain)">{{ signed(line.unrealisedGain) }}</dd></div>
+              <div><dt>{{ line.unrealisedGain < 0 ? 'Moins-value' : 'Plus-value' }} depuis l’achat</dt><dd [class]="tone(line.unrealisedGain)"><button app-explained class="figure" (click)="explain.sincePurchase(line.label, [line])">{{ signed(line.unrealisedGain) }}</button></dd></div>
             }
             <div><dt>Frais par an</dt><dd>{{ detail.ter === null ? 'À compléter' : yearlyFee(detail.ter) }}</dd></div>
           </dl>
@@ -93,7 +93,7 @@
   </ul>
   }
   @if (unrealised() !== null) {
-    <p class="since">Depuis l’achat <b [class]="tone(unrealised())">{{ signed(unrealised()!) }}</b></p>
+    <p class="since">Depuis l’achat <button app-explained class="figure" [class]="tone(unrealised())" (click)="explain.sincePurchase(group().label, stillHeld(), accountLabels())">{{ signed(unrealised()!) }}</button></p>
   }
 
   @if (account(); as envelope) {

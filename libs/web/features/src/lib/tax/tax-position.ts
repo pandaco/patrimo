@@ -1,6 +1,6 @@
 import { paymentsOf } from '@patrimo/contracts';
 import { INCOME_TAX_RATE, envelopeTax, formatDate, socialRate } from './envelope-tax';
-import { Household, WithdrawalAccount, contributionsLeft, isLifeInsurance, isPea, simulateWithdrawal } from './withdrawal';
+import { Household, TaxPart, WithdrawalAccount, contributionsLeft, isLifeInsurance, isPea, simulateWithdrawal, taxOn } from './withdrawal';
 
 /**
  * Fiscalité appliquée à un compte : ce qui resterait après un retrait total aujourd'hui.
@@ -78,6 +78,28 @@ export function withdrawalAccount(
   };
 }
 
+export interface SecuritiesTax {
+  /** Espèces du compte, jamais imposées. */
+  cash: number;
+  cost: number;
+  gain: number;
+  parts: TaxPart[];
+}
+
+/** Compte-titres : seule la plus-value des titres détenus est encore à imposer. */
+export function securitiesTax(account: TaxAccount, contributed: number | null, now = new Date()): SecuritiesTax | null {
+  const known = account.invested > 0;
+  const cost = known ? account.invested : contributed;
+  if (cost === null) return null;
+  // Sans le détail des achats, tout le compte se compare au total versé.
+  const cash = known ? account.cash : 0;
+  const gain = account.value - cash - cost;
+  const base = Math.max(0, gain);
+  const part = (kind: TaxPart['kind'], rate: number): TaxPart => ({ kind, rate, base, amount: taxOn(base, rate) });
+  const parts = [part('income', INCOME_TAX_RATE), part('social', socialRate(account.glyph, now.getUTCFullYear()))];
+  return { cash, cost, gain, parts: parts.filter(({ amount }) => amount > 0) };
+}
+
 function availabilityOf(account: TaxAccount, now: Date): string {
   const tax = envelopeTax(account, now);
   switch (account.glyph) {
@@ -121,26 +143,24 @@ export function taxPosition(
 
   if (!(value > 0)) return unknown('Saisis la valeur actuelle ou tes opérations.', 'value');
   if (glyph === 'livret') {
-    return result(contributed === null ? null : value - contributed, 0, 'Intérêts exonérés.');
+    return result(contributed === null ? null : value - contributed, 0, null);
   }
   if (!['pea', 'peapme', 'cto', 'av'].includes(glyph)) return unknown('Impôt non estimé pour ce type de compte.');
 
-  // Compte-titres : seule la plus-value des titres détenus est encore à imposer.
-  const securitiesCost = glyph === 'cto' && account.invested > 0 ? account.invested : null;
-  if (securitiesCost === null && contributed === null) {
-    return unknown('Saisis le total versé ou tes opérations.', 'contributions');
-  }
-  const gain = securitiesCost !== null ? value - account.cash - securitiesCost : value - (contributed as number);
   if (glyph === 'cto') {
-    const rate = INCOME_TAX_RATE + socialRate(glyph, now.getUTCFullYear());
-    return result(gain, Math.max(0, gain) * rate / 100, 'Sur la plus-value des titres détenus.');
+    const securities = securitiesTax(account, contributed, now);
+    return securities
+      ? result(securities.gain, securities.parts.reduce((sum, part) => sum + part.amount, 0), 'Seule la plus-value de tes fonds est imposée.')
+      : unknown('Saisis le total versé ou tes opérations.', 'contributions');
   }
+  if (contributed === null) return unknown('Saisis le total versé ou tes opérations.', 'contributions');
+  const gain = value - contributed;
 
   const basis = withdrawalAccount(account, operations, household, now) as WithdrawalAccount;
   const { tax } = simulateWithdrawal(basis, value);
   if (isPea(glyph)) return result(gain, tax, null);
   const socialNote = basis.socialDue
-    ? 'Majorant : la part en fonds euros a déjà payé ses prélèvements sociaux.'
-    : 'Fonds euros : prélèvements sociaux déjà retenus chaque année.';
-  return result(gain, tax, basis.matured ? `Après abattement. ${socialNote}` : socialNote);
+    ? 'Un peu surestimé : la part en fonds euros a déjà payé ses prélèvements sociaux.'
+    : null;
+  return result(gain, tax, socialNote);
 }

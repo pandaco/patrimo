@@ -64,23 +64,7 @@
 
       <section class="card" data-testid="withdrawal-steps">
         <h2>Le calcul <ui-info text="Un retrait contient la même part de plus-value que ton compte entier. Seule cette part est imposée : l’argent que tu as versé te revient sans impôt." /></h2>
-        <dl>
-          <div><dt>Valeur du compte @if (later()) { <small>estimée, sans nouveau versement</small> }</dt><dd>{{ money.cents(r.value) }}</dd></div>
-          <div><dt>Tes versements</dt><dd>− {{ money.cents(r.contributed) }}</dd></div>
-          <div class="sum"><dt>Plus-value dans le compte <small>{{ share(r.gainShare) }} de sa valeur</small></dt><dd>{{ money.cents(r.value * r.gainShare) }}</dd></div>
-          @if (r.gross < r.value) {
-            <div class="sum"><dt>Plus-value dans ton retrait <small>{{ share(r.gainShare) }} × {{ money.euro(r.gross) }}</small></dt><dd>{{ money.cents(r.gain) }}</dd></div>
-          }
-          @if (r.allowanceUsed > 0) {
-            <div><dt>Abattement de l’année <small>jusqu’à {{ money.euro(yearlyAllowance()) }}, sur l’impôt sur le revenu</small></dt><dd>− {{ money.cents(r.allowanceUsed) }}</dd></div>
-          }
-          @if (r.exempt) { <div><dt>Impôt sur le revenu <small>aucun après 5 ans</small></dt><dd>{{ money.cents(0) }}</dd></div> }
-          @for (part of r.parts; track $index) {
-            <div><dt>{{ taxLabel(part) }} <small>{{ rate(part.rate) }} × {{ money.cents(part.base) }}</small></dt><dd>{{ money.cents(part.amount) }}</dd></div>
-          }
-          @if (r.socialPaid) { <div><dt>Prélèvements sociaux <small>déjà retenus chaque année sur le fonds euros</small></dt><dd>{{ money.cents(0) }}</dd></div> }
-          <div class="total"><dt>Impôt à déduire</dt><dd>{{ money.cents(r.tax) }}</dd></div>
-        </dl>
+        <app-calculation-steps [steps]="r.steps" />
       </section>
 
       @if (allowance(); as a) {

@@ -39,6 +39,8 @@ dd { margin: 0; font-weight: 600; text-align: right; }
 .amounts { flex-shrink: 0; font-weight: 600; text-align: right; }
 small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-3); }
 
+.figure { font-weight: 700; }
+dd .figure { font-weight: 600; }
 .gain { color: var(--gain); }
 .loss { color: var(--loss); }
 .flat { color: var(--ink-3); }

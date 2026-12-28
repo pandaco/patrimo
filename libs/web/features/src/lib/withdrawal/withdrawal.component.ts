@@ -4,12 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EnvelopeService, TransactionService, WealthOverviewService } from '@patrimo/data-access';
 import { InfoComponent, formatPercentRaw } from '@patrimo/ui';
+import { CalculationStepsComponent } from '../shared/calculation/calculation-steps.component';
 import { MoneyService } from '../shared/money.service';
 import { envelopeTax, formatDate } from '../tax/envelope-tax';
 import { HouseholdService } from '../tax/household.service';
+import { withdrawalSteps } from '../tax/tax-calculation';
 import { withdrawalAccount } from '../tax/tax-position';
 import {
-  Household, LIFE_INSURANCE_ALLOWANCE, TaxPart, allowanceOf, isLifeInsurance, isPea, simulateWithdrawal, spreadWithdrawal, withoutIncomeTax,
+  Household, LIFE_INSURANCE_ALLOWANCE, allowanceOf, isLifeInsurance, isPea, simulateWithdrawal, spreadWithdrawal, withoutIncomeTax,
 } from '../tax/withdrawal';
 
 const DAYS_PER_YEAR = 365.25;
@@ -21,7 +23,7 @@ const DEFAULT_GROWTH = { pea: 5, lifeInsurance: 3 };
 @Component({
   selector: 'app-withdrawal',
   standalone: true,
-  imports: [FormsModule, RouterLink, InfoComponent],
+  imports: [CalculationStepsComponent, FormsModule, RouterLink, InfoComponent],
   templateUrl: './withdrawal.component.html',
   styleUrl: './withdrawal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -93,14 +95,10 @@ export class WithdrawalComponent {
     const width = (part: number) => (part / withdrawal.gross) * 100;
     return {
       ...withdrawal,
-      value: basis.value,
-      contributed: basis.contributed,
       limited: !withdrawal.closesPlan && (this.amount() ?? 0) > basis.value,
       taxShare: width(withdrawal.tax),
       bar: { contributions: width(withdrawal.contributions), gain: width(Math.max(0, withdrawal.gain - withdrawal.tax)), tax: width(withdrawal.tax) },
-      /** Fonds euros : les prélèvements sociaux ont été pris au fil des années. */
-      socialPaid: !basis.socialDue && withdrawal.gain > 0,
-      exempt: basis.matured && isPea(basis.glyph),
+      steps: withdrawalSteps(basis, withdrawal, this.money, this.later()),
     };
   });
 
@@ -129,10 +127,5 @@ export class WithdrawalComponent {
     this.householdService.set(household);
   }
 
-  protected taxLabel(part: TaxPart): string {
-    return part.kind === 'social' ? 'Prélèvements sociaux' : 'Impôt sur le revenu';
-  }
-
-  protected readonly rate = (value: number): string => formatPercentRaw(value, 1);
   protected readonly share = (value: number): string => formatPercentRaw(value * 100, 2);
 }

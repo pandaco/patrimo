@@ -34,14 +34,6 @@ input, select {
   p { flex: 1 1 280px; }
 }
 
-dl { margin: 0; }
-dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--rule-soft); font-size: 15px; }
-dt { color: var(--ink-2); }
-dt small { display: block; }
-dd { flex-shrink: 0; margin: 0; font-variant-numeric: tabular-nums; }
-.sum { dt { color: var(--ink); } dd { font-weight: 600; } }
-.total { border-top-color: var(--rule); font-size: 16px; font-weight: 700; dt { color: var(--ink); } }
-
 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .household { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-3); select { width: auto; min-height: 40px; font-size: 14px; } }
 .meter { height: 8px; border-radius: 4px; background: var(--brand-soft); overflow: hidden; span { display: block; height: 100%; border-radius: 4px; background: var(--brand); } }

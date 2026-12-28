@@ -1,6 +1,7 @@
 import type { Transaction } from '@patrimo/data-access';
 import { computeRealized } from '../shared/realized-gain';
 import { INCOME_TAX_RATE, socialRate } from './envelope-tax';
+import { taxOn } from './withdrawal';
 
 /**
  * French taxation of realized capital gains, as an *estimate*.
@@ -67,8 +68,8 @@ export function computeTaxEstimate(
     else                            deferred += realized;
   }
 
-  const incomeTax = taxable * INCOME_TAX_RATE / 100;
-  const socialTax = taxable * socialRate('cto', new Date(sinceDate).getUTCFullYear()) / 100;
+  const incomeTax = taxOn(taxable, INCOME_TAX_RATE);
+  const socialTax = taxOn(taxable, socialRate('cto', new Date(sinceDate).getUTCFullYear()));
 
   const peaStatuses: PeaStatus[] = envelopes
     .filter(e => PEA_GLYPHS.has(e.glyph))
@@ -89,8 +90,8 @@ export function computeTaxEstimate(
   return {
     taxableRealizedYtd:  round(taxable),
     deferredRealizedYtd: round(deferred),
-    incomeTax: round(incomeTax),
-    socialTax: round(socialTax),
+    incomeTax,
+    socialTax,
     pfuTotal:  round(incomeTax + socialTax),
     peaStatuses,
   };

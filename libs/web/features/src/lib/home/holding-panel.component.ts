@@ -3,12 +3,14 @@ import { RouterLink } from '@angular/router';
 import { AccountContributions, AssetTypeDto, WealthLineDto } from '@patrimo/contracts';
 import { Envelope, EtfService, TransactionService } from '@patrimo/data-access';
 import { AppIconComponent, AssetIconComponent, EnvGlyphComponent, InfoComponent, formatPercentRaw, formatQuantity, heldQuantity } from '@patrimo/ui';
+import { ExplainedComponent } from '../shared/calculation/explained.component';
 import { MoneyService } from '../shared/money.service';
 import { ContributionsComponent } from '../tax/contributions.component';
 import { envelopeTax, formatDate } from '../tax/envelope-tax';
 import { HouseholdService } from '../tax/household.service';
 import { TaxPosition } from '../tax/tax-position';
 import { Household, isLifeInsurance, isPea } from '../tax/withdrawal';
+import { ExplanationService } from './explanation.service';
 import { GainCurveComponent } from './gain-curve.component';
 import { WealthGroup } from './wealth-groups';
 
@@ -16,7 +18,7 @@ import { WealthGroup } from './wealth-groups';
 @Component({
   selector: 'app-holding-panel',
   standalone: true,
-  imports: [RouterLink, AppIconComponent, AssetIconComponent, ContributionsComponent, EnvGlyphComponent, GainCurveComponent, InfoComponent],
+  imports: [RouterLink, AppIconComponent, AssetIconComponent, ContributionsComponent, EnvGlyphComponent, ExplainedComponent, GainCurveComponent, InfoComponent],
   templateUrl: './holding-panel.component.html',
   styleUrl: './holding-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +37,7 @@ export class HoldingPanelComponent {
   readonly editFund = output<string>();
 
   private readonly money = inject(MoneyService);
+  protected readonly explain = inject(ExplanationService);
   private readonly etfs = inject(EtfService);
   private readonly transactions = inject(TransactionService);
   private readonly householdService = inject(HouseholdService);
@@ -58,10 +61,11 @@ export class HoldingPanelComponent {
     return gain === null || (period !== null && Math.abs(gain - period) < 1) ? null : gain;
   });
 
+  protected readonly stillHeld = computed(() => this.group().lines.filter(line => line.unrealisedGain !== null && line.value > 0));
   /** Gain depuis l'achat des titres encore détenus. Un compte montre plutôt son gain depuis l'ouverture. */
   protected readonly unrealised = computed(() => {
     if ((this.account()?.contributions.gain ?? null) !== null) return null;
-    const known = this.group().lines.filter(line => line.unrealisedGain !== null && line.value > 0);
+    const known = this.stillHeld();
     return known.length > 0 ? known.reduce((sum, line) => sum + (line.unrealisedGain ?? 0), 0) : null;
   });
 
