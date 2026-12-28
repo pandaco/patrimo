@@ -388,6 +388,7 @@ test.describe('Patrimo E2E Tests', () => {
     const confirmation = page.getByTestId('regular-confirm');
     await expect(page.getByTestId('regular-amount')).toHaveValue('100');
     await page.getByTestId('regular-amount').fill('120');
+    await expect(page.getByTestId('regular-amount')).toHaveValue('120');
     await page.getByTestId('regular-confirm-save').click();
     await expect(confirmation).toBeHidden();
     await expect(toDo).toHaveCount(0);
@@ -404,7 +405,7 @@ test.describe('Patrimo E2E Tests', () => {
     await page.waitForURL(url => url.pathname === '/dashboard');
     const label = `Contrat expliqué ${testInfo.project.name}`;
     const account = await createEnvelope(page, {
-      ...PEA, glyph: 'av', label, code: `AV ${crypto.randomUUID().slice(0, 8)}`, plafond: null, value: 1200, declaredContributions: 1000,
+      ...PEA, glyph: 'av', label, code: `AV ${crypto.randomUUID().slice(0, 8)}`, plafond: null, declaredValue: 1200, declaredContributions: 1000,
     });
 
     // 200 € de plus-value, imposés à 12,8 % : le fonds euros a déjà payé ses prélèvements sociaux.

@@ -194,8 +194,15 @@ describe('HomeComponent', () => {
     expect(text('[data-testid="holding-panel"]')).toContain('BNP S&P 500');
     expect(text('[data-testid="holding-panel"] .since')).toContain('+250 €');
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    fixture.detectChanges();
+    const escape = (handled: boolean) => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+      if (handled) event.preventDefault();
+      document.dispatchEvent(event);
+      fixture.detectChanges();
+    };
+    escape(true);
+    expect(root().querySelector('[data-testid="holding-panel"]'), 'a window closed with the same key').not.toBeNull();
+    escape(false);
     expect(root().querySelector('[data-testid="holding-panel"]')).toBeNull();
   });
 

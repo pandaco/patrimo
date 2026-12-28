@@ -58,7 +58,8 @@ function storedGrouping(): Grouping {
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown.escape)': 'close()' },
+  // Échap déjà reçu par une fenêtre, le calcul d'un chiffre par exemple : la fiche reste ouverte derrière.
+  host: { '(document:keydown.escape)': '$event.defaultPrevented || close()' },
 })
 export class HomeComponent {
   private readonly overviewService = inject(WealthOverviewService);
