@@ -13,8 +13,8 @@ describe('navigation', () => {
     expect(sectionOf(url)?.id).toBe(id);
   });
 
-  it('lights nothing on the pages opened from the bell or the user menu', () => {
-    expect(sectionOf('/alerts')).toBeNull();
+  it('lights nothing on the pages opened from the user menu', () => {
+    expect(sectionOf('/help')).toBeNull();
     expect(sectionOf('/settings/funds')).toBeNull();
   });
 

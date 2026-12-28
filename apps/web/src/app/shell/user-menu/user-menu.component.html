@@ -1,0 +1,33 @@
+@if (user(); as person) {
+  <button class="trigger" type="button" (click)="toggle($event)" aria-label="Menu utilisateur"
+          [attr.aria-controls]="open() ? menuId() : null" [attr.aria-expanded]="open()" data-testid="user-menu-trigger">
+    <span class="avatar" aria-hidden="true">{{ person.initials }}</span>
+    @if (!compact()) { <span class="user-name">{{ person.firstName }}</span> }
+  </button>
+
+  @if (open()) {
+    <div class="menu" [id]="menuId()" data-testid="user-menu">
+      <button type="button" class="item" (click)="search()" aria-keyshortcuts="Meta+K Control+K" data-testid="global-search-trigger">
+        <app-ico name="search" aria-hidden="true" /> Rechercher
+      </button>
+      <button type="button" class="item" (click)="refresh($event)" [disabled]="refreshing()" [class.refreshing]="refreshing()" data-testid="refresh-prices">
+        <app-ico name="refresh" aria-hidden="true" /> {{ refreshing() ? 'Actualisation…' : 'Actualiser les cours' }}
+      </button>
+      <hr />
+      <a routerLink="/settings" class="item" data-testid="user-menu-settings">
+        <app-ico name="settings" aria-hidden="true" /> Réglages
+      </a>
+      <a routerLink="/help" class="item" data-testid="user-menu-help">
+        <app-ico name="glossary" aria-hidden="true" /> Aide
+      </a>
+      @if (!compact()) {
+        <button type="button" class="item" (click)="shortcuts()" data-testid="user-menu-shortcuts">
+          <app-ico name="keyboard" aria-hidden="true" /> Raccourcis clavier
+        </button>
+      }
+      <button type="button" class="item" (click)="logout()" data-testid="user-menu-logout">
+        <app-ico name="logout" aria-hidden="true" /> Déconnexion
+      </button>
+    </div>
+  }
+}

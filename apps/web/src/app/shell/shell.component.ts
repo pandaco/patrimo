@@ -31,5 +31,4 @@ export class ShellComponent {
   protected readonly parent = computed(() => parentOf(this.currentUrl()));
 
   protected onNewTransaction(): void { this.keyboardShortcuts.openTx(); }
-  protected onOpenShortcuts(): void  { this.keyboardShortcuts.openShortcuts(); }
 }

@@ -1,0 +1,89 @@
+@use '../../../styles/breakpoints' as *;
+
+@keyframes rotate {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+:host { position: relative; display: block; flex: 1; }
+:host(.compact) { flex: none; }
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--r);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out);
+}
+:host(.compact) .trigger { justify-content: center; min-width: 44px; padding: 0; }
+
+.menu {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  // La barre de gauche coupe ce qui dépasse : le menu en prend la largeur.
+  min-width: 100%;
+  margin-bottom: 8px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-sm);
+  transform-origin: bottom left;
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+
+  hr { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid var(--rule-soft); }
+}
+:host(.compact) .menu { min-width: 220px; top: 100%; right: 0; bottom: auto; left: auto; margin: 8px 0 0; transform-origin: top right; }
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14.5px;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  app-ico { color: var(--ink-3); font-size: 17px; }
+  &:disabled { color: var(--ink-3); cursor: progress; }
+}
+:host(.compact) .item { min-height: 48px; }
+.refreshing app-ico { animation: rotate 0.8s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .menu { transition-property: opacity; transform: none; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .trigger:hover,
+  .item:not(:disabled):hover { background: var(--paper); }
+}
+
+@include respond-below(md) {
+  :host(:not(.compact)) .trigger { justify-content: center; }
+  :host(:not(.compact)) .menu { min-width: 200px; }
+}

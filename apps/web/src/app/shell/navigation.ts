@@ -8,7 +8,7 @@ export interface NavigationEntry {
   shortcut: string;
 }
 
-/** Les pages du menu. Le reste (alertes, bilan, réglages, aide) s'ouvre depuis la cloche ou le menu utilisateur. */
+/** Les pages du menu. Le reste (bilan, réglages, aide) s'ouvre depuis Analyse ou le menu utilisateur. */
 export const NAVIGATION: readonly NavigationEntry[] = [
   { id: 'wealth',       label: 'Patrimoine', route: '/dashboard',    icon: 'dashboard',   shortcut: 'D' },
   { id: 'transactions', label: 'Opérations', route: '/transactions', icon: 'transaction', shortcut: 'T' },

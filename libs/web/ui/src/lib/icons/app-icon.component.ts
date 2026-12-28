@@ -4,7 +4,7 @@ export type AppIconName =
   | 'dashboard' | 'wealth' | 'portfolio' | 'transaction' | 'alloc' | 'perf'
   | 'dca' | 'calendar' | 'compare' | 'alert' | 'glossary' | 'settings'
   | 'search' | 'plus' | 'bell' | 'chevron' | 'upload' | 'liability' | 'cashflow' | 'projection' | 'report' | 'tips' | 'analyses' | 'goal'
-  | 'tools' | 'refresh' | 'eye' | 'eye-off' | 'close' | 'back' | 'user' | 'logout' | 'repeat' | 'edit'
+  | 'tools' | 'refresh' | 'eye' | 'eye-off' | 'close' | 'back' | 'user' | 'logout' | 'repeat' | 'edit' | 'keyboard'
   | 'stocks' | 'bonds' | 'commodities' | 'euro-fund' | 'private-equity' | 'savings' | 'cash' | 'real-estate' | 'crypto';
 
 const PATHS: Record<AppIconName, string> = {
@@ -21,6 +21,7 @@ const PATHS: Record<AppIconName, string> = {
   alert:     'M8 2.5 L14 12.5 H2 Z M8 6.5 V9 M8 11 V11.2',
   glossary:  'M3.5 2.5 H11.5 A1 1 0 0 1 12.5 3.5 V13.5 L8 11 L3.5 13.5 Z M6 5.5 H10 M6 8 H10',
   settings:  'M8 5.5 A2.5 2.5 0 1 0 8 10.5 A2.5 2.5 0 0 0 8 5.5 Z M8 1.5 V3 M8 13 V14.5 M14.5 8 H13 M3 8 H1.5 M12.6 3.4 L11.6 4.4 M4.4 11.6 L3.4 12.6 M12.6 12.6 L11.6 11.6 M4.4 4.4 L3.4 3.4',
+  keyboard:  'M2 4.5 H14 V11.5 H2 Z M4.5 7 H4.6 M7 7 H7.1 M9.5 7 H9.6 M12 7 H12.1 M5 9.5 H11',
   search:    'M7 3 A4 4 0 1 0 7 11 A4 4 0 0 0 7 3 Z M10 10 L13 13',
   plus:      'M8 3 V13 M3 8 H13',
   bell:      'M4 11 H12 V10 L11 9 V6.5 A3 3 0 0 0 5 6.5 V9 L4 10 Z M6.5 11.5 A1.5 1.5 0 0 0 9.5 11.5',

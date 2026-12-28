@@ -1,7 +1,7 @@
 <ui-toast />
 
 <div class="app">
-  <app-sidebar [section]="section()?.id ?? null" (openShortcuts)="onOpenShortcuts()" />
+  <app-sidebar [section]="section()?.id ?? null" />
   <div class="main">
     <app-topbar [parent]="parent()" (newTransaction)="onNewTransaction()" />
     <main id="main" tabindex="-1" [attr.aria-label]="section()?.label ?? 'Patrimo'">
