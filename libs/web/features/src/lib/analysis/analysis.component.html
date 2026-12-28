@@ -1,0 +1,117 @@
+<div class="page" data-testid="analysis-page">
+  <div class="page-head">
+    <h1 class="page-title">Analyse</h1>
+    <a class="btn" routerLink="/report">Bilan à imprimer</a>
+  </div>
+
+  <section class="card market" [class.refreshing]="loading() && comparison()" [attr.aria-busy]="loading()" data-testid="market-comparison">
+    @if (loading()) { <ui-progress-line /> }
+    <h2>Fais-tu mieux que le marché ?
+      <ui-info text="Chaque achat et chaque vente est rejoué dans l’indice, le même jour et pour le même montant. Tes versements ne faussent donc pas la comparaison." />
+    </h2>
+    <app-period-picker />
+    @if (verdict(); as result) {
+      @if (invested()) {
+        @if (result.gap !== null) {
+          <p class="answer" data-testid="market-verdict">
+            @if (result.gap >= 0.5) { Oui : <b>{{ money.euro(result.gap) }} de plus</b> que le {{ comparison()!.benchmarkName }} }
+            @else if (result.gap <= -0.5) { Non : <b>{{ money.euro(-result.gap) }} de moins</b> que le {{ comparison()!.benchmarkName }} }
+            @else { Autant que le {{ comparison()!.benchmarkName }} }
+            {{ caption() }}
+          </p>
+        } @else {
+          <p class="muted">Pas de cours de l’indice sur toute la période : seul ton gain s’affiche.</p>
+        }
+        <ul class="legend">
+          <li><span class="key mine" aria-hidden="true"></span>Tes fonds <b [class]="money.tone(result.mine)">{{ money.signed(result.mine) }}</b></li>
+          @if (result.benchmark !== null) {
+            <li><span class="key benchmark" aria-hidden="true"></span>Le même argent dans le {{ comparison()!.benchmarkName }} <b [class]="money.tone(result.benchmark)">{{ money.signed(result.benchmark) }}</b></li>
+          }
+        </ul>
+        <app-comparison-curve [labels]="comparison()!.labels" [mine]="comparison()!.gain" [benchmark]="comparison()!.benchmarkGain"
+                              [benchmarkName]="comparison()!.benchmarkName" [format]="money.signed" />
+      } @else {
+        <p class="muted">Saisis un premier achat pour voir la comparaison.</p>
+      }
+    } @else if (failed()) {
+      <p class="muted" role="alert">La comparaison n’a pas pu être chargée.</p>
+    } @else {
+      <p class="muted">Chargement…</p>
+    }
+  </section>
+
+  <div class="blocks">
+    <section class="card" data-testid="exposure">
+      <h2>Où sont investis tes fonds ?</h2>
+      <div class="switch" role="group" aria-label="Regroupement">
+        <button type="button" [attr.aria-pressed]="kind() === 'country'" (click)="kind.set('country')">Par pays</button>
+        <button type="button" [attr.aria-pressed]="kind() === 'sector'" (click)="kind.set('sector')">Par secteur</button>
+      </div>
+      <ul class="bars">
+        @for (row of exposureRows(); track row.label) {
+          <li>
+            <span>{{ row.label }}</span><b>{{ money.share(row.share) }}</b>
+            <span class="track" aria-hidden="true"><span [style.width.%]="row.share"></span></span>
+          </li>
+        } @empty { <li class="muted">Pas encore de détail pour tes fonds.</li> }
+      </ul>
+    </section>
+
+    <section class="card" data-testid="crash">
+      <h2>Et si la bourse chutait ?
+        <ui-info text="La baisse s’applique à tes actions seulement. Tes espèces, ton fonds euros et ton or restent à leur valeur. C’est un ordre de grandeur, pas une prévision." />
+      </h2>
+      <div class="switch four" role="group" aria-label="Baisse passée">
+        @for (item of crashes; track item.id) {
+          <button type="button" [attr.aria-pressed]="crashId() === item.id" (click)="crashId.set(item.id)">{{ item.label }}</button>
+        }
+      </div>
+      <p class="answer">Comme en {{ crash().label }}, tu perdrais <b class="loss">{{ money.euro(crash().loss) }}</b></p>
+      <dl>
+        <div><dt>Baisse des actions</dt><dd>−{{ crash().drop }} %</dd></div>
+        <div><dt>Il te resterait</dt><dd>{{ money.euro(crash().left) }}</dd></div>
+      </dl>
+      <p class="muted">{{ crash().recovery }}</p>
+    </section>
+
+    <section class="card" data-testid="savings">
+      <h2>Combien mets-tu de côté ?
+        <ui-info text="Tes versements moins tes retraits, tous comptes confondus. Un virement entre deux de tes comptes ne compte pas." />
+      </h2>
+      <p class="answer"><b>{{ money.euro(savedTotal()) }}</b> en 12 mois, soit {{ money.euro(savedTotal() / 12) }} par mois</p>
+      <ol class="months">
+        @for (month of months(); track month.id) {
+          <li [attr.aria-label]="month.title + ' : ' + money.signed(month.net)" [title]="month.title + ' : ' + money.signed(month.net)">
+            <span class="column"><span [class.out]="month.net < 0" [style.height.%]="month.height"></span></span>
+            <small aria-hidden="true">{{ month.label }}</small>
+          </li>
+        }
+      </ol>
+      @if (hasWithdrawals()) { <p class="muted key-line"><span class="key out" aria-hidden="true"></span>Tu as retiré plus que versé</p> }
+    </section>
+
+    <section class="card" data-testid="yearly">
+      <h2>Ton année {{ year }}</h2>
+      <dl>
+        <div><dt>Intérêts et dividendes reçus</dt><dd [class]="money.tone(yearly().income)">{{ money.signed(yearly().income) }}</dd></div>
+        <div>
+          <dt>Gains sur tes ventes <ui-info text="La différence entre le prix de vente et le prix d’achat, frais compris, pour ce que tu as vendu cette année." /></dt>
+          <dd [class]="money.tone(yearly().sales)">{{ money.signed(yearly().sales) }}</dd>
+        </div>
+        <div>
+          <dt>Impôt à prévoir <ui-info text="Sur les ventes de ton compte-titres. Une vente dans un PEA ou une assurance vie n’est pas imposée tant que tu ne retires pas. Estimation à vérifier avec le relevé fiscal de ta banque." /></dt>
+          <dd>{{ money.euro(yearly().tax) }}</dd>
+        </div>
+        <div><dt>Frais de courtage</dt><dd>{{ money.euro(fees().brokerageYtd) }}</dd></div>
+        <div>
+          <dt>Frais des fonds <ui-info text="Déjà déduits du cours de chaque fonds : tu ne les paies pas en plus." /></dt>
+          <dd>{{ money.euro(fees().terDragYtd) }}</dd>
+        </div>
+        <div><dt>… et sur 30 ans <ui-info [text]="longTermFeesHelp()" /></dt><dd>≈ {{ money.euro(longTermFees()) }}</dd></div>
+      </dl>
+      @if (fundsWithoutFees().length > 0) {
+        <p class="notice">Frais à compléter : {{ fundsWithoutFees().join(', ') }}. <a routerLink="/settings/funds">Compléter</a></p>
+      }
+    </section>
+  </div>
+</div>

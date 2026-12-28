@@ -28,3 +28,5 @@ export * from './lib/indicators/indicators.component';
 export * from './lib/analyses/analyses.component';
 export * from './lib/envelope-detail/envelope-detail.component';
 export * from './lib/goals/goals.component';
+export * from './lib/invest/invest.component';
+export * from './lib/analysis/analysis.component';

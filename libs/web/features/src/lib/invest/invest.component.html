@@ -1,0 +1,84 @@
+<div class="page" data-testid="invest-page">
+  <h1 class="page-title">Investir</h1>
+
+  @if (editing() || (!hasTargets() && !loading())) {
+    <section class="card" data-testid="target-editor">
+      <h2>{{ hasTargets() ? 'Ta répartition' : 'Quels fonds veux-tu acheter ?' }}
+        <ui-info text="La part de chaque fonds dans l’ensemble. Patrimo s’en sert pour te dire quoi acheter." />
+      </h2>
+      <ul class="shares">
+        @for (fund of draftFunds(); track fund.ticker) {
+          <li>
+            <label [for]="'share-' + fund.ticker">{{ fund.name }}</label>
+            <span class="input"><input type="number" inputmode="decimal" min="0" max="100" [id]="'share-' + fund.ticker"
+              [ngModel]="fund.share" (ngModelChange)="setShare(fund.ticker, $event)" /> %</span>
+            <button type="button" class="btn icon ghost" (click)="remove(fund.ticker)" [attr.aria-label]="'Retirer ' + fund.name"><app-ico name="close" /></button>
+          </li>
+        }
+      </ul>
+      <select #choice class="add" aria-label="Ajouter un fonds" (change)="add(choice.value); choice.value = ''">
+        <option value="">+ Ajouter un fonds</option>
+        @for (etf of addable(); track etf.isin) { <option [value]="etf.ticker">{{ etf.name }}</option> }
+      </select>
+      <div class="actions">
+        <p [class.off]="draftTotal() !== 100" role="status">Total : {{ draftTotal() }} %@if (draftTotal() !== 100) { , il faut 100 % }</p>
+        @if (hasTargets()) { <button type="button" class="btn" (click)="editing.set(false)">Annuler</button> }
+        <button type="button" class="btn primary" [disabled]="draftTotal() !== 100 || saving()" (click)="save()">Enregistrer</button>
+      </div>
+    </section>
+  } @else if (hasTargets()) {
+    <section class="card ask">
+      <label>Je veux investir
+        <span class="input"><input type="number" inputmode="decimal" min="0" step="50" [ngModel]="amount()" (ngModelChange)="amount.set($event)" data-testid="invest-amount" /> €</span>
+      </label>
+      <label>sur
+        <select [ngModel]="accountId()" (ngModelChange)="accountId.set($event)" data-testid="invest-account">
+          @for (item of accounts(); track item.id) { <option [value]="item.id">{{ item.label }}</option> }
+        </select>
+      </label>
+    </section>
+
+    <section class="card" data-testid="invest-plan">
+      <header>
+        <h2>À acheter
+          <ui-info [text]="wholeShares() ? 'Le fonds le plus en retard sur ta répartition reçoit le plus. Rien n’est vendu. Un PEA n’achète que des parts entières, d’où un petit reste.' : 'Le fonds le plus en retard sur ta répartition reçoit le plus. Rien n’est vendu.'" />
+        </h2>
+        <button type="button" class="btn" (click)="edit()">Changer la répartition</button>
+      </header>
+      <ul class="orders">
+        @for (order of plan().orders; track order.isin) {
+          <li>
+            <div class="fund">
+              <b>{{ order.name }}</b>
+              <span class="track" aria-hidden="true">
+                <span class="now" [style.width.%]="order.share"></span>
+                <span class="goal" [style.left.%]="order.target"></span>
+              </span>
+              <small>{{ money.share(order.share) }} aujourd’hui, {{ money.share(order.target) }} visés</small>
+            </div>
+            @if (order.quantity > 0) {
+              <div class="buy">
+                <b>{{ quantity(order.quantity) }} part{{ order.quantity >= 2 ? 's' : '' }}</b>
+                <small>{{ money.cents(order.cost) }}</small>
+              </div>
+              <button type="button" class="btn" (click)="record(order)" [attr.aria-label]="'J’ai acheté ' + order.name">J’ai acheté</button>
+            } @else {
+              <p class="none">{{ !order.allowed ? 'Pas possible dans un PEA' : order.price <= 0 ? 'Cours inconnu' : 'Rien à acheter' }}</p>
+            }
+          </li>
+        }
+      </ul>
+      <dl>
+        <div><dt>Achats</dt><dd>{{ money.cents(plan().spent) }}</dd></div>
+        <div><dt>Frais de courtage estimés</dt><dd>{{ money.cents(fees()) }}</dd></div>
+        <div class="sum"><dt>Total</dt><dd>{{ money.cents(total()) }}</dd></div>
+      </dl>
+      @if (missingCash() > 0) {
+        <p class="notice" role="note">Il y a {{ money.cents(account()?.cash ?? 0) }} sur ce compte : verse {{ money.cents(missingCash()) }} avant de passer ces ordres.</p>
+      }
+      <p class="muted">Les ordres se passent chez ton courtier. Reviens ensuite les noter ici.</p>
+    </section>
+  } @else {
+    <p class="muted">Chargement…</p>
+  }
+</div>

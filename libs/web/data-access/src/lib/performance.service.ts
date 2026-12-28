@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, computed, inject, linkedSignal } from '@angular/core';
-import { EtfStatsDto, FeesYtdDto, PerformanceMetricsDto, PerformancePeriod, PerformanceSeriesDto, PeriodReturnDto, PeriodVariationDto, WealthSeriesDto } from '@patrimo/contracts';
+import { EtfStatsDto, FeesYtdDto, MarketComparisonDto, PerformanceMetricsDto, PerformancePeriod, PerformanceSeriesDto, PeriodReturnDto, PeriodVariationDto, WealthSeriesDto } from '@patrimo/contracts';
 import { API_BASE_URL } from './api-base-url';
 import { AuthService } from './auth.service';
 import { reloadOnChange } from './data-change.service';
@@ -122,7 +122,22 @@ export class PerformanceService {
       next.positions.length > 0 || next.envelopes.length > 0 ? next : (previous?.value ?? next),
   });
 
+  private readonly comparisonResource = httpResource<MarketComparisonDto | null>(
+    () => (this.auth.isAuthenticated() ? `${this.baseUrl}/performance/comparison?period=${this.period()}` : undefined),
+    { defaultValue: null },
+  );
+  private readonly latestComparison = computed(() => safeValue(this.comparisonResource, null));
+
+  /** Dernière comparaison reçue : changer de période n'efface pas la courbe. */
+  readonly comparison = linkedSignal<MarketComparisonDto | null, MarketComparisonDto | null>({
+    source: this.latestComparison,
+    computation: (next, previous) => next ?? previous?.value ?? null,
+  }).asReadonly();
+  readonly comparisonLoading = this.comparisonResource.isLoading;
+  readonly comparisonError = this.comparisonResource.error;
+
   constructor() {
+    reloadOnChange(this.comparisonResource);
     reloadOnChange(this.variationResource);
     reloadOnChange(this.wealthResource);
   }

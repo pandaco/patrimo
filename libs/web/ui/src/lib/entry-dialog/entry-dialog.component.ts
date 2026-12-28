@@ -17,6 +17,7 @@ export interface EntryDialogData {
   choice?: EntryChoice;
   envelopeId?: string;
   etfIsin?: string;
+  quantity?: number;
 }
 
 const CHOICES: { id: EntryChoice; label: string }[] = [
@@ -98,7 +99,7 @@ export class EntryDialogComponent {
   protected readonly notEligible = computed(() =>
     this.choice() === 'buy' && this.account()?.glyph === 'pea' && this.support()?.pea === false);
 
-  protected readonly quantity = signal<number | null>(null);
+  protected readonly quantity = signal<number | null>(this.data?.quantity ?? null);
   protected readonly price = linkedSignal<number | null>(() => {
     const price = this.support()?.price ?? 0;
     return price > 0 ? Number(price.toFixed(4)) : null;

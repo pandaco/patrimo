@@ -25,4 +25,4 @@ export * from './lib/etf-dialog/etf-dialog.component';
 export * from './lib/transaction-dialog/transaction-dialog.component';
 export * from './lib/privacy/privacy.service';
 export * from './lib/entry-dialog/entry-dialog.component';
-export { brokerageFee } from './lib/entry-dialog/entry';
+export { brokerageFee, suggestedFees } from './lib/entry-dialog/entry';
