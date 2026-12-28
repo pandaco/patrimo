@@ -115,7 +115,9 @@
     <footer>
       <button type="button" class="btn ghost" (click)="openOther()">Dividende, transfert…</button>
       <span class="grow"></span>
-      <button type="button" class="btn" [disabled]="submitting()" (click)="save(true)">Enregistrer et continuer</button>
+      @if (!prefilled) {
+        <button type="button" class="btn" [disabled]="submitting()" (click)="save(true)">Enregistrer et continuer</button>
+      }
       <button type="submit" class="btn primary" [disabled]="submitting()" data-testid="entry-save">
         {{ submitting() ? 'Enregistrement…' : 'Enregistrer' }}
       </button>

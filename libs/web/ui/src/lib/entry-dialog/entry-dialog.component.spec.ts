@@ -114,6 +114,15 @@ describe('EntryDialogComponent', () => {
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'DEPOSIT', amount: 149700 }));
   });
 
+  it('opens already filled for one deposit, with nothing to chain after it', async () => {
+    await open({ choice: 'cash', envelopeId: 'av', amount: 225 });
+    expect(byId<HTMLInputElement>('entry-amount').value).toBe('225');
+    expect(fixture.nativeElement.textContent).not.toContain('Enregistrer et continuer');
+    await click('entry-save');
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ type: 'DEPOSIT', amount: 225 }));
+    expect(close).toHaveBeenCalledWith('saved');
+  });
+
   it('says nothing about a ceiling on an account that has none', async () => {
     await open({ choice: 'cash', envelopeId: 'av' });
     expect(byId('entry-ceiling')).toBeNull();

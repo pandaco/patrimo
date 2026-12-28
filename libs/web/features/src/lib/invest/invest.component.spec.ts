@@ -1,39 +1,54 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { Envelope, EnvelopeService, Etf, EtfService, ExchangeRateService, PreferencesService, ToastService, Transaction, TransactionService } from '@patrimo/data-access';
+import { AllocationTargetsDto, EURO_FUND, WealthLineDto } from '@patrimo/contracts';
+import { Envelope, EnvelopeService, Etf, EtfService, ExchangeRateService, PreferencesService, ToastService, Transaction, TransactionService, WealthOverviewService, valuesByAccount } from '@patrimo/data-access';
+import { Subject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { InvestComponent } from './invest.component';
 
 const fund = (overrides: Partial<Etf>): Etf => ({ isin: 'ESE', ticker: 'ESE', name: 'S&P 500', pea: true, alloc: 'Core', qty: 0, price: 10, ter: 0.1, ...overrides } as Etf);
-const accounts = [
-  { id: 'livret', glyph: 'livret', label: 'Livret A', broker: 'Banque', cash: 0 },
-  { id: 'cto', glyph: 'cto', label: 'Compte-titres', broker: 'Courtier', cash: 0 },
-  { id: 'pea', glyph: 'pea', label: 'PEA', broker: 'Fortuneo', cash: 40 },
+const envelopes = [
+  { id: 'livret', glyph: 'livret', code: 'L', label: 'Livret A', broker: 'Banque', cash: 0 },
+  { id: 'cto', glyph: 'cto', code: 'C', label: 'Compte-titres', broker: 'Courtier', cash: 0 },
+  { id: 'pea', glyph: 'pea', code: 'P', label: 'PEA', broker: 'Fortuneo', cash: 40 },
+  { id: 'av', glyph: 'av', code: 'A', label: 'Assurance vie', broker: 'Linxea', cash: 500 },
 ] as Envelope[];
+const line = (envelopeId: string, isin: string | null, value: number) => ({ id: `${envelopeId}:${isin}`, envelopeId, isin, value } as WealthLineDto);
+const former: AllocationTargetsDto = { strategic: { stocks: 100, bonds: 0 }, tactic: { core: 60, satellite: 40, bonds: 0 }, etf: { ESE: 60, EM: 40 } };
+const perAccount: AllocationTargetsDto = { ...former, accounts: [
+  { accountId: 'pea', share: 70, funds: { ESE: 60, EM: 40 } }, { accountId: 'av', share: 30, funds: { [EURO_FUND]: 100 } },
+] };
 
 describe('InvestComponent', () => {
-  const targets = signal<Record<string, number> | null>(null);
+  const targets = signal<AllocationTargetsDto | null>(null);
+  const lines = signal<WealthLineDto[]>([]);
   const update = vi.fn();
   const open = vi.fn();
+  let closed: Subject<string | undefined>;
   let fixture: ComponentFixture<InvestComponent>;
 
   beforeEach(() => {
-    targets.set({ ESE: 60, EM: 40 });
+    localStorage.removeItem('patrimo.investApproach');
+    targets.set(perAccount);
+    lines.set([line('pea', 'ESE', 900), line('pea', 'EM', 100), line('av', null, 500)]);
     update.mockReset().mockResolvedValue(undefined);
-    open.mockReset();
+    closed = new Subject();
+    open.mockReset().mockReturnValue({ afterClosed: () => closed });
     TestBed.configureTestingModule({
       providers: [
-        { provide: EnvelopeService, useValue: { all: signal(accounts) } },
+        { provide: EnvelopeService, useValue: { loading: signal(false), all: signal(envelopes) } },
         { provide: EtfService, useValue: { loading: signal(false), all: signal([
-          fund({ qty: 90 }), fund({ isin: 'EM', ticker: 'EM', name: 'Émergents', qty: 10 }), fund({ isin: 'OR', ticker: 'OR', name: 'Or', pea: false }),
+          fund({}), fund({ isin: 'EM', ticker: 'EM', name: 'Émergents' }), fund({ isin: 'OR', ticker: 'OR', name: 'Or', pea: false }),
         ]) } },
         { provide: TransactionService, useValue: { all: signal([
-          { id: '1', type: 'BUY', envelope: 'pea', etf: 'ESE', date: '2026-12-01' }, { id: '2', type: 'BUY', envelope: 'cto', etf: 'OR', date: '2026-12-20' },
+          { id: '1', type: 'BUY', envelope: 'pea', etf: 'ESE', date: '2026-12-01', amount: 900, fees: 0, taxes: 0 },
+          { id: '2', type: 'BUY', envelope: 'cto', etf: 'OR', date: '2026-12-20', amount: 10, fees: 0, taxes: 0 },
         ] as Transaction[]) } },
-        { provide: PreferencesService, useValue: { loading: signal(false), update, current: () => ({
-          monthlyTarget: 200, allocationTargets: targets() && { etf: targets(), strategic: { stocks: 100, bonds: 0 }, tactic: { core: 60, satellite: 40, bonds: 0 } },
-        }) } },
+        { provide: WealthOverviewService, useValue: {
+          overview: signal({}), error: signal(undefined), lines, valueByAccount: () => valuesByAccount(lines()),
+        } },
+        { provide: PreferencesService, useValue: { loading: signal(false), update, current: () => ({ monthlyTarget: 200, allocationTargets: targets() }) } },
         { provide: ExchangeRateService, useValue: { format: (amount: number, digits: number) => `${amount.toFixed(digits)} €` } },
         { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
         { provide: MatDialog, useValue: { open } },
@@ -44,45 +59,79 @@ describe('InvestComponent', () => {
   });
 
   const root = () => fixture.nativeElement as HTMLElement;
-  const text = (selector: string) => root().querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  const all = (selector: string) => Array.from(root().querySelectorAll(selector)).map(item => item.textContent?.replace(/\s+/g, ' ').trim() ?? '');
   const button = (label: string) => Array.from(root().querySelectorAll('button')).find(item => item.textContent?.includes(label)) as HTMLButtonElement;
+  const press = (label: string) => { button(label).click(); fixture.detectChanges(); };
 
-  it('starts from the monthly amount and the account where these funds are bought, not the first one', () => {
-    expect(fixture.componentInstance['amount']()).toBe(200);
-    expect(fixture.componentInstance['accountId']()).toBe('pea');
-    expect(root().querySelectorAll('[data-testid="invest-account"] option')).toHaveLength(2);
+  it('offers two proposals: catch up on the split, or cut this payment', () => {
+    const [catchUp, split] = all('.choices button');
+    // 1 700 € en tout : le PEA doit peser 1 190 €, l'assurance vie 510 €.
+    expect(catchUp).toContain('PEA190 €');
+    expect(catchUp).toContain('Assurance vie10 €');
+    expect(split).toContain('PEA140 €');
+    expect(split).toContain('Assurance vie60 €');
+    expect(button('Rattraper').getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('puts the money on the fund that lags and says what is missing on the account', () => {
-    const [ese, emerging] = Array.from(root().querySelectorAll('.orders li')).map(item => item.textContent?.replace(/\s+/g, ' ') ?? '');
-    expect(ese).toContain('Rien à acheter');
-    expect(emerging).toContain('20 parts');
-    // 200 € d'achats, 0,99 € de frais chez Fortuneo, 40 € déjà sur le compte.
-    expect(text('.notice')).toContain('verse 160.99 €');
+  it('says what to pay in, then what to buy in each account', () => {
+    const [pea, lifeInsurance] = all('[data-testid="invest-plan"]');
+    // 40 € sont déjà sur le PEA.
+    expect(pea).toContain('Verser sur le compte40.00 € y sont déjà150');
+    expect(pea).toContain('Émergents');
+    expect(pea).toContain('19 parts');
+    expect(lifeInsurance).toContain('L’argent va sur le fonds euros');
+    expect(lifeInsurance).toContain('10.00 €');
   });
 
-  it('opens the usual entry form, already filled, to record an order', () => {
-    button('J’ai acheté').click();
-    expect(open.mock.calls[0][1].data).toEqual({ choice: 'buy', envelopeId: 'pea', etfIsin: 'EM', quantity: 20 });
+  it('counts the fees in what is left on the account', () => {
+    // 190 € : 19 parts à 10 €. Les frais ne tiennent plus dedans, ils s'ajoutent au versement.
+    const [pea] = fixture.componentInstance['steps']();
+    expect(pea.left).toBe(0);
+    expect(pea.deposit).toBeCloseTo(pea.spent + pea.fees - 40);
   });
 
-  it('saves a new split only when it adds up to 100 %', async () => {
-    button('Changer la répartition').click();
+  it('follows the chosen proposal', () => {
+    press('Partager');
+    expect(all('[data-testid="invest-plan"] h2')).toEqual(['PEA 140 €', 'Assurance vie 60 €']);
+  });
+
+  it('opens the usual entry form, already filled, and keeps the proposal once something is noted', () => {
+    press('J’ai versé');
+    expect(open.mock.calls[0][1].data).toMatchObject({ choice: 'cash', envelopeId: 'pea' });
+    // Le versement est enregistré : la valeur du compte change avant que la fenêtre se ferme.
+    lines.set([line('pea', 'ESE', 900), line('pea', 'EM', 100), line('pea', null, 150), line('av', null, 500)]);
+    closed.next('saved');
     fixture.detectChanges();
-    fixture.componentInstance['setShare']('EM', 30);
-    fixture.detectChanges();
-    expect(button('Enregistrer').disabled).toBe(true);
-    fixture.componentInstance['setShare']('ESE', 70);
-    fixture.detectChanges();
-    button('Enregistrer').click();
-    await fixture.whenStable();
-    expect(update.mock.calls[0][0].allocationTargets.etf).toEqual({ ESE: 70, EM: 30 });
+    expect(all('[data-testid="invest-plan"] h2')).toEqual(['PEA 190 €', 'Assurance vie 10 €']);
+    expect(all('.noted')).toEqual(['Noté']);
+
+    press('J’ai acheté');
+    expect(open.mock.calls[1][1].data).toEqual({ choice: 'buy', envelopeId: 'pea', etfIsin: 'EM', quantity: 19 });
   });
 
-  it('asks which funds to buy when no split exists yet', () => {
+  it('starts over with fresh values when the amount changes', () => {
+    press('J’ai versé');
+    closed.next('saved');
+    fixture.componentInstance['setAmount'](300);
+    fixture.detectChanges();
+    expect(all('.noted')).toEqual([]);
+  });
+
+  it('keeps a former split, by fund only, on the account where these funds are bought', () => {
+    targets.set(former);
+    fixture.detectChanges();
+    expect(all('.choices button')).toEqual([]);
+    expect(all('[data-testid="invest-plan"] h2')).toEqual(['PEA 200 €']);
+  });
+
+  it('asks the questions when no split exists yet, and saves the answers', async () => {
     targets.set(null);
     fixture.detectChanges();
-    expect(text('[data-testid="target-editor"] h2')).toContain('Quels fonds veux-tu acheter ?');
+    expect(root().querySelector('[data-testid="split-wizard"]')).not.toBeNull();
     expect(root().querySelector('[data-testid="invest-plan"]')).toBeNull();
+
+    await fixture.componentInstance['save']({ amount: 900, accounts: [{ accountId: 'pea', share: 100, funds: { ESE: 100 } }] });
+    expect(update.mock.calls[0][0].allocationTargets).toMatchObject({ etf: { ESE: 100 }, accounts: [{ accountId: 'pea', share: 100 }] });
+    expect(fixture.componentInstance['amount']()).toBe(900);
   });
 });

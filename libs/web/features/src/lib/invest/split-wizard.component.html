@@ -1,0 +1,51 @@
+<form class="card" (ngSubmit)="next()" data-testid="split-wizard">
+  <p class="progress">Question {{ index() + 1 }} sur {{ steps().length }}</p>
+  <div class="track" aria-hidden="true"><span [style.width.%]="(index() + 1) / steps().length * 100"></span></div>
+
+  @let current = step();
+  @switch (current.kind) {
+    @case ('accounts') {
+      <h2 #heading tabindex="-1">Sur quels comptes veux-tu investir ?</h2>
+      <ul class="accounts">
+        @for (item of accounts(); track item.id) {
+          <li>
+            <label [class.on]="selected().includes(item.id)">
+              <input type="checkbox" [checked]="selected().includes(item.id)" (change)="toggle(item.id)" />
+              <ui-env-glyph [env]="item" [size]="34" />
+              <span>{{ item.label }}</span>
+              <small>{{ money.euro(item.value) }}</small>
+            </label>
+          </li>
+        }
+      </ul>
+      <p class="muted">Un compte décoché ne reçoit plus d’argent. Rien n’est vendu.</p>
+    }
+    @case ('shares') {
+      <h2 #heading tabindex="-1">Quelle part pour chaque compte ?</h2>
+      <app-share-editor [rows]="accountRows()" [shares]="shares()" (sharesChange)="shares.set($event)" />
+    }
+    @case ('funds') {
+      <h2 #heading tabindex="-1">Que mettre dans {{ current.account.label }} ?
+        <ui-info text="La part de chaque fonds dans ce compte. Les autres comptes ont leur propre répartition." />
+      </h2>
+      <app-share-editor [rows]="fundRows(current.account)" [shares]="fundShares()[current.account.id]" [removable]="true"
+        (sharesChange)="setFunds(current.account.id, $event)" (removed)="removeFund(current.account.id, $event)" />
+      <select #choice class="add" aria-label="Ajouter un fonds" (change)="addFund(current.account.id, choice.value); choice.value = ''">
+        <option value="">+ Ajouter un fonds</option>
+        @for (fund of addable(current.account); track fund.key) { <option [value]="fund.key">{{ fund.label }}</option> }
+      </select>
+    }
+    @case ('amount') {
+      <h2 #heading tabindex="-1">Combien veux-tu investir cette fois ?</h2>
+      <label class="amount"><span class="sr-only">Montant</span>
+        <input type="number" inputmode="decimal" min="0" step="any" data-testid="wizard-amount" [ngModel]="amount()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="amount.set($event)" /> €
+      </label>
+    }
+  }
+
+  <div class="actions">
+    @if (index() > 0) { <button type="button" class="btn" (click)="back()">Retour</button> }
+    @else if (cancellable()) { <button type="button" class="btn" (click)="cancelled.emit()">Annuler</button> }
+    <button type="submit" class="btn primary" [disabled]="!ready() || saving()" data-testid="wizard-next">{{ last() ? 'Voir les propositions' : 'Continuer' }}</button>
+  </div>
+</form>

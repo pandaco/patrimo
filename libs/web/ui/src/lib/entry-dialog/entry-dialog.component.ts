@@ -18,6 +18,8 @@ export interface EntryDialogData {
   envelopeId?: string;
   etfIsin?: string;
   quantity?: number;
+  /** Montant d'un versement. */
+  amount?: number;
 }
 
 const CHOICES: { id: EntryChoice; label: string }[] = [
@@ -131,7 +133,9 @@ export class EntryDialogComponent {
   // ─── Versement, retrait ───────────────────────────────────────────────────
 
   protected readonly direction = signal<'DEPOSIT' | 'WITHDRAWAL'>('DEPOSIT');
-  protected readonly amount = signal<number | null>(null);
+  protected readonly amount = signal<number | null>(this.data?.amount ?? null);
+  /** Ouverte pour une opération précise : il n'y en a pas d'autre à enchaîner. */
+  protected readonly prefilled = this.data?.quantity !== undefined || this.data?.amount !== undefined;
   private readonly shifted = computed(() => {
     const account = this.account();
     const change = (this.amount() ?? 0) * (this.direction() === 'DEPOSIT' ? 1 : -1);
@@ -244,7 +248,7 @@ export class EntryDialogComponent {
     }
     if (!this.account()) return 'Choisis un compte.';
     if (this.choice() === 'cash') return (this.amount() ?? 0) > 0 ? null : 'Indique le montant.';
-    if (!this.support()) return this.choice() === 'sell' ? 'Ce compte ne contient rien à vendre.' : 'Choisis un support.';
+    if (!this.support()) return this.choice() === 'sell' ? 'Ce compte ne contient rien à vendre.' : 'Choisis un fonds.';
     if (!((this.quantity() ?? 0) > 0)) return 'Indique la quantité.';
     if (!((this.price() ?? 0) > 0)) return 'Indique le prix.';
     if ((this.fees() ?? 0) < 0) return 'Les frais ne peuvent pas être négatifs.';

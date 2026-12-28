@@ -1,9 +1,11 @@
+import { catchUp } from './account-plan';
+
 export interface TargetFund {
   isin: string;
   ticker: string;
   name: string;
   price: number;
-  /** Valeur détenue, tous comptes confondus. */
+  /** Valeur détenue dans le compte. */
   value: number;
   /** Part visée, en %. */
   target: number;
@@ -35,10 +37,11 @@ const cents = (amount: number) => Math.round(amount * 100) / 100;
 export function planOrders(funds: readonly TargetFund[], amount: number, wholeShares: boolean): OrderPlan {
   const held = funds.reduce((sum, fund) => sum + fund.value, 0);
   const budget = Math.max(0, amount);
-  const gaps = funds.map(fund =>
-    fund.allowed && fund.price > 0 ? Math.max(0, (fund.target / 100) * (held + budget) - fund.value) : 0);
-  const totalGap = gaps.reduce((sum, gap) => sum + gap, 0);
-  const wanted = gaps.map(gap => (totalGap > 0 ? (gap / totalGap) * budget : 0));
+  // Un fonds qu'on ne peut pas acheter garde sa part visée, mais laisse son argent aux autres.
+  const buyable = funds.map(fund => fund.allowed && fund.price > 0);
+  const ideal = catchUp(funds, budget).map((money, i) => (buyable[i] ? money : 0));
+  const reachable = ideal.reduce((sum, money) => sum + money, 0);
+  const wanted = ideal.map(money => (reachable > 0 ? (money / reachable) * budget : 0));
 
   const quantities = wanted.map((money, i) => {
     if (money <= 0) return 0;

@@ -61,6 +61,10 @@ _Avoid_: gain total, plus-value totale
 Current value of a support still held, minus what it cost to buy. It does not depend on the chosen period.
 _Avoid_: gain, bénéfice
 
+**Répartition**:
+The share of new money the user wants for each compte, then for each support inside it. Each level adds up to 100 %. It is the user's own choice, never a recommendation, and following it never means selling.
+_Avoid_: allocation, cible, stratégie
+
 **Part de gains**:
 What the gains weigh in the value of a compte. A retrait from a PEA or an assurance vie holds the same share, and only that share is taxed; the rest is versements coming back.
 _Avoid_: prorata, quote-part

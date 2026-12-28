@@ -1,20 +1,39 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
-import { EnvelopeService, EtfService, PreferencesService, ToastService, TransactionService, etfValue } from '@patrimo/data-access';
-import { AppIconComponent, EntryDialogComponent, EntryDialogData, InfoComponent, formatQuantity, suggestedFees } from '@patrimo/ui';
+import { EURO_FUND } from '@patrimo/contracts';
+import { EnvelopeService, EtfService, PreferencesService, ToastService, TransactionService, WealthOverviewService, contributionsByAccount } from '@patrimo/data-access';
+import { EntryDialogComponent, EntryDialogData, InfoComponent, formatPercentRaw, formatQuantity, suggestedFees } from '@patrimo/ui';
 import { MoneyService } from '../shared/money.service';
+import { isLifeInsurance, isPea } from '../tax/withdrawal';
+import { Approach, Proposal, ProposedAccount, proposeAccounts } from './account-plan';
 import { PlannedOrder, planOrders } from './order-plan';
-import { toAllocationTargets } from './targets';
+import { SplitWizardComponent, WizardAccount, WizardAnswer } from './split-wizard.component';
+import { savedAccountTargets, toAllocationTargets } from './targets';
 
-const WHOLE_SHARES = ['pea', 'peapme'];
-const TRADING = [...WHOLE_SHARES, 'cto', 'av', 'per'];
+const INVESTING = ['pea', 'peapme', 'cto', 'av', 'per'];
+const APPROACH_KEY = 'patrimo.investApproach';
+const APPROACHES: Record<Approach, string> = { 'catch-up': 'Rattraper l’écart', split: 'Partager ce versement' };
 
-/** Combien, sur quel compte, et donc quoi acheter pour rejoindre la répartition voulue. */
+interface InvestAccount extends WizardAccount {
+  broker: string;
+  /** Espèces déjà là, prêtes à être investies. Une assurance vie n'en a pas. */
+  cash: number;
+}
+
+function storedApproach(): Approach {
+  try {
+    return localStorage.getItem(APPROACH_KEY) === 'split' ? 'split' : 'catch-up';
+  } catch {
+    return 'catch-up';
+  }
+}
+
+/** Quelques questions pour fixer la répartition, puis des propositions : combien sur chaque compte, et quoi acheter. */
 @Component({
   selector: 'app-invest',
   standalone: true,
-  imports: [FormsModule, AppIconComponent, InfoComponent],
+  imports: [FormsModule, InfoComponent, SplitWizardComponent],
   templateUrl: './invest.component.html',
   styleUrl: './invest.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,95 +43,59 @@ export class InvestComponent {
   private readonly envelopes = inject(EnvelopeService);
   private readonly etfs = inject(EtfService);
   private readonly transactions = inject(TransactionService);
+  private readonly overview = inject(WealthOverviewService);
   private readonly preferences = inject(PreferencesService);
   private readonly toast = inject(ToastService);
   protected readonly money = inject(MoneyService);
   protected readonly quantity = formatQuantity;
+  protected readonly approaches = APPROACHES;
 
-  protected readonly loading = computed(() => this.etfs.loading() || this.preferences.loading());
-  private readonly targets = computed(() => this.preferences.current().allocationTargets?.etf ?? {});
-  protected readonly hasTargets = computed(() => Object.keys(this.targets()).length > 0);
+  protected readonly loading = computed(() =>
+    this.preferences.loading() || (this.etfs.loading() && this.etfs.all().length === 0) || (this.envelopes.loading() && this.envelopes.all().length === 0)
+    || (this.overview.overview() === null && !this.overview.error()));
 
-  // --- Montant et compte
-  protected readonly amount = linkedSignal<number | null>(() => this.preferences.current().monthlyTarget || 500);
-  protected readonly accounts = computed(() => this.envelopes.all().filter(account => TRADING.includes(account.glyph)));
-  /** Par défaut, le compte où les fonds visés ont été achetés en dernier. */
-  protected readonly accountId = linkedSignal<string>(() => {
-    const isins = new Set(this.etfs.all().filter(etf => this.targets()[etf.ticker] !== undefined).map(etf => etf.isin));
-    const purchases = this.transactions.all()
-      .filter(operation => operation.type === 'BUY' && isins.has(operation.etf ?? ''))
-      .sort((a, b) => b.date.localeCompare(a.date));
+  // --- Les comptes et ce qu'ils contiennent
+  protected readonly accounts = computed<InvestAccount[]>(() => {
+    const values = this.overview.valueByAccount();
+    return this.envelopes.all()
+      .filter(account => INVESTING.includes(account.glyph))
+      .map(account => {
+        const euroFund = isLifeInsurance(account.glyph);
+        const holdings: Record<string, number> = {};
+        for (const line of this.overview.lines()) {
+          const key = line.isin ?? (euroFund ? EURO_FUND : null);
+          if (line.envelopeId === account.id && key && line.value > 0) holdings[key] = (holdings[key] ?? 0) + line.value;
+        }
+        const { id, label, glyph, code, broker } = account;
+        return { id, label, glyph, code, broker, holdings, value: values.get(id) ?? 0, cash: euroFund ? 0 : account.cash };
+      })
+      .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+  });
+
+  // --- La répartition
+  protected readonly firstTime = computed(() => !this.preferences.current().allocationTargets?.accounts);
+  protected readonly targets = computed(() => {
     const accounts = this.accounts();
-    return accounts.find(account => account.id === purchases[0]?.envelope)?.id ?? accounts[0]?.id ?? '';
+    const targets = this.preferences.current().allocationTargets;
+    // Une répartition d'avant, par fonds seulement, est celle du compte où ces fonds s'achètent.
+    const isins = new Set(this.etfs.all().filter(etf => targets?.etf[etf.ticker] !== undefined).map(etf => etf.isin));
+    const purchase = this.transactions.all()
+      .filter(operation => operation.type === 'BUY' && isins.has(operation.etf ?? ''))
+      .sort((a, b) => b.date.localeCompare(a.date))[0]?.envelope;
+    const ids = accounts.map(account => account.id);
+    return savedAccountTargets(targets, ids, this.etfs.all(), ids.find(id => id === purchase) ?? ids[0] ?? null);
   });
-  protected readonly account = computed(() => this.accounts().find(account => account.id === this.accountId()) ?? null);
-  protected readonly wholeShares = computed(() => WHOLE_SHARES.includes(this.account()?.glyph ?? ''));
-
-  // --- Ordres
-  protected readonly plan = computed(() => planOrders(
-    this.etfs.all()
-      .filter(etf => (this.targets()[etf.ticker] ?? 0) > 0)
-      .map(etf => ({
-        isin: etf.isin, ticker: etf.ticker, name: etf.name, price: etf.price, value: etfValue(etf),
-        target: this.targets()[etf.ticker], allowed: !this.wholeShares() || etf.pea,
-      }))
-      .sort((a, b) => b.target - a.target),
-    this.amount() ?? 0,
-    this.wholeShares(),
-  ));
-  protected readonly fees = computed(() => {
-    const account = this.account();
-    if (!account) return 0;
-    return this.plan().orders.reduce((sum, order) => sum + suggestedFees(account, this.transactions.all(), order.cost), 0);
-  });
-  protected readonly total = computed(() => this.plan().spent + this.fees());
-  /** Ce qu'il manque sur le compte pour passer ces ordres. */
-  protected readonly missingCash = computed(() => {
-    const missing = this.total() - (this.account()?.cash ?? 0);
-    return missing > 0.01 ? missing : 0;
-  });
-
-  /** La fenêtre de saisie habituelle, déjà remplie : on y corrige le prix obtenu. */
-  protected record(order: PlannedOrder): void {
-    const data: EntryDialogData = { choice: 'buy', envelopeId: this.accountId(), etfIsin: order.isin, quantity: order.quantity };
-    this.dialog.open(EntryDialogComponent, {
-      panelClass: 'transaction-dialog-panel', maxWidth: 'min(580px, calc(100vw - 24px))', width: '100%', data,
-    });
-  }
-
-  // --- Répartition voulue
+  protected readonly funds = this.etfs.all;
   protected readonly editing = signal(false);
   protected readonly saving = signal(false);
-  protected readonly draft = signal<Record<string, number>>({});
-  protected readonly draftFunds = computed(() => Object.keys(this.draft()).map(ticker => ({
-    ticker, name: this.etfs.all().find(etf => etf.ticker === ticker)?.name ?? ticker, share: this.draft()[ticker],
-  })));
-  protected readonly draftTotal = computed(() => Object.values(this.draft()).reduce((sum, share) => sum + (share || 0), 0));
-  protected readonly addable = computed(() => this.etfs.all()
-    .filter(etf => etf.price > 0 || etf.qty > 0 || !etf.valuation)
-    .filter(etf => this.draft()[etf.ticker] === undefined)
-    .sort((a, b) => a.name.localeCompare(b.name)));
+  protected readonly asking = computed(() => this.editing() || this.targets().length === 0);
 
-  protected edit(): void {
-    this.draft.set({ ...this.targets() });
-    this.editing.set(true);
-  }
-  protected setShare(ticker: string, share: number | null): void {
-    this.draft.update(draft => ({ ...draft, [ticker]: Math.max(0, share ?? 0) }));
-  }
-  protected add(ticker: string): void {
-    if (ticker) this.setShare(ticker, Math.max(0, 100 - this.draftTotal()));
-  }
-  protected remove(ticker: string): void {
-    this.draft.update(draft => Object.fromEntries(Object.entries(draft).filter(([key]) => key !== ticker)));
-  }
-  protected async save(): Promise<void> {
-    if (this.saving() || Math.abs(this.draftTotal() - 100) > 0.01) return;
+  protected async save(answer: WizardAnswer): Promise<void> {
+    if (this.saving()) return;
     this.saving.set(true);
     try {
-      await this.preferences.update({
-        allocationTargets: toAllocationTargets(this.draft(), this.etfs.all(), this.preferences.current().allocationTargets),
-      });
+      await this.preferences.update({ allocationTargets: toAllocationTargets(answer.accounts, this.etfs.all()) });
+      this.setAmount(answer.amount);
       this.editing.set(false);
       this.toast.success('Répartition enregistrée.');
     } catch {
@@ -120,5 +103,106 @@ export class InvestComponent {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  // --- Les propositions
+  protected readonly amount = linkedSignal<number | null>(() => this.preferences.current().monthlyTarget || 500);
+  private readonly approach = signal<Approach>(storedApproach());
+  /** Opérations déjà notées depuis cette proposition. */
+  protected readonly done = signal<ReadonlySet<string>>(new Set());
+  private readonly recording = signal(false);
+  /** Une fois une opération notée, la proposition ne bouge plus : sinon elle redemanderait le même montant. */
+  private readonly basis = linkedSignal<InvestAccount[], InvestAccount[]>({
+    source: this.accounts,
+    computation: (accounts, previous) => (previous && (this.recording() || this.done().size > 0) ? previous.value : accounts),
+  });
+
+  protected readonly proposals = computed(() => {
+    const accounts = new Map(this.basis().map(account => [account.id, account]));
+    return proposeAccounts(this.targets().map(target => ({
+      id: target.accountId, target: target.share, value: accounts.get(target.accountId)?.value ?? 0,
+    })), this.amount() ?? 0);
+  });
+  protected readonly proposal = computed<Proposal | null>(() => {
+    const proposals = this.proposals();
+    return proposals.find(item => item.approach === this.approach()) ?? proposals[0] ?? null;
+  });
+  protected readonly steps = computed(() => (this.proposal()?.accounts ?? []).filter(item => item.amount > 0).flatMap(item => this.stepsOf(item)));
+  protected readonly waiting = computed(() => (this.proposal()?.accounts ?? []).filter(item => item.amount <= 0));
+  protected readonly finished = computed(() => {
+    const keys = this.steps().flatMap(step => [
+      ...(step.deposit > 0 ? [step.depositKey] : []), ...step.orders.filter(order => order.quantity > 0).map(order => order.key),
+    ]);
+    return keys.length > 0 && keys.every(key => this.done().has(key));
+  });
+
+  private stepsOf(item: ProposedAccount) {
+    const account = this.basis().find(other => other.id === item.id);
+    const target = this.targets().find(other => other.accountId === item.id);
+    if (!account || !target) return [];
+    const wholeShares = isPea(account.glyph);
+    const plan = planOrders(Object.entries(target.funds).map(([isin, share]) => {
+      const etf = this.etfs.all().find(other => other.isin === isin);
+      const euroFund = isin === EURO_FUND;
+      return {
+        isin, ticker: etf?.ticker ?? '', name: euroFund ? 'Fonds euros' : etf?.name ?? isin,
+        price: euroFund ? 1 : etf?.price ?? 0, value: account.holdings[isin] ?? 0, target: share, allowed: !wholeShares || !!etf?.pea,
+      };
+    }).sort((a, b) => b.target - a.target), item.amount, wholeShares);
+    const purchases = plan.orders.filter(order => order.isin !== EURO_FUND);
+    const spent = purchases.reduce((sum, order) => sum + order.cost, 0);
+    const fees = purchases.reduce((sum, order) => sum + suggestedFees(account, this.transactions.all(), order.cost), 0);
+    const deposit = Math.round(Math.max(0, Math.max(item.amount, plan.spent + fees) - account.cash) * 100) / 100;
+    const ceiling = contributionsByAccount(this.envelopes.all(), this.transactions.all()).get(account.id)?.ceiling;
+    return [{
+      ...item,
+      account,
+      deposit,
+      depositKey: `${account.id}:deposit`,
+      euroFund: plan.orders.find(order => order.isin === EURO_FUND)?.cost ?? 0,
+      orders: purchases.map(order => ({ ...order, key: `${account.id}:${order.isin}` })),
+      spent,
+      fees,
+      left: wholeShares ? Math.max(0, item.amount - spent - fees) : 0,
+      /** Place restante sous le plafond, quand le versement proposé la dépasse. */
+      room: ceiling && deposit > ceiling.remaining && this.done().size === 0 ? ceiling.remaining : null,
+    }];
+  }
+
+  protected labelOf(id: string): string {
+    return this.accounts().find(account => account.id === id)?.label ?? '';
+  }
+  /** Une décimale au besoin : sinon « 65 % aujourd'hui, 65 % ensuite » cache le chemin fait. */
+  protected readonly rate = (value: number): string => formatPercentRaw(value, Number.isInteger(Math.round(value * 10) / 10) ? 0 : 1);
+
+  protected setAmount(amount: number | null): void {
+    this.amount.set(amount);
+    this.done.set(new Set());
+  }
+  protected choose(approach: Approach): void {
+    this.approach.set(approach);
+    this.done.set(new Set());
+    try {
+      localStorage.setItem(APPROACH_KEY, approach);
+    } catch {
+      // Le choix reste valable pour la session.
+    }
+  }
+
+  // --- Noter ce qui a été fait, dans la fenêtre de saisie habituelle, déjà remplie
+  protected recordDeposit(key: string, envelopeId: string, amount: number): void {
+    this.record(key, { choice: 'cash', envelopeId, amount });
+  }
+  protected recordOrder(key: string, envelopeId: string, order: PlannedOrder): void {
+    this.record(key, { choice: 'buy', envelopeId, etfIsin: order.isin, quantity: order.quantity });
+  }
+  private record(key: string, data: EntryDialogData): void {
+    this.recording.set(true);
+    this.dialog.open(EntryDialogComponent, {
+      panelClass: 'transaction-dialog-panel', maxWidth: 'min(580px, calc(100vw - 24px))', width: '100%', data,
+    }).afterClosed().subscribe((result: unknown) => {
+      if (result === 'saved') this.done.update(done => new Set([...done, key]));
+      this.recording.set(false);
+    });
   }
 }

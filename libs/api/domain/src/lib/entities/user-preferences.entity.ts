@@ -26,7 +26,8 @@ export interface AllocationTargets {
   strategic: { stocks: number; bonds: number };
   tactic:    { core: number; satellite: number; bonds: number };
   etf:       Record<string, number>;
-  envelope?: Record<string, number>;
+  /** Share of each account, then of each fund inside it (by ISIN, or `euro-fund`). */
+  accounts?: { accountId: string; share: number; funds: Record<string, number> }[];
 }
 
 export type UserPreferencesSeed = Omit<UserPreferences, 'createdAt' | 'updatedAt'>;

@@ -1,0 +1,23 @@
+.card { display: grid; gap: 16px; min-width: 0; max-width: 620px; }
+h2 { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; font-size: 21px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; ui-info { font-weight: 400; color: var(--ink-3); } &:focus { outline: none; } }
+p { margin: 0; }
+.muted, .progress { font-size: 14px; color: var(--ink-3); }
+.track { height: 6px; margin-top: -8px; border-radius: 3px; background: var(--brand-soft); overflow: hidden; span { display: block; height: 100%; border-radius: 3px; background: var(--brand); transition: width 200ms var(--ease-out); } }
+
+.accounts { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.accounts label {
+  display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; border: 1px solid var(--rule); border-radius: var(--r-lg); cursor: pointer;
+  &.on { border-color: var(--brand); background: var(--brand-soft); }
+  span { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  small { font-size: 14px; color: var(--ink-2); }
+  input { width: 20px; height: 20px; margin: 0; accent-color: var(--brand); }
+}
+.add { max-width: 320px; }
+.add, .amount input {
+  min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--rule); border-radius: var(--r);
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 16px;
+}
+.amount { display: flex; align-items: center; gap: 10px; font-size: 20px; color: var(--ink-3); input { width: 180px; min-height: 56px; font-size: 24px; font-weight: 600; } }
+.actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; .btn { min-height: 44px; } .btn:first-child:not(:last-child) { margin-right: auto; } }
+
+@media (prefers-reduced-motion: reduce) { .track span { transition: none; } }

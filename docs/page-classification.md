@@ -8,7 +8,7 @@ Every route-level page in `libs/web/features`. A page exists because it answers 
 |---|---|---|
 | `home` | `/dashboard` | How much do I have, and how much did I win or lose over a period, by type or by account? `?account=` and `?fund=` open a detail. |
 | `transactions` | `/transactions` | What did I record? Search, correction, CSV file. |
-| `invest` | `/invest` | What should I buy this month? The target split is edited here only. |
+| `invest` | `/invest` | What should I pay in and buy this month? A few questions set the target split, between accounts then inside each one, and it is edited here only. |
 | `withdrawal` | `/withdrawal` | What do I receive if I take money out of a PEA or a life insurance, and how is the tax worked out? `?account=` picks the account. |
 | `analysis` | `/analysis` | Do I beat the market? Where is my money? What would a crash cost? How much do I save? What did this year bring and cost? |
 | `goals` | `/goals` | When will I reach a goal, and what could my wealth become? |

@@ -198,8 +198,10 @@ test.describe('Patrimo E2E Tests', () => {
     await expect(page.getByTestId('home-holdings').getByRole('button', { name: label })).toHaveCount(0);
   });
 
-  test('should plan the orders of the month and hand them to the entry form', async ({ page }, testInfo) => {
-    const label = `PEA ${testInfo.project.name}`;
+  test('should ask how to split the money, then propose what to pay in and buy', async ({ page }) => {
+    const unique = crypto.randomUUID().slice(0, 8);
+    const pea = `PEA ${unique}`;
+    const lifeInsurance = `Assurance vie ${unique}`;
     await page.route('**/api/etfs', route => route.fulfill({ json: [
       { isin: 'FR0011550185', ticker: 'ESE', name: 'BNP S&P 500', issuer: 'BNP', index: 'S&P 500', ter: 0.12, currency: 'EUR', repli: '', distrib: 'Capitalisant', pea: true, alloc: 'Core', assetType: 'stocks' },
       { isin: 'FR0013412020', ticker: 'PAEEM', name: 'Amundi Emergents', issuer: 'Amundi', index: 'MSCI EM', ter: 0.2, currency: 'EUR', repli: '', distrib: 'Capitalisant', pea: true, alloc: 'Satellite', assetType: 'stocks' },
@@ -208,20 +210,61 @@ test.describe('Patrimo E2E Tests', () => {
       { etfIsin: 'FR0011550185', ticker: 'ESE', name: 'BNP S&P 500', qty: 30, avgPrice: 25, invested: 750, currentPrice: 30, prevClose: 30 },
       { etfIsin: 'FR0013412020', ticker: 'PAEEM', name: 'Amundi Emergents', qty: 1, avgPrice: 25, invested: 25, currentPrice: 25, prevClose: 25 },
     ] }));
-    await page.route('**/api/users/me/preferences', route => route.fulfill({ json: {
-      monthlyTarget: 300, horizonYears: 20, displayCurrency: 'EUR', benchmarkIsin: 'FR0010261198', onboardingDone: true,
-      allocationTargets: { strategic: { stocks: 100, bonds: 0 }, tactic: { core: 70, satellite: 30, bonds: 0 }, etf: { ESE: 70, PAEEM: 30 } },
-    } }));
+    // Les préférences sont communes à tous les tests : celles-ci restent dans la page.
+    let preferences: Record<string, unknown> = {
+      monthlyTarget: 300, horizonYears: 20, displayCurrency: 'EUR', benchmarkIsin: 'FR0010261198', onboardingDone: true, allocationTargets: null,
+    };
+    await page.route('**/api/users/me/preferences', route => {
+      if (route.request().method() === 'PUT') preferences = { ...preferences, ...route.request().postDataJSON() };
+      return route.fulfill({ json: preferences });
+    });
     await page.goto(DEV_LOGIN_URL);
     await page.waitForURL(/\/dashboard(\?|#|$)/);
-    await createEnvelope(page, { code: label, glyph: 'pea', label, broker: 'Fortuneo', openedAt: '2024-01-01' });
+    await createEnvelope(page, { code: pea, glyph: 'pea', label: pea, broker: 'Fortuneo', openedAt: '2024-01-01' });
+    await createEnvelope(page, { code: lifeInsurance, glyph: 'av', label: lifeInsurance, broker: 'Linxea', openedAt: '2024-01-01' });
 
     await page.goto('/invest');
-    await page.getByTestId('invest-account').selectOption({ label });
-    const orders = page.getByTestId('invest-plan').getByRole('listitem');
-    await expect(orders).toHaveCount(2);
-    // Le fonds en retard reçoit l'argent, l'autre attend.
-    await expect(orders.filter({ hasText: 'Emergents' })).toContainText('parts');
+    const wizard = page.getByTestId('split-wizard');
+    const question = wizard.getByRole('heading');
+    const next = page.getByTestId('wizard-next');
+
+    await expect(question).toHaveText('Sur quels comptes veux-tu investir ?');
+    for (const account of await wizard.getByRole('listitem').all()) {
+      await account.getByRole('checkbox').setChecked((await account.innerText()).includes(unique));
+    }
+    await next.click();
+
+    await expect(question).toHaveText('Quelle part pour chaque compte ?');
+    await wizard.getByLabel(lifeInsurance).fill('30');
+    // Avec deux comptes, l'autre part se complète.
+    await expect(wizard.getByLabel(pea)).toHaveValue('70');
+    await next.click();
+
+    // À valeur égale, les comptes se suivent par ordre alphabétique.
+    await expect(question).toContainText(`Que mettre dans ${lifeInsurance} ?`);
+    await expect(wizard.getByRole('spinbutton', { name: 'Fonds euros' })).toHaveValue('100');
+    await next.click();
+
+    await expect(question).toContainText(`Que mettre dans ${pea} ?`);
+    await expect(next).toBeDisabled();
+    await wizard.getByLabel('Ajouter un fonds').selectOption({ label: 'BNP S&P 500' });
+    await wizard.getByLabel('Ajouter un fonds').selectOption({ label: 'Amundi Emergents' });
+    await wizard.getByRole('spinbutton', { name: 'Amundi Emergents' }).fill('30');
+    await expect(wizard.getByRole('spinbutton', { name: 'BNP S&P 500' })).toHaveValue('70');
+    await next.click();
+
+    await expect(question).toHaveText('Combien veux-tu investir cette fois ?');
+    await page.getByTestId('wizard-amount').fill('1000');
+    await next.click();
+
+    const plans = page.getByTestId('invest-plan');
+    await expect(plans).toHaveCount(2);
+    const orders = plans.filter({ hasText: pea }).getByRole('listitem');
+    await expect(orders.filter({ hasText: 'Verser' })).toContainText('700');
+    await expect(orders.filter({ hasText: 'S&P 500' })).toContainText('16 parts');
+    await expect(orders.filter({ hasText: 'Emergents' })).toContainText('8 parts');
+    await expect(plans.filter({ hasText: lifeInsurance })).toContainText('300');
+
     await orders.filter({ hasText: 'Emergents' }).getByRole('button').click();
     await expect(page.getByTestId('entry-dialog')).toBeVisible();
     await expect(page.getByTestId('entry-dialog')).toContainText('Amundi Emergents');
