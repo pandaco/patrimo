@@ -70,6 +70,13 @@ export interface CreateEtfDto {
   manualPriceDate?: string;
 }
 
+/** `GET /etfs/:isin/price?date=…`: the last known price on that day, `null` when there is none. */
+export interface EtfPriceDto {
+  /** ISO day of this price: the day before for a week-end or a holiday. */
+  date: string | null;
+  price: number | null;
+}
+
 export interface EtfMetadataDto {
   ter: number | null;
   repli: string | null;

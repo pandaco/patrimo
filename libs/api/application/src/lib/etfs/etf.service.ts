@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Etf, EtfRepository, TransactionRepository } from '@patrimo/api-domain';
-import { CreateEtfDto, EtfDto, EtfLookupResultDto, EtfMetadataDto } from '@patrimo/contracts';
+import { CreateEtfDto, EtfDto, EtfLookupResultDto, EtfMetadataDto, EtfPriceDto } from '@patrimo/contracts';
 import { UpdateEtfDtoBody } from './dto/update-etf.dto';
 import { ETF_REPOSITORY, TRANSACTION_REPOSITORY } from '@patrimo/infrastructure';
 import { PriceService } from '../market/price.service';
@@ -24,6 +24,12 @@ function toDto(etf: Etf): EtfDto {
   };
 }
 
+const DAY_MS = 86_400_000;
+/** Profondeurs demandées : peu de valeurs, pour que l'historique gardé en cache resserve. */
+const HISTORY_DAYS = [30, 365, 1825, 3650];
+/** Un week-end prolongé ; au-delà, le dernier cours ne dit plus rien de ce jour-là. */
+const STALE_DAYS = 7;
+
 @Injectable()
 export class EtfService {
   constructor(
@@ -46,6 +52,24 @@ export class EtfService {
     if (input.manualPrice === undefined) return;
     const date = input.manualPriceDate ?? new Date().toISOString().slice(0, 10);
     await this.prices.saveValuation(isin, date, input.manualPrice);
+  }
+
+  /** Cours d'un jour donné, ou du dernier jour de bourse avant lui. */
+  async priceOn(isin: string, day: string, now = new Date()): Promise<EtfPriceDto> {
+    const etf = await this.etfs.findByIsin(isin);
+    if (!etf) throw new NotFoundException(`Unknown ETF: ${isin}`);
+    const today = now.toISOString().slice(0, 10);
+    if (day >= today) {
+      const { price } = await this.prices.getQuote(etf.isin, etf.ticker);
+      return { price, date: price === null ? null : today };
+    }
+    const age = (now.getTime() - new Date(day).getTime()) / DAY_MS + STALE_DAYS;
+    const points = await this.prices.getHistorical(etf.isin, etf.ticker, HISTORY_DAYS.find(days => days >= age) ?? HISTORY_DAYS[HISTORY_DAYS.length - 1]);
+    const last = points.filter(point => point.date <= day).at(-1);
+    // Une valeur saisie à la main reste vraie jusqu'à la suivante ; un cours, quelques jours.
+    const manual = (await this.prices.getValuations(etf.isin)).length > 0;
+    const known = last && (manual || new Date(day).getTime() - new Date(last.date).getTime() <= STALE_DAYS * DAY_MS);
+    return known ? { price: last.close, date: last.date } : { price: null, date: null };
   }
 
   /** Yahoo free-text search (ISIN, ticker or name) feeding the add-ETF dialog. */

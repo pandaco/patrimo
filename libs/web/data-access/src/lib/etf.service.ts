@@ -1,6 +1,6 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, computed, inject } from '@angular/core';
-import { CreateEtfDto, EtfDto, EtfLookupResultDto, PositionDto } from '@patrimo/contracts';
+import { CreateEtfDto, EtfDto, EtfLookupResultDto, EtfPriceDto, PositionDto } from '@patrimo/contracts';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from './api-base-url';
 import { AuthService } from './auth.service';
@@ -103,6 +103,18 @@ export class EtfService {
         params: { query },
       }),
     );
+  }
+
+  /** Cours d'un jour donné ; `null` quand il n'est pas connu, pour laisser l'utilisateur le saisir. */
+  async priceOn(isin: string, date: string): Promise<number | null> {
+    try {
+      const { price } = await firstValueFrom(
+        this.http.get<EtfPriceDto>(`${this.baseUrl}/etfs/${encodeURIComponent(isin)}/price`, { params: { date } }),
+      );
+      return price;
+    } catch {
+      return null;
+    }
   }
 
   /** Fetch exact ETF metadata from JustETF by ISIN. */

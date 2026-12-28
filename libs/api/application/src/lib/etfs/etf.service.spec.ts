@@ -45,7 +45,7 @@ describe('EtfService', () => {
     deleteByIsin: jest.Mock;
   };
   let transactionRepository: { findByUserId: jest.Mock };
-  let priceService: { getQuote: jest.Mock; searchSymbols: jest.Mock; getValuations: jest.Mock; saveValuation: jest.Mock };
+  let priceService: { getQuote: jest.Mock; getHistorical: jest.Mock; searchSymbols: jest.Mock; getValuations: jest.Mock; saveValuation: jest.Mock };
 
   beforeEach(async () => {
     etfRepository = {
@@ -57,6 +57,7 @@ describe('EtfService', () => {
     transactionRepository = { findByUserId: jest.fn().mockResolvedValue([]) };
     priceService = {
       getQuote: jest.fn().mockResolvedValue({ price: 540.2 }),
+      getHistorical: jest.fn().mockResolvedValue([]),
       searchSymbols: jest.fn().mockResolvedValue([]),
       getValuations: jest.fn().mockResolvedValue([]),
       saveValuation: jest.fn(),
@@ -150,6 +151,44 @@ describe('EtfService', () => {
 
       await expect(service.delete('user-1', 'IE00B4L5Y983')).rejects.toBeInstanceOf(ConflictException);
       expect(etfRepository.deleteByIsin).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('priceOn', () => {
+    const now = new Date('2026-12-28T10:00:00Z');
+    const history = [{ date: '2026-11-30', close: 33 }, { date: '2026-12-04', close: 34 }, { date: '2026-12-07', close: 35 }];
+
+    beforeEach(() => etfRepository.findByIsin.mockResolvedValue(etf({})));
+
+    it('gives the close of the day, or of the last trading day before it', async () => {
+      priceService.getHistorical.mockResolvedValue(history);
+      await expect(service.priceOn('IE00B4L5Y983', '2026-12-07', now)).resolves.toEqual({ date: '2026-12-07', price: 35 });
+      await expect(service.priceOn('IE00B4L5Y983', '2026-12-06', now)).resolves.toEqual({ date: '2026-12-04', price: 34 });
+      expect(priceService.getHistorical).toHaveBeenCalledWith('IE00B4L5Y983', 'IWDA', 30);
+    });
+
+    it('looks further back for an older day, with few different depths', async () => {
+      await service.priceOn('IE00B4L5Y983', '2026-06-15', now);
+      expect(priceService.getHistorical).toHaveBeenLastCalledWith('IE00B4L5Y983', 'IWDA', 365);
+      await service.priceOn('IE00B4L5Y983', '2001-06-15', now);
+      expect(priceService.getHistorical).toHaveBeenLastCalledWith('IE00B4L5Y983', 'IWDA', 3650);
+    });
+
+    it('gives nothing rather than a price that is too old', async () => {
+      priceService.getHistorical.mockResolvedValue(history.slice(0, 1));
+      await expect(service.priceOn('IE00B4L5Y983', '2026-12-20', now)).resolves.toEqual({ date: null, price: null });
+    });
+
+    it('keeps a value typed by hand until the next one', async () => {
+      priceService.getHistorical.mockResolvedValue([{ date: '2026-03-31', close: 104 }]);
+      priceService.getValuations.mockResolvedValue([{ date: '2026-03-31', price: 104 }]);
+      await expect(service.priceOn('IE00B4L5Y983', '2026-12-20', now)).resolves.toEqual({ date: '2026-03-31', price: 104 });
+    });
+
+    it('uses the live price today, and refuses an unknown fund', async () => {
+      await expect(service.priceOn('IE00B4L5Y983', '2026-12-28', now)).resolves.toEqual({ date: '2026-12-28', price: 540.2 });
+      etfRepository.findByIsin.mockResolvedValue(null);
+      await expect(service.priceOn('IE00B4L5Y983', '2026-12-28', now)).rejects.toThrow(NotFoundException);
     });
   });
 });

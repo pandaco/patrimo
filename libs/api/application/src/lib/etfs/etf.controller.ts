@@ -11,12 +11,13 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { EtfDto, EtfLookupResultDto } from '@patrimo/contracts';
+import { EtfDto, EtfLookupResultDto, EtfPriceDto } from '@patrimo/contracts';
 import { SessionGuard } from '../auth/session.guard';
 import { SessionUser } from '../auth/session-user.decorator';
 import { AuthUser } from '../auth/types';
 import { CreateEtfDtoBody } from './dto/create-etf.dto';
 import { LookupEtfQueryDto } from './dto/lookup-etf.dto';
+import { PriceEtfQueryDto } from './dto/price-etf.dto';
 import { UpdateEtfDtoBody } from './dto/update-etf.dto';
 import { EtfService } from './etf.service';
 
@@ -38,6 +39,11 @@ export class EtfController {
   @Get('metadata/:isin')
   metadata(@Param('isin') isin: string) {
     return this.etfs.metadata(isin);
+  }
+
+  @Get(':isin/price')
+  price(@Param('isin') isin: string, @Query() { date }: PriceEtfQueryDto): Promise<EtfPriceDto> {
+    return this.etfs.priceOn(isin, date);
   }
 
   @Post()
