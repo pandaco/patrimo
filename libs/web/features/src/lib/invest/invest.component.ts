@@ -1,18 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { EURO_FUND } from '@patrimo/contracts';
 import { EnvelopeService, EtfService, PreferencesService, ToastService, TransactionService, WealthOverviewService, contributionsByAccount } from '@patrimo/data-access';
 import { EntryDialogComponent, EntryDialogData, InfoComponent, formatPercentRaw, formatQuantity, suggestedFees } from '@patrimo/ui';
 import { MoneyService } from '../shared/money.service';
+import { INVESTING_ACCOUNTS, MonthPlanService } from '../shared/month-plan.service';
 import { isLifeInsurance, isPea } from '../tax/withdrawal';
 import { Approach, Proposal, ProposedAccount, proposeAccounts } from './account-plan';
 import { PlannedOrder, planOrders } from './order-plan';
 import { SplitWizardComponent, WizardAccount, WizardAnswer } from './split-wizard.component';
 import { savedAccountTargets, toAllocationTargets } from './targets';
 
-const INVESTING = ['pea', 'peapme', 'cto', 'av', 'per'];
 const APPROACH_KEY = 'patrimo.investApproach';
+/** Proposé quand aucun montant mensuel n'est fixé dans les réglages. */
+const EXAMPLE_AMOUNT = 500;
 const APPROACHES: Record<Approach, string> = { 'catch-up': 'Rattraper l’écart', split: 'Partager ce versement' };
 
 interface InvestAccount extends WizardAccount {
@@ -46,19 +48,20 @@ export class InvestComponent {
   private readonly overview = inject(WealthOverviewService);
   private readonly preferences = inject(PreferencesService);
   private readonly toast = inject(ToastService);
+  protected readonly month = inject(MonthPlanService);
   protected readonly money = inject(MoneyService);
   protected readonly quantity = formatQuantity;
   protected readonly approaches = APPROACHES;
 
   protected readonly loading = computed(() =>
     this.preferences.loading() || (this.etfs.loading() && this.etfs.all().length === 0) || (this.envelopes.loading() && this.envelopes.all().length === 0)
-    || (this.overview.overview() === null && !this.overview.error()));
+    || (this.transactions.loading() && this.transactions.all().length === 0) || (this.overview.overview() === null && !this.overview.error()));
 
   // --- Les comptes et ce qu'ils contiennent
   protected readonly accounts = computed<InvestAccount[]>(() => {
     const values = this.overview.valueByAccount();
     return this.envelopes.all()
-      .filter(account => INVESTING.includes(account.glyph))
+      .filter(account => INVESTING_ACCOUNTS.includes(account.glyph))
       .map(account => {
         const euroFund = isLifeInsurance(account.glyph);
         const holdings: Record<string, number> = {};
@@ -106,7 +109,11 @@ export class InvestComponent {
   }
 
   // --- Les propositions
-  protected readonly amount = linkedSignal<number | null>(() => this.preferences.current().monthlyTarget || 500);
+  /** Le montant du mois, moins ce qui est déjà placé. Noter une opération ne le change pas en cours de route. */
+  protected readonly amount = linkedSignal<number, number | null>({
+    source: () => (this.month.target() > 0 ? Math.round(this.month.left()) : EXAMPLE_AMOUNT),
+    computation: (left, previous) => (previous && untracked(() => this.recording() || this.done().size > 0) ? previous.value : left || null),
+  });
   private readonly approach = signal<Approach>(storedApproach());
   /** Opérations déjà notées depuis cette proposition. */
   protected readonly done = signal<ReadonlySet<string>>(new Set());

@@ -7,6 +7,8 @@ p { margin: 0; }
 .ask {
   grid-template-columns: minmax(0, 260px) auto; align-items: end; justify-content: space-between;
   label { display: grid; gap: 6px; font-size: 14px; color: var(--ink-3); }
+  .muted { grid-column: 1 / -1; b { color: var(--ink); } }
+  .ahead { justify-self: start; }
 }
 input {
   width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--rule); border-radius: var(--r);

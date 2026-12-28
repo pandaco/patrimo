@@ -6,14 +6,23 @@
   } @else if (accounts().length === 0) {
     <section class="card"><p>Ajoute d’abord un PEA, une assurance vie ou un compte-titres.</p></section>
   } @else if (asking()) {
-    <app-split-wizard [accounts]="accounts()" [funds]="funds()" [saved]="targets()" [firstTime]="firstTime()" [initialAmount]="amount() ?? 0"
+    <app-split-wizard [accounts]="accounts()" [funds]="funds()" [saved]="targets()" [firstTime]="firstTime()" [initialAmount]="amount() || month.target()"
       [saving]="saving()" [cancellable]="targets().length > 0" (completed)="save($event)" (cancelled)="editing.set(false)" />
   } @else {
     <section class="card ask">
       <label>Je veux investir
-        <span class="input"><input type="number" inputmode="decimal" min="0" step="50" [ngModel]="amount()" (ngModelChange)="setAmount($event)" data-testid="invest-amount" /> €</span>
+        <span class="input"><input type="number" inputmode="decimal" min="0" step="50" placeholder="0" [ngModel]="amount()" (ngModelChange)="setAmount($event)" data-testid="invest-amount" /> €</span>
       </label>
       <button type="button" class="btn" (click)="editing.set(true)" data-testid="invest-edit">Changer ma répartition</button>
+      @if (month.target() > 0 && month.placed() >= 1) {
+        <p class="muted" data-testid="invest-month">
+          @if (month.left() >= 1) { Tu as déjà placé {{ money.euro(month.placed()) }} ce mois-ci, sur les {{ money.euro(month.target()) }} prévus. }
+          @else { <b>C’est fait pour ce mois-ci</b> : {{ money.euro(month.placed()) }} placés, pour {{ money.euro(month.target()) }} prévus. }
+        </p>
+        @if (!amount()) {
+          <button type="button" class="btn primary ahead" (click)="setAmount(month.target())" data-testid="invest-ahead">Préparer le mois prochain</button>
+        }
+      }
     </section>
 
     @if (proposals().length > 1) {

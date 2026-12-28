@@ -20,9 +20,15 @@ const perAccount: AllocationTargetsDto = { ...former, accounts: [
   { accountId: 'pea', share: 70, funds: { ESE: 60, EM: 40 } }, { accountId: 'av', share: 30, funds: { [EURO_FUND]: 100 } },
 ] };
 
+const past = [
+  { id: '1', type: 'BUY', envelope: 'pea', etf: 'ESE', date: '2025-12-01', amount: 900, fees: 0, taxes: 0 },
+  { id: '2', type: 'BUY', envelope: 'cto', etf: 'OR', date: '2025-12-20', amount: 10, fees: 0, taxes: 0 },
+] as Transaction[];
+
 describe('InvestComponent', () => {
   const targets = signal<AllocationTargetsDto | null>(null);
   const lines = signal<WealthLineDto[]>([]);
+  const operations = signal<Transaction[]>([]);
   const update = vi.fn();
   const open = vi.fn();
   let closed: Subject<string | undefined>;
@@ -31,6 +37,7 @@ describe('InvestComponent', () => {
   beforeEach(() => {
     localStorage.removeItem('patrimo.investApproach');
     targets.set(perAccount);
+    operations.set(past);
     lines.set([line('pea', 'ESE', 900), line('pea', 'EM', 100), line('av', null, 500)]);
     update.mockReset().mockResolvedValue(undefined);
     closed = new Subject();
@@ -41,10 +48,7 @@ describe('InvestComponent', () => {
         { provide: EtfService, useValue: { loading: signal(false), all: signal([
           fund({}), fund({ isin: 'EM', ticker: 'EM', name: 'Émergents' }), fund({ isin: 'OR', ticker: 'OR', name: 'Or', pea: false }),
         ]) } },
-        { provide: TransactionService, useValue: { all: signal([
-          { id: '1', type: 'BUY', envelope: 'pea', etf: 'ESE', date: '2026-12-01', amount: 900, fees: 0, taxes: 0 },
-          { id: '2', type: 'BUY', envelope: 'cto', etf: 'OR', date: '2026-12-20', amount: 10, fees: 0, taxes: 0 },
-        ] as Transaction[]) } },
+        { provide: TransactionService, useValue: { loading: signal(false), all: operations } },
         { provide: WealthOverviewService, useValue: {
           overview: signal({}), error: signal(undefined), lines, valueByAccount: () => valuesByAccount(lines()),
         } },
@@ -88,6 +92,41 @@ describe('InvestComponent', () => {
     const [pea] = fixture.componentInstance['steps']();
     expect(pea.left).toBe(0);
     expect(pea.deposit).toBeCloseTo(pea.spent + pea.fees - 40);
+  });
+
+  describe('with operations already noted this month', () => {
+    const today = new Date().toLocaleDateString('sv-SE');
+    const noted = (envelope: string, type: string, amount: number) =>
+      ({ id: `${envelope}${type}`, type, envelope, etf: null, date: today, amount, fees: 0, taxes: 0 }) as unknown as Transaction;
+    const amount = () => (root().querySelector('[data-testid="invest-amount"]') as HTMLInputElement).value;
+    const show = async (...added: Transaction[]) => {
+      operations.set([...past, ...added]);
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+
+    it('asks only for the rest of the month', async () => {
+      await show(noted('pea', 'DEPOSIT', 100), noted('pea', 'BUY', 100), noted('av', 'DEPOSIT', 40), noted('cto', 'BUY', 500));
+      expect(amount()).toBe('60');
+      expect(all('[data-testid="invest-month"]')[0]).toBe('Tu as déjà placé 140 € ce mois-ci, sur les 200 € prévus.');
+    });
+
+    it('says when the month is done, and still takes another amount', async () => {
+      await show(noted('av', 'DEPOSIT', 300));
+      expect(amount()).toBe('');
+      expect(all('[data-testid="invest-month"]')[0]).toContain('C’est fait pour ce mois-ci');
+      expect(all('[data-testid="invest-plan"]')).toEqual([]);
+      press('Préparer le mois prochain');
+      expect(fixture.componentInstance['amount']()).toBe(200);
+      expect(all('[data-testid="invest-plan"]')).not.toEqual([]);
+    });
+
+    it('keeps the amount while its own operations are being noted', async () => {
+      press('J’ai versé');
+      closed.next('saved');
+      await show(noted('pea', 'BUY', 150));
+      expect(amount()).toBe('200');
+    });
   });
 
   it('follows the chosen proposal', () => {
