@@ -17,6 +17,7 @@ const DEFAULTS: UserPreferencesDto = {
   benchmarkIsin:   'FR0010261198',
   livretRatePct:   2.4,
   allocationTargets: null,
+  regularOperations: {},
   goalName:        'Apport Maison',
   goalTarget:      50000,
 };
@@ -33,6 +34,7 @@ function toDto(row: UserPreferences | null): UserPreferencesDto {
     benchmarkIsin:     row.benchmarkIsin,
     livretRatePct:     row.livretRatePct,
     allocationTargets: row.allocationTargets,
+    regularOperations: row.regularOperations,
     goalName:          row.goalName,
     goalTarget:        row.goalTarget,
   };
@@ -64,6 +66,7 @@ export class PreferencesService {
       allocationTargets: input.allocationTargets === undefined
         ? undefined
         : (input.allocationTargets as AllocationTargets | null),
+      regularOperations: input.regularOperations,
     };
     return toDto(await this.repo.upsert(userId, partial));
   }

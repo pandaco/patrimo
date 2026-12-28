@@ -33,6 +33,8 @@ export interface UserPreferencesDto {
   /** Reference Livret A rate (%/yr) the dashboard compares the portfolio against. */
   livretRatePct:     number;
   allocationTargets: AllocationTargetsDto | null;
+  /** Operations that come back every month: `true` when they are prepared, `false` when the user said no. */
+  regularOperations: Record<string, boolean>;
   /** Name of the user's primary savings goal (e.g., Apport Maison). */
   goalName:          string | null;
   /** Target amount for the user's primary savings goal. */

@@ -48,6 +48,9 @@ export class UserPreferencesOrmEntity {
   @Column({ name: 'allocation_targets', type: 'jsonb', nullable: true })
   allocationTargets!: unknown | null;
 
+  @Column({ name: 'regular_operations', type: 'jsonb', default: {} })
+  regularOperations!: Record<string, boolean>;
+
   @Column({ name: 'goal_name', type: 'varchar', length: 128, nullable: true })
   goalName!: string | null;
 

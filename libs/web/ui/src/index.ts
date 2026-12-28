@@ -20,4 +20,4 @@ export * from './lib/confirm-dialog/confirm-dialog.component';
 export * from './lib/privacy/privacy.service';
 export * from './lib/entry-dialog/entry-dialog.component';
 export * from './lib/entry-dialog/operation-writer.service';
-export { brokerageFee, cashBalance, heldQuantity, suggestedFees } from './lib/entry-dialog/entry';
+export { type MissingCash, brokerageFee, cashBalance, heldQuantity, missingCash, suggestedFees } from './lib/entry-dialog/entry';

@@ -10,7 +10,21 @@ import {
   Length,
   Max,
   Min,
+  ValidateBy,
 } from 'class-validator';
+
+const MAX_REGULAR_OPERATIONS = 200;
+
+/** Un objet dont chaque valeur est un oui ou un non. */
+const IsBooleanRecord = () => ValidateBy({
+  name: 'isBooleanRecord',
+  validator: {
+    validate: (value: unknown) => typeof value === 'object' && value !== null && !Array.isArray(value)
+      && Object.keys(value).length <= MAX_REGULAR_OPERATIONS
+      && Object.values(value).every(item => typeof item === 'boolean'),
+    defaultMessage: () => '$property must map each key to a boolean',
+  },
+});
 
 export class UpdatePreferencesDtoBody {
   @IsOptional()
@@ -63,6 +77,10 @@ export class UpdatePreferencesDtoBody {
   @IsOptional()
   @IsObject()
   allocationTargets?: Record<string, unknown> | null;
+
+  @IsOptional()
+  @IsBooleanRecord()
+  regularOperations?: Record<string, boolean>;
 
   @IsOptional()
   @IsString()

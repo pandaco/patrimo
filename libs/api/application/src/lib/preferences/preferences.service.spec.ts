@@ -15,6 +15,7 @@ function row(overrides: Partial<UserPreferences>): UserPreferences {
     benchmarkIsin: 'ISIN-BENCH',
     livretRatePct: 3,
     allocationTargets: { etf: { 'ISIN-ESE': 60 } },
+    regularOperations: { 'pea|BUY|ESE': true },
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
@@ -54,6 +55,7 @@ describe('PreferencesService', () => {
         benchmarkIsin: 'FR0010261198',
         livretRatePct: 2.4,
         allocationTargets: null,
+        regularOperations: {},
         goalName: 'Apport Maison',
         goalTarget: 50000,
       });

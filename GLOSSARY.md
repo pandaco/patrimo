@@ -31,6 +31,14 @@ _Avoid_: mouvement, transaction
 Money brought into a compte from outside. It raises the patrimoine but is never a plus-value.
 _Avoid_: dépôt, apport
 
+**Virement** (`transfer`):
+Money moved from one compte to another in a single gesture. It is recorded as a retrait on one side and a versement on the other, and the two are deleted together.
+_Avoid_: transfert
+
+**Opération régulière** (`RegularSeries`):
+An achat, a versement or intérêts that came back three months in a row, on the same compte and for the same support. Patrimo asks once whether to prepare it; it is never recorded before the user confirms it.
+_Avoid_: opération programmée, DCA, abonnement
+
 **Plafond**:
 The most a compte may receive by law. On a PEA it counts every versement since the opening, and retraits give no room back; on a livret it is compared with the balance. The PEA and the PEA-PME share a common one.
 _Avoid_: limite, maximum
@@ -80,5 +88,5 @@ _Avoid_: net, valeur nette
 ## What the user is asked
 
 **À faire**:
-The few things that need a gesture now: a missing information, what is left to invest this month, a tax deadline, a plafond nearly reached, an outdated valorisation. Nothing in it is only news, and each one can be put off with « Plus tard ».
+The few things that need a gesture now: a missing information, opérations régulières to confirm, what is left to invest this month, a tax deadline, a plafond nearly reached, an outdated valorisation. Nothing in it is only news, and each one can be put off with « Plus tard ».
 _Avoid_: alerte, notification, rappel

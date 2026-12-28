@@ -14,6 +14,8 @@ export interface UserPreferences {
   livretRatePct:   number;
   /** Optional allocation targets (strategic/tactic/etf). `null` while the user has not set them. */
   allocationTargets: AllocationTargets | null;
+  /** Monthly operations the user wants prepared (`true`) or not (`false`), by key. */
+  regularOperations: Record<string, boolean>;
   /** Name of the user's primary savings goal (e.g., Apport Maison). */
   goalName:        string | null;
   /** Target amount for the user's primary savings goal. */

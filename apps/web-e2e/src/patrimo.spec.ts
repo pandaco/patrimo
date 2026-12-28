@@ -19,15 +19,19 @@ const PEA = { glyph: 'pea', label: 'PEA test', broker: 'Test', openedAt: '2024-0
 async function createEnvelope(
   page: Page, data: Record<string, unknown> = { ...PEA, code: `PEA ${crypto.randomUUID().slice(0, 8)}` },
 ): Promise<string> {
+  return (await post(page, 'envelopes', data)).id;
+}
+
+async function post(page: Page, path: string, data: Record<string, unknown>): Promise<{ id: string }> {
   const cookies = await page.context().cookies();
   const csrf = cookies.find(c => c.name === 'patrimo_csrf')?.value ?? '';
-  const response = await page.request.post(`${API_URL}/api/envelopes`, {
+  const response = await page.request.post(`${API_URL}/api/${path}`, {
     headers: { 'X-CSRF-Token': csrf },
     data,
   });
-  // Fail here rather than later, on a page that misses its account.
+  // Fail here rather than later, on a page that misses its data.
   expect(response.status(), await response.text()).toBe(201);
-  return (await response.json()).id;
+  return response.json();
 }
 
 /** A web address outside the application itself. */
@@ -147,6 +151,8 @@ test.describe('Patrimo E2E Tests', () => {
   });
 
   test('should open every page of the menu, each with its content', async ({ page }) => {
+    // Plus de dix pages chargées à la suite : le délai par défaut ne suffit pas quand la machine est prise.
+    test.slow();
     await page.goto(DEV_LOGIN_URL);
     await page.waitForURL(/\/dashboard(\?|#|$)/);
     for (const [route, testId] of [
@@ -160,6 +166,8 @@ test.describe('Patrimo E2E Tests', () => {
   });
 
   test('should send every former address to the page that replaced it', async ({ page }) => {
+    // Plus de dix pages chargées à la suite : le délai par défaut ne suffit pas quand la machine est prise.
+    test.slow();
     await page.goto(DEV_LOGIN_URL);
     await page.waitForURL(/\/dashboard(\?|#|$)/);
     for (const [former, current] of [
@@ -279,46 +287,144 @@ test.describe('Patrimo E2E Tests', () => {
     await page.goto('/goals');
     await page.getByTestId('goal-add').click();
     await page.fill('#goal-name', goalName);
-    await page.fill('#goal-target', '20000');
-    await page.fill('#goal-monthly', '500');
+    // Bien au-delà de ce que les autres tests versent en même temps dans la base commune.
+    await page.fill('#goal-target', '900000');
+    await page.fill('#goal-monthly', '5000');
     await page.getByTestId('goal-save').click();
 
     const card = page.getByTestId('goal-card').filter({ hasText: goalName });
     await expect(card).toBeVisible();
     await expect(card).toContainText('atteint vers');
+
+    await card.getByRole('button', { name: 'Supprimer' }).click();
+    await expect(page.getByTestId('confirm-dialog')).toContainText(goalName);
+    await page.getByTestId('confirm-yes').click();
+    await expect(card).toHaveCount(0);
   });
 
-  test('should allow creating a transaction and reflect it in transactions list', async ({ page }) => {
-    // Authenticate
+  test('should note a payment, a transfer and interest, then correct and delete them', async ({ page }) => {
     await page.goto(DEV_LOGIN_URL);
     await page.waitForURL(/\/dashboard(\?|#|$)/);
-
-    // The DB has no seed — a DEPOSIT needs an envelope to attach to, so create
-    // one via the API, then load transactions with a full navigation so the
-    // envelope resource refetches.
-    const envelopeId = await createEnvelope(page);
+    // One database for every test: only the rows of these two accounts count here.
+    const unique = crypto.randomUUID().slice(0, 8);
+    const pea = await createEnvelope(page, { ...PEA, code: `PEA ${unique}`, label: `PEA ${unique}` });
+    const savings = await createEnvelope(page, { code: `Livret ${unique}`, glyph: 'livret', label: `Livret ${unique}`, broker: 'Test', openedAt: '2024-01-01' });
 
     await page.goto('/transactions');
-    await page.waitForURL(/\/transactions(\?|#|$)/);
-
-    // Wait for the data to finish loading
     await expect(page.locator('.page[data-loaded="true"]')).toBeVisible();
-
-    const count = page.getByTestId('transaction-count');
-    await expect(count).toHaveText(/^\d+$/);
-    const initialCount = Number(await count.textContent());
-
-    await page.getByTestId('new-transaction').click();
+    const rows = page.getByTestId('transactions-table').getByRole('row').filter({ hasText: unique });
     const dialog = page.getByTestId('entry-dialog');
-    await expect(dialog).toBeVisible();
-    await page.getByTestId('entry-choice-cash').click();
-    // The default account may belong to a parallel test that is about to delete it.
-    await dialog.getByLabel('Compte').selectOption(envelopeId);
+    const open = async (choice: string, accountId: string) => {
+      await page.getByTestId('new-transaction').click();
+      await page.getByTestId(`entry-choice-${choice}`).click();
+      await page.getByTestId('entry-account').selectOption(accountId);
+    };
+
+    await open('cash', savings);
     await page.getByTestId('entry-amount').fill('1250');
     await page.getByTestId('entry-save').click();
-
     await expect(dialog).toBeHidden();
-    await expect(count).toHaveText(String(initialCount + 1));
+    await expect(rows.filter({ hasText: 'Versement' })).toContainText('1 250,00 €');
+
+    await open('cash', pea);
+    await page.getByTestId('entry-other').selectOption(savings);
+    await page.getByTestId('entry-amount').fill('300');
+    await page.getByTestId('entry-save').click();
+    await expect(dialog).toBeHidden();
+    // Une seule saisie, deux lignes : la sortie d'un compte et l'entrée dans l'autre.
+    await expect(rows.filter({ hasText: '300,00 €' })).toHaveCount(2);
+
+    await open('income', savings);
+    await page.getByTestId('entry-amount').fill('12.34');
+    await page.getByTestId('entry-save').click();
+    await expect(dialog).toBeHidden();
+    const interest = rows.filter({ hasText: 'Intérêts' });
+    await expect(interest).toContainText('12,34 €');
+
+    await interest.getByRole('button', { name: 'Modifier' }).click();
+    await expect(dialog.getByRole('heading')).toHaveText('Modifier l’opération');
+    await page.getByTestId('entry-amount').fill('13.5');
+    await page.getByTestId('entry-save').click();
+    await expect(interest).toContainText('13,50 €');
+
+    await interest.getByRole('button', { name: 'Supprimer' }).click();
+    await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Annuler' }).click();
+    await expect(interest).toHaveCount(1);
+    await interest.getByRole('button', { name: 'Supprimer' }).click();
+    await page.getByTestId('confirm-yes').click();
+    await expect(interest).toHaveCount(0);
+    await expect(rows).toHaveCount(3);
+  });
+
+  test('should prepare what comes back every month, and note it once confirmed', async ({ page }) => {
+    const label = `Assurance vie ${crypto.randomUUID().slice(0, 8)}`;
+    // Ni les choix ni les comptes des autres tests ne doivent se mêler à celui-ci.
+    let preferences: Record<string, unknown> = { monthlyTarget: 0, displayCurrency: 'EUR', benchmarkIsin: 'FR0010261198', onboardingDone: true, allocationTargets: null, regularOperations: {} };
+    await page.route('**/api/users/me/preferences', route => {
+      if (route.request().method() === 'PUT') preferences = { ...preferences, ...route.request().postDataJSON() };
+      return route.fulfill({ json: preferences });
+    });
+    await page.route('**/api/envelopes', async route => {
+      const response = await route.fetch();
+      return route.fulfill({ response, json: (await response.json()).filter((account: { label: string }) => account.label === label) });
+    });
+    await page.goto(DEV_LOGIN_URL);
+    await page.waitForURL(/\/dashboard(\?|#|$)/);
+    const envelopeId = await createEnvelope(page, { code: label.slice(-8), glyph: 'av', label, broker: 'Linxea', openedAt: '2024-01-01' });
+    const today = new Date();
+    for (const monthsAgo of [3, 2, 1]) {
+      const date = new Date(today.getFullYear(), today.getMonth() - monthsAgo, 1).toLocaleDateString('sv-SE');
+      await post(page, 'transactions', { envelopeId, etfIsin: null, type: 'DEPOSIT', date, quantity: 1, price: null, fees: 0, taxes: 0, amount: 100 });
+    }
+
+    await page.goto('/dashboard');
+    const toDo = page.getByTestId('to-do');
+    await expect(toDo).toContainText('Versement : ça revient chaque mois');
+    await toDo.getByRole('button', { name: 'Choisir' }).click();
+    await page.getByTestId('regular-choice-save').click();
+
+    await expect(toDo).toContainText('Versement : à confirmer');
+    await toDo.getByRole('button', { name: 'Vérifier' }).click();
+    const confirmation = page.getByTestId('regular-confirm');
+    await expect(page.getByTestId('regular-amount')).toHaveValue('100');
+    await page.getByTestId('regular-amount').fill('120');
+    await page.getByTestId('regular-confirm-save').click();
+    await expect(confirmation).toBeHidden();
+    await expect(toDo).toHaveCount(0);
+
+    await page.goto('/transactions');
+    await expect(page.getByTestId('transactions-table').getByRole('row').filter({ hasText: label }).first()).toContainText('120,00 €');
+    // L'interrupteur des Réglages arrête la préparation.
+    await page.goto('/settings/general');
+    await expect(page.getByTestId('regular-settings').getByRole('switch')).toBeChecked();
+  });
+
+  test('should add a fund from its code alone', async ({ page }) => {
+    const created: Record<string, unknown>[] = [];
+    // Yahoo et JustETF ne répondent pas toujours : le test porte sur la fenêtre.
+    await page.route('**/api/etfs/lookup**', route => route.fulfill({ json: [
+      { symbol: 'PSP5.PA', name: 'Amundi PEA S&P 500', exchange: 'Paris', currency: 'EUR', price: 61.12, ter: null },
+    ] }));
+    await page.route('**/api/etfs/metadata/**', route => route.fulfill({ json: { ter: 0.12, repli: null, distrib: null, issuer: 'Amundi' } }));
+    await page.route('**/api/etfs', route => {
+      if (route.request().method() !== 'POST') return route.fulfill({ json: [] });
+      created.push(route.request().postDataJSON());
+      return route.fulfill({ status: 201, json: route.request().postDataJSON() });
+    });
+    await page.goto(DEV_LOGIN_URL);
+    await page.waitForURL(/\/dashboard(\?|#|$)/);
+    await createEnvelope(page);
+
+    await page.goto('/transactions');
+    await page.getByTestId('new-transaction').click();
+    await page.getByRole('button', { name: 'Nouveau' }).click();
+    await page.getByTestId('fund-query').fill('FR0011871128');
+    await page.getByTestId('fund-search').click();
+    await expect(page.getByTestId('fund-found')).toContainText('Amundi PEA S&P 500');
+    await expect(page.getByTestId('fund-fees')).toHaveValue('0.12');
+    await page.getByTestId('fund-save').click();
+    await expect(page.getByTestId('fund-dialog')).toBeHidden();
+    expect(created).toEqual([expect.objectContaining({ isin: 'FR0011871128', ticker: 'PSP5.PA', ter: 0.12 })]);
   });
 
   test('should ask for fresh prices from the settings and say when it is done', async ({ page }) => {

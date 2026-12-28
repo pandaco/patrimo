@@ -1,0 +1,54 @@
+<form class="modal regular" role="dialog" aria-modal="true" aria-labelledby="confirm-regular-title" data-testid="regular-confirm" novalidate (ngSubmit)="save()">
+  <header>
+    <h2 id="confirm-regular-title">Opérations à confirmer</h2>
+    <button type="button" class="btn icon ghost" (click)="close()" aria-label="Fermer"><app-ico name="close" /></button>
+  </header>
+  <p class="hint">Compare avec ton courtier, corrige au besoin. Décoche ce qui n’a pas eu lieu.</p>
+
+  <ul>
+    @for (row of rows(); track row.occurrence.id; let index = $index) {
+      <li [class.off]="!row.included" data-testid="regular-row">
+        <label class="pick">
+          <input type="checkbox" [name]="'included-' + index" [ngModel]="row.included" (ngModelChange)="change(row, { included: $event })" />
+          <span><b>{{ regular.title(row.occurrence.series) }}</b><small>{{ regular.accountLabel(row.occurrence.series) }}</small></span>
+        </label>
+        @if (row.included) {
+          <div class="fields">
+            <label>Date
+              <input type="date" [name]="'date-' + index" data-testid="regular-date" [max]="today" [ngModel]="row.date" (ngModelChange)="setDate(row, $event)" />
+            </label>
+            @if (row.occurrence.series.wholeShares !== null) {
+              <label>Quantité
+                <input type="number" inputmode="decimal" min="0" step="any" [name]="'quantity-' + index" data-testid="regular-quantity" [ngModel]="row.quantity" (ngModelChange)="change(row, { quantity: $event })" />
+              </label>
+            } @else {
+              <label>{{ row.occurrence.series.type === 'INTEREST' ? 'Montant reçu (€)' : 'Montant (€)' }}
+                <input type="number" inputmode="decimal" min="0" step="any" [name]="'amount-' + index" data-testid="regular-amount" [ngModel]="row.amount" (ngModelChange)="change(row, { amount: $event })" />
+                @if (row.occurrence.series.type === 'INTEREST') { <small>Vide : je te le redemanderai.</small> }
+              </label>
+            }
+            @if (row.occurrence.series.type === 'BUY') {
+              <label>Prix d’une part (€)
+                <input type="number" inputmode="decimal" min="0" step="any" [name]="'price-' + index" data-testid="regular-price" [ngModel]="row.price" (ngModelChange)="change(row, { price: $event, typedPrice: true })" />
+              </label>
+            }
+          </div>
+          @if (row.occurrence.series.type === 'BUY' && row.occurrence.series.wholeShares !== null && cost(row) > 0) {
+            <p class="cost">{{ money.cents(cost(row)) }}</p>
+          }
+        }
+      </li>
+    }
+  </ul>
+
+  @if (error()) { <p class="problem" role="alert">{{ error() }}</p> }
+  <footer>
+    @for (funding of fundings(); track funding.account.id) {
+      <label class="funding pick" data-testid="regular-funding">
+        <input type="checkbox" [name]="'funding-' + funding.account.id" [ngModel]="isFunded(funding)" (ngModelChange)="setFunded(funding, $event)" />
+        <span>Il manque {{ money.cents(funding.amount) }} sur {{ funding.account.label }}. <b>Noter aussi ce versement</b></span>
+      </label>
+    }
+    <button type="submit" class="btn primary" [disabled]="submitting()" data-testid="regular-confirm-save">{{ submitting() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+  </footer>
+</form>

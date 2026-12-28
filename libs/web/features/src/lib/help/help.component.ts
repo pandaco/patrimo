@@ -19,7 +19,8 @@ const WORDS = [
 
 const HOW = [
   { question: 'Je viens d’acheter un fonds', answer: 'Bouton « Ajouter », puis « J’ai acheté ». Le prix et les frais sont proposés.' },
-  { question: 'J’ai versé de l’argent', answer: 'Bouton « Ajouter », puis « J’ai versé ou retiré ».' },
+  { question: 'J’ai versé de l’argent', answer: 'Bouton « Ajouter », puis « J’ai versé ou retiré ». Il peut venir de ta banque ou d’un autre de tes comptes.' },
+  { question: 'J’achète la même chose tous les mois', answer: 'Au bout de trois mois, « À faire » te propose de la préparer. Ensuite, tu n’as plus qu’à confirmer.' },
   { question: 'Mon assurance vie a reçu ses intérêts', answer: 'Bouton « Ajouter », puis « Mettre à jour une valeur ». La hausse est comptée dans ta plus-value.' },
   { question: 'Combien je reçois si je retire ?', answer: 'Page Retirer : le montant après impôt, et le calcul ligne par ligne.' },
   { question: 'Je veux corriger une erreur', answer: 'Page Opérations : chaque ligne se modifie ou se supprime.' },

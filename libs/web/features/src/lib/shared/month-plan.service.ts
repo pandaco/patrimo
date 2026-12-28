@@ -1,5 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { EnvelopeService, PreferencesService, TransactionService } from '@patrimo/data-access';
+import { RegularOperationsService } from '../regular/regular-operations.service';
+import { isLifeInsurance } from '../tax/withdrawal';
 import { placedThisMonth } from './month-plan';
 
 /** Comptes où l'on investit, par opposition à un livret ou à une valeur saisie. */
@@ -11,6 +13,7 @@ export class MonthPlanService {
   private readonly envelopes = inject(EnvelopeService);
   private readonly preferences = inject(PreferencesService);
   private readonly transactions = inject(TransactionService);
+  private readonly regular = inject(RegularOperationsService);
 
   readonly target = computed(() => this.preferences.current().monthlyTarget);
 
@@ -21,5 +24,12 @@ export class MonthPlanService {
   });
 
   readonly placed = computed(() => placedThisMonth(this.accounts(), this.transactions.all()));
-  readonly left = computed(() => Math.max(0, this.target() - this.placed()));
+  /** Opérations régulières acceptées, pas encore notées ce mois-ci : cet argent a déjà une destination. */
+  readonly upcoming = computed(() => {
+    const accounts = new Map(this.accounts().map(account => [account.id, account.glyph]));
+    return this.regular.upcoming()
+      .filter(series => accounts.has(series.accountId) && series.type === (isLifeInsurance(accounts.get(series.accountId) ?? '') ? 'DEPOSIT' : 'BUY'))
+      .reduce((sum, series) => sum + series.amount + series.fees, 0);
+  });
+  readonly left = computed(() => Math.max(0, this.target() - this.placed() - this.upcoming()));
 }

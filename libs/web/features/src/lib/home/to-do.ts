@@ -11,8 +11,8 @@ export interface ToDo {
   text: string;
   detail: string;
   button: string;
-  /** `edit` : compléter le compte · `value` : saisir une valeur · `account` : l'ouvrir · `done` : réglé ailleurs. */
-  action: 'edit' | 'value' | 'account' | 'invest' | 'withdrawal' | 'done';
+  /** `confirm`, `choose` : opérations du mois · `edit` : compléter le compte · `value` : saisir une valeur · `account` : l'ouvrir · `done` : réglé ailleurs. */
+  action: 'confirm' | 'choose' | 'edit' | 'value' | 'account' | 'invest' | 'withdrawal' | 'done';
   accountId: string | null;
 }
 
@@ -36,7 +36,13 @@ export interface ToDoContext {
   operations: readonly ToDoOperation[];
   /** Date de la dernière valeur saisie, par fonds sans cours. */
   valuationDates: ReadonlyMap<string, string>;
-  month: { target: number; left: number };
+  month: { target: number; placed: number; upcoming: number; left: number };
+  regular: {
+    /** Le jour venu, ce qu'il reste à confirmer. */
+    due: readonly { id: string; title: string; shortTitle: string; date: string }[];
+    /** Reconnues, sans réponse encore. */
+    unanswered: readonly { key: string; title: string }[];
+  };
   /** Plus-value de l'année sur les ventes imposables. */
   taxableSales: number;
   /** Ce que l'utilisateur veut voir. `ceiling` : à partir de quel remplissage, en %, `null` si coupé. */
@@ -85,14 +91,41 @@ function missingInformation({ accounts }: ToDoContext): ToDo[] {
   });
 }
 
-function monthlyInvestment({ month: { target, left }, wanted, euro }: ToDoContext, now: Date): ToDo[] {
+const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+function regularOperations({ regular: { due, unanswered } }: ToDoContext): ToDo[] {
+  const line = { icon: 'repeat' as const, accountId: null };
+  const toDo: ToDo[] = [];
+  if (due.length > 0) {
+    toDo.push({
+      ...line, id: `confirm-${due.map(item => item.id).join()}`, action: 'confirm', button: 'Vérifier',
+      ...(due.length === 1
+        ? { text: `${due[0].title} : à confirmer`, detail: `Prévu le ${formatDate(due[0].date)}. C’est déjà rempli.` }
+        : { text: `${due.length} opérations à confirmer`, detail: `${capitalised(due.map(item => item.shortTitle).join(', '))}.` }),
+    });
+  }
+  if (unanswered.length > 0) {
+    toDo.push({
+      ...line, id: `choose-${unanswered.map(item => item.key).join()}`, action: 'choose', button: 'Choisir',
+      ...(unanswered.length === 1
+        ? { text: `${unanswered[0].title} : ça revient chaque mois`, detail: 'Je te la prépare ? Tu n’auras plus qu’à confirmer.' }
+        : { text: `${unanswered.length} opérations reviennent chaque mois`, detail: 'Je te les prépare ? Tu n’auras plus qu’à confirmer.' }),
+    });
+  }
+  return toDo;
+}
+
+function monthlyInvestment({ month: { target, placed, upcoming, left }, wanted, euro }: ToDoContext, now: Date): ToDo[] {
   if (!wanted.month || target <= 0 || left <= target * NEGLIGIBLE_REST) return [];
-  const placed = target - left;
+  const already = [
+    ...(placed >= 1 ? [`${euro(placed)} déjà placés`] : []),
+    ...(upcoming >= 1 ? [`${euro(upcoming)} réservés à tes opérations régulières`] : []),
+  ];
   return [{
     id: `invest-${now.getFullYear()}-${now.getMonth() + 1}`,
     icon: 'alloc',
     text: `${euro(left)} encore à investir ce mois-ci`,
-    detail: placed >= 1 ? `${euro(placed)} déjà placés, sur les ${euro(target)} prévus.` : `Rien n’est encore placé, sur les ${euro(target)} prévus.`,
+    detail: already.length > 0 ? `${already.join(' et ')}, sur les ${euro(target)} prévus.` : `Rien n’est encore placé, sur les ${euro(target)} prévus.`,
     button: 'Voir quoi acheter',
     action: 'invest',
     accountId: null,
@@ -191,6 +224,7 @@ function outdatedValues({ accounts, lines, operations, valuationDates }: ToDoCon
 export function toDoList(context: ToDoContext, now = new Date()): ToDo[] {
   return [
     ...missingInformation(context),
+    ...regularOperations(context),
     ...monthlyInvestment(context, now),
     ...taxDeadlines(context, now),
     ...nearCeilings(context),

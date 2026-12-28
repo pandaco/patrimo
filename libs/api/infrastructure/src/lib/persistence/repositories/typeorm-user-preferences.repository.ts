@@ -21,6 +21,7 @@ function toDomain(row: UserPreferencesOrmEntity): UserPreferences {
       benchmarkIsin:   row.benchmarkIsin,
       livretRatePct:   row.livretRatePct,
       allocationTargets: row.allocationTargets ? (row.allocationTargets as AllocationTargets) : null,
+      regularOperations: row.regularOperations ?? {},
       goalName:        row.goalName,
       goalTarget:      row.goalTarget,
       createdAt:       row.createdAt,
@@ -54,6 +55,7 @@ function toDomain(row: UserPreferencesOrmEntity): UserPreferences {
       if (partial.benchmarkIsin   !== undefined) existing.benchmarkIsin   = partial.benchmarkIsin;
       if (partial.livretRatePct   !== undefined) existing.livretRatePct   = partial.livretRatePct;
       if (partial.allocationTargets !== undefined) existing.allocationTargets = partial.allocationTargets;
+      if (partial.regularOperations !== undefined) existing.regularOperations = partial.regularOperations;
       if (partial.goalName        !== undefined) existing.goalName        = partial.goalName;
       if (partial.goalTarget      !== undefined) existing.goalTarget      = partial.goalTarget;
       const saved: UserPreferencesOrmEntity = await this.repo.save(existing);

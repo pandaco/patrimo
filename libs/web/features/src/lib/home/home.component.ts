@@ -10,9 +10,13 @@ import {
 import {
   AssetIconComponent, EntryDialogComponent, EnvGlyphComponent, EnvelopeDialogComponent, EtfDialogComponent, InfoComponent, ProgressLineComponent,
 } from '@patrimo/ui';
+import { RegularChoiceDialogComponent } from '../regular/regular-choice-dialog.component';
+import { RegularConfirmDialogComponent } from '../regular/regular-confirm-dialog.component';
+import { RegularOperationsService } from '../regular/regular-operations.service';
 import { MoneyService } from '../shared/money.service';
 import { MonthPlanService } from '../shared/month-plan.service';
 import { PeriodPickerComponent } from '../shared/period-picker.component';
+import { PostponedService } from '../shared/postponed.service';
 import { startOfYearISO } from '../shared/realized-gain';
 import { HouseholdService } from '../tax/household.service';
 import { PaidInComponent } from '../tax/paid-in.component';
@@ -21,7 +25,6 @@ import { taxPosition } from '../tax/tax-position';
 import { GainCurveComponent } from './gain-curve.component';
 import { HoldingPanelComponent } from './holding-panel.component';
 import { HomeLoadingComponent } from './home-loading.component';
-import { PostponedService } from './postponed.service';
 import { ToDo, toDoList } from './to-do';
 import { ToDoListComponent } from './to-do-list.component';
 import { totalOrigin } from './total-origin';
@@ -64,6 +67,7 @@ export class HomeComponent {
   private readonly preferences = inject(PreferencesService);
   private readonly reminderRules = inject(ReminderRuleService);
   private readonly month = inject(MonthPlanService);
+  private readonly regular = inject(RegularOperationsService);
   private readonly postponed = inject(PostponedService);
   private readonly toast = inject(ToastService);
   private readonly money = inject(MoneyService);
@@ -155,7 +159,11 @@ export class HomeComponent {
       lines: this.lines(),
       operations,
       valuationDates: new Map(this.etfs.all().flatMap(etf => etf.valuation ? [[etf.isin, etf.valuation.date] as const] : [])),
-      month: { target: this.month.target(), left: this.month.left() },
+      month: { target: this.month.target(), placed: this.month.placed(), upcoming: this.month.upcoming(), left: this.month.left() },
+      regular: {
+        due: this.regular.due().map(({ id, series, date }) => ({ id, date, title: this.regular.title(series), shortTitle: this.regular.shortTitle(series) })),
+        unanswered: this.regular.unanswered().map(series => ({ key: series.key, title: this.regular.title(series) })),
+      },
       taxableSales: computeTaxEstimate(operations, this.envelopes.all(), startOfYearISO()).taxableRealizedYtd,
       wanted: {
         month: rules.MONTHLY_INVESTMENT.enabled, tax: rules.TAX_DEADLINE.enabled,
@@ -225,6 +233,8 @@ export class HomeComponent {
 
   protected follow({ id, action, accountId }: ToDo): void {
     switch (action) {
+      case 'confirm': this.dialog.open(RegularConfirmDialogComponent, DIALOG); break;
+      case 'choose': this.dialog.open(RegularChoiceDialogComponent, DIALOG); break;
       case 'invest': void this.router.navigate(['/invest']); break;
       case 'withdrawal': void this.router.navigate(['/withdrawal'], { queryParams: { account: accountId } }); break;
       case 'done': this.postponed.postpone(id, DONE_DAYS); break;

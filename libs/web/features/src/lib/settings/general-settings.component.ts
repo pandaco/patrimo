@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { API_BASE_URL, EtfService, PreferencesService, ToastService } from '@patrimo/data-access';
 import { InfoComponent } from '@patrimo/ui';
 import { firstValueFrom } from 'rxjs';
+import { RegularSettingsComponent } from './regular-settings.component';
 import { ReminderSettingsComponent } from './reminder-settings.component';
 
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF'] as const;
@@ -12,7 +13,7 @@ const DEFAULT_BENCHMARK = 'FR0010261198';
 @Component({
   selector: 'app-general-settings',
   standalone: true,
-  imports: [FormsModule, InfoComponent, ReminderSettingsComponent],
+  imports: [FormsModule, InfoComponent, RegularSettingsComponent, ReminderSettingsComponent],
   templateUrl: './general-settings.component.html',
   styleUrl: './general-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

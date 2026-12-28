@@ -15,9 +15,11 @@ const line = (overrides: Partial<WealthLineDto>): WealthLineDto => ({
 });
 const ceiling = (used: number, limit = 150_000) => ({ ceiling: { limit, used, remaining: limit - used, basis: 'payments' as const, sharedWith: null } });
 
+const month = (target: number, placed: number, upcoming = 0) => ({ target, placed, upcoming, left: Math.max(0, target - placed - upcoming) });
+
 function list(overrides: Partial<ToDoContext>, now = SUMMER) {
   return toDoList({
-    accounts: [], lines: [], operations: [], valuationDates: new Map(), month: { target: 0, left: 0 }, taxableSales: 0,
+    accounts: [], lines: [], operations: [], valuationDates: new Map(), month: month(0, 0), regular: { due: [], unanswered: [] }, taxableSales: 0,
     wanted: { month: true, tax: true, ceiling: 80 }, euro: amount => `${amount} €`, ...overrides,
   }, now);
 }
@@ -30,19 +32,49 @@ describe('toDoList', () => {
 
   describe('what is left to invest this month', () => {
     it('says how much, and what is already placed', () => {
-      expect(list({ month: { target: 750, left: 170 } })[0]).toMatchObject({
+      expect(list({ month: month(750, 580) })[0]).toMatchObject({
         text: '170 € encore à investir ce mois-ci', detail: '580 € déjà placés, sur les 750 € prévus.', action: 'invest',
       });
-      expect(list({ month: { target: 750, left: 750 } })[0].detail).toContain('Rien n’est encore placé');
+      expect(list({ month: month(750, 0) })[0].detail).toContain('Rien n’est encore placé');
+    });
+
+    it('counts the regular operations still to come, whose money already has a use', () => {
+      expect(list({ month: month(750, 100, 476) })[0]).toMatchObject({
+        text: '174 € encore à investir ce mois-ci', detail: '100 € déjà placés et 476 € réservés à tes opérations régulières, sur les 750 € prévus.',
+      });
     });
 
     it('forgets the few euros that a whole share cannot use', () => {
-      expect(ids({ month: { target: 750, left: 30 } })).toEqual([]);
+      expect(ids({ month: month(750, 720) })).toEqual([]);
     });
 
     it('comes back with each new month, even after « Plus tard »', () => {
-      expect(ids({ month: { target: 750, left: 750 } })).toEqual(['invest-2026-7']);
-      expect(ids({ month: { target: 750, left: 750 } }, DECEMBER)).toEqual(['invest-2026-12']);
+      expect(ids({ month: month(750, 0) })).toEqual(['invest-2026-7']);
+      expect(ids({ month: month(750, 0) }, DECEMBER)).toEqual(['invest-2026-12']);
+    });
+  });
+
+  describe('operations that come back every month', () => {
+    const due = [
+      { id: 'a', title: 'Achat de MSCI ACWI', shortTitle: 'MSCI ACWI', date: '2027-01-04' },
+      { id: 'b', title: 'Intérêts', shortTitle: 'intérêts CTO', date: '2027-01-01' },
+    ];
+
+    it('gathers in one line the ones to confirm', () => {
+      expect(list({ regular: { due: due.slice(0, 1), unanswered: [] } })[0]).toMatchObject({
+        action: 'confirm', text: 'Achat de MSCI ACWI : à confirmer', detail: 'Prévu le 4 janvier 2027. C’est déjà rempli.',
+      });
+      expect(list({ regular: { due, unanswered: [] } })).toEqual([expect.objectContaining({
+        id: 'confirm-a,b', text: '2 opérations à confirmer', detail: 'MSCI ACWI, intérêts CTO.',
+      })]);
+    });
+
+    it('asks once whether to prepare the ones it has just recognised, before what is left to invest', () => {
+      const unanswered = [{ key: 'x', title: 'Versement' }];
+      const [ask, invest] = list({ regular: { due: [], unanswered }, month: month(750, 0) });
+      expect(ask).toMatchObject({ action: 'choose', text: 'Versement : ça revient chaque mois' });
+      expect(invest.action).toBe('invest');
+      expect(list({ regular: { due: [], unanswered: [...unanswered, { key: 'y', title: 'Intérêts' }] } })[0].text).toBe('2 opérations reviennent chaque mois');
     });
   });
 
@@ -110,12 +142,12 @@ describe('toDoList', () => {
 
   it('puts what distorts an amount first', () => {
     const missing = account({ id: 'b', label: 'B', position: { missing: 'contributions', inconsistent: false, gain: null } });
-    expect(ids({ accounts: [account({ declaredValue: 1000, updatedOn: '2024-01-01' }), missing], lines: [line({})], month: { target: 750, left: 750 } }))
+    expect(ids({ accounts: [account({ declaredValue: 1000, updatedOn: '2024-01-01' }), missing], lines: [line({})], month: month(750, 0) }))
       .toEqual(['missing-b', 'invest-2026-7', 'euro-fund-line']);
   });
 
   it('leaves out what was unticked in the settings, never what is missing', () => {
     const accounts = [account({ position: { missing: 'value', inconsistent: false, gain: null }, contributions: ceiling(149_000) })];
-    expect(ids({ accounts, month: { target: 750, left: 750 }, wanted: { month: false, tax: false, ceiling: null } })).toEqual(['missing-av']);
+    expect(ids({ accounts, month: month(750, 0), wanted: { month: false, tax: false, ceiling: null } })).toEqual(['missing-av']);
   });
 });

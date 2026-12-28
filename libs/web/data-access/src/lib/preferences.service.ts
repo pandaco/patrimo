@@ -15,6 +15,7 @@ const DEFAULTS: UserPreferencesDto = {
   benchmarkIsin:   'FR0010261198',
   livretRatePct:   2.4,
   allocationTargets: null,
+  regularOperations: {},
   goalName:        'Apport Maison',
   goalTarget:      50000,
 };
