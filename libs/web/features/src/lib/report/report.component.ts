@@ -1,72 +1,54 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { AuthService, EnvelopeService, ExchangeRateService, TransactionService } from '@patrimo/data-access';
-import { TipDirective, formatDate, formatNumber } from '@patrimo/ui';
-import { computeRealized, startOfYearISO } from '../portfolio/realized-plusValue';
-import { computeTaxEstimate } from '../performance/tax-estimate';
-import { computeTri } from '../portfolio/tri';
+import { AuthService, EnvelopeService, PERIOD_OPTIONS, TransactionService, WealthOverviewService, contributionsByAccount } from '@patrimo/data-access';
+import { formatDate } from '@patrimo/ui';
+import { groupByAccount, groupByType, summarise } from '../home/wealth-groups';
+import { MoneyService } from '../shared/money.service';
+import { startOfYearISO } from '../shared/realized-gain';
+import { computeTaxEstimate } from '../tax/tax-estimate';
 
+/** Une page à imprimer ou à enregistrer en PDF, avec les mêmes montants que l'accueil. */
 @Component({
   selector: 'app-report',
   standalone: true,
-  imports: [TipDirective],
   templateUrl: './report.component.html',
+  styleUrl: './report.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportComponent {
-  private readonly envelopes  = inject(EnvelopeService);
-  private readonly txService  = inject(TransactionService);
-  private readonly auth       = inject(AuthService);
-  private readonly exchangeRateService  = inject(ExchangeRateService);
-
-  protected readonly firstName = computed(() => this.auth.user()?.firstName ?? '');
-  protected readonly todayLabel = new Date().toLocaleDateString('fr-FR', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-  });
-
-  protected readonly totalValue       = this.envelopes.total;
-  protected readonly netWorth         = computed(() => this.totalValue());
-
-  protected readonly envRows = computed(() =>
-    this.envelopes.all()
-      .filter(e => e.value > 0)
-      .map(e => ({ ...e, pct: this.totalValue() > 0 ? (e.value / this.totalValue()) * 100 : 0 }))
-      .sort((a, b) => b.value - a.value),
-  );
-
-
-  protected readonly tri = computed(() => computeTri(this.txService.all(), this.totalValue()));
-  protected readonly realizedYtd = computed(() =>
-    computeRealized(this.txService.all(), startOfYearISO()).realizedSince,
-  );
-
-  /**
-   * French capital-gains tax estimate for the current calendar year. Only
-   * CTO / crypto realized gains are taxed in-year (flat PFU); gains
-   * realized inside a PEA / AV / PER / PEE are deferred. See tax-estimate.ts.
-   */
-  protected readonly taxEstimate = computed(() =>
-    computeTaxEstimate(this.txService.all(), this.envelopes.all(), startOfYearISO()),
-  );
-  protected readonly currentYear = new Date().getFullYear();
-
-  protected readonly monthLabel = new Date().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-  protected readonly monthlyTx = computed(() => {
-    const now = new Date();
-    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    return this.txService.all()
-      .filter(t => t.date.slice(0, 7) === ym)
-      .sort((a, b) => b.date.localeCompare(a.date));
-  });
-  protected readonly txLabels = this.txService.labels;
-
-  protected getEnv(id: string) {
-    return this.envelopes.all().find(e => e.id === id);
-  }
-
-  protected readonly formatEuro = (n: number, d = 0): string => this.exchangeRateService.format(n, d);
-  protected readonly formatNumber  = formatNumber;
+  private readonly overview = inject(WealthOverviewService);
+  private readonly envelopes = inject(EnvelopeService);
+  private readonly transactions = inject(TransactionService);
+  protected readonly money = inject(MoneyService);
   protected readonly formatDate = formatDate;
-  protected readonly abs     = Math.abs;
+
+  protected readonly user = inject(AuthService).user;
+  protected readonly year = new Date().getFullYear();
+  protected readonly today = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  protected readonly month = new Date().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+
+  protected readonly loading = computed(() => this.overview.overview() === null);
+  protected readonly caption = computed(() => PERIOD_OPTIONS.find(option => option.id === this.overview.overview()?.period)?.caption ?? '');
+  protected readonly total = computed(() => summarise([...this.overview.lines()]));
+  protected readonly types = computed(() => groupByType([...this.overview.lines()]).filter(group => group.value > 0));
+  protected readonly accounts = computed(() => {
+    const values = this.overview.valueByAccount();
+    const accounts = this.envelopes.all().map(account => ({ ...account, value: values.get(account.id) ?? 0 }));
+    const contributions = contributionsByAccount(accounts, this.transactions.all());
+    return groupByAccount([...this.overview.lines()], accounts).map(group => ({
+      ...group,
+      paidIn: contributions.get(group.id)?.payments?.paidIn ?? null,
+      sinceOpening: contributions.get(group.id)?.gain ?? null,
+    }));
+  });
+  protected readonly tax = computed(() => computeTaxEstimate(this.transactions.all(), this.envelopes.all(), startOfYearISO()));
+  protected readonly operations = computed(() => {
+    const month = new Date().toLocaleDateString('sv-SE').slice(0, 7);
+    const labels = new Map(this.envelopes.all().map(account => [account.id, account.label]));
+    return this.transactions.all()
+      .filter(operation => operation.date.startsWith(month))
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .map(operation => ({ ...operation, label: this.transactions.labels[operation.type].label, account: labels.get(operation.envelope) ?? '' }));
+  });
 
   protected print(): void {
     window.print();

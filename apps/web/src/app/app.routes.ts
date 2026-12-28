@@ -59,6 +59,21 @@ export const appRoutes: Route[] = [
           import('@patrimo/features').then((m) => m.AnalysisComponent),
       },
       {
+        path: 'alerts',
+        loadComponent: () =>
+          import('@patrimo/features').then((m) => m.AlertsComponent),
+      },
+      {
+        path: 'report',
+        loadComponent: () =>
+          import('@patrimo/features').then((m) => m.ReportComponent),
+      },
+      {
+        path: 'help',
+        loadComponent: () =>
+          import('@patrimo/features').then((m) => m.HelpComponent),
+      },
+      {
         path: 'wealth',
         loadComponent: () =>
           import('@patrimo/features').then(
@@ -202,6 +217,16 @@ export const appRoutes: Route[] = [
             path: 'allocation',
             loadComponent: () =>
               import('@patrimo/features').then((m) => m.AllocationSettingsComponent),
+          },
+          {
+            path: 'funds',
+            loadComponent: () =>
+              import('@patrimo/features').then((m) => m.FundsSettingsComponent),
+          },
+          {
+            path: 'activity',
+            loadComponent: () =>
+              import('@patrimo/features').then((m) => m.ActivitySettingsComponent),
           },
           {
             path: 'audit',

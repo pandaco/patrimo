@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatDialogRef } from '@angular/material/dialog';
 import { EnvelopeService, EtfService, TransactionService } from '@patrimo/data-access';
+import { formatDate, formatEuro } from '../format';
 import { AppIconComponent, AppIconName } from '../icons/app-icon.component';
 import { KbdComponent } from '../kbd/kbd.component';
 
@@ -22,6 +23,7 @@ interface SearchResult {
   secondary: string;
   badge: string;
   route: string;
+  queryParams?: Record<string, string>;
 }
 
 @Component({
@@ -57,10 +59,10 @@ export class SearchDialogComponent implements OnInit {
       .map(e => ({
         kind: 'etf',
         key: e.isin,
-        primary: e.ticker,
-        secondary: e.name,
-        badge: e.alloc ?? 'ETF',
-        route: '/portfolio',
+        primary: e.name,
+        secondary: e.ticker || e.isin,
+        badge: 'Fonds',
+        ...(e.qty > 0 ? { route: '/dashboard', queryParams: { fund: e.isin } } : { route: '/settings/funds' }),
       }));
 
     const envResults: SearchResult[] = this.envelopeService.all()
@@ -74,25 +76,27 @@ export class SearchDialogComponent implements OnInit {
         kind: 'env',
         key: e.id,
         primary: e.label,
-        secondary: e.glyph.toUpperCase(),
+        secondary: e.broker,
         badge: 'Compte',
-        route: `/wealth/${e.id}`,
+        route: '/dashboard',
+        queryParams: { account: e.id },
       }));
 
+    const etfs = new Map(this.etfService.all().map(etf => [etf.isin, etf]));
+    const labels = this.transactionService.labels;
     const txResults: SearchResult[] = this.transactionService.all()
-      .filter(t =>
-        (t.etf && t.etf.toLowerCase().includes(q)) ||
-        t.type.toLowerCase().includes(q) ||
-        t.date.includes(q),
-      )
+      .map(operation => ({ operation, etf: etfs.get(operation.etf ?? ''), label: labels[operation.type].label }))
+      .filter(({ operation, etf, label }) =>
+        [etf?.name, etf?.ticker, etf?.isin, label, operation.date].some(text => text?.toLowerCase().includes(q)))
       .slice(0, 3)
-      .map(t => ({
+      .map(({ operation, etf, label }) => ({
         kind: 'transaction',
-        key: t.id,
-        primary: t.etf ? `${t.etf} · ${t.type}` : t.type,
-        secondary: `${t.date} · ${t.amount.toFixed(2)} €`,
+        key: operation.id,
+        primary: etf ? `${label} · ${etf.name}` : label,
+        secondary: `${formatDate(operation.date)} · ${formatEuro(operation.amount, 2)}`,
         badge: 'Opération',
         route: '/transactions',
+        queryParams: { env: operation.envelope, ...(etf ? { etf: etf.isin } : {}) },
       }));
 
     return [...etfResults, ...envResults, ...txResults];
@@ -118,7 +122,7 @@ export class SearchDialogComponent implements OnInit {
   }
 
   protected navigate(result: SearchResult): void {
-    this.router.navigate([result.route]);
+    this.router.navigate([result.route], { queryParams: result.queryParams });
     this.dialogRef.close();
   }
 

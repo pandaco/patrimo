@@ -1,120 +1,33 @@
-<div class="card" style="max-width:720px;padding:24px;margin-bottom:24px">
-    <div class="card-head">
-      <div class="card-title">Profil <em>investisseur</em></div>
+<form class="card" (ngSubmit)="save()">
+  <div class="field-row">
+    <div class="field">
+      <label for="pref-monthly">Ce que tu veux investir par mois (€)</label>
+      <input id="pref-monthly" name="monthly" type="number" min="0" step="50" [ngModel]="monthlyTarget()" (ngModelChange)="monthlyTarget.set($event)" />
     </div>
-
-    <div class="field-row">
-      <div class="field">
-        <label for="pref-risk">Profil de risque</label>
-        <select id="pref-risk" [ngModel]="riskProfile()" (ngModelChange)="riskProfile.set($event)">
-          @for (p of riskProfiles; track p) {
-            <option [value]="p">{{ p }}</option>
-          }
-        </select>
-        <div class="field-help">Ta tolérance aux baisses. Détermine la part actions suggérée par le wizard d'allocation (Prudent 35 % → Offensif 95 %).</div>
-      </div>
-      <div class="field">
-        <label for="pref-currency">Devise d'affichage</label>
-        <select id="pref-currency" [ngModel]="displayCurrency()" (ngModelChange)="displayCurrency.set($event)">
-          @for (c of currencies; track c) {
-            <option [value]="c">{{ c }}</option>
-          }
-        </select>
-        <div class="field-help">Tous les montants sont convertis depuis l'EUR (taux BCE via Frankfurter, rafraîchis toutes les 6 h).</div>
-      </div>
+    <div class="field">
+      <label for="pref-horizon">Pendant combien d’années</label>
+      <input id="pref-horizon" name="horizon" type="number" min="0" max="100" [ngModel]="horizonYears()" (ngModelChange)="horizonYears.set($event)" />
     </div>
-
-    <div class="field-row">
-      <div class="field">
-        <label for="pref-benchmark">Benchmark de référence</label>
-        <select id="pref-benchmark" [ngModel]="benchmarkIsin()" (ngModelChange)="benchmarkIsin.set($event)">
-          @for (e of etfCatalog(); track e.isin) {
-            <option [value]="e.isin">{{ e.ticker }} — {{ e.name }}</option>
-          }
-        </select>
-        <div class="field-help">Indice de comparaison des pages Performance et Tableau de bord (défaut : CW8, MSCI World).</div>
-      </div>
+    <div class="field">
+      <label for="pref-benchmark">Indice de comparaison <ui-info text="Utilisé sur la page Analyse, pour savoir si tu fais mieux que le marché." /></label>
+      <select id="pref-benchmark" name="benchmark" [ngModel]="benchmarkIsin()" (ngModelChange)="benchmarkIsin.set($event)">
+        @for (fund of benchmarks(); track fund.isin) { <option [value]="fund.isin">{{ fund.label }}</option> }
+      </select>
     </div>
-
-    <div class="field-row">
-      <div class="field">
-        <label for="pref-horizon">Horizon (années)</label>
-        <input id="pref-horizon" type="number" min="0" max="100" step="1" class="num-input"
-               [ngModel]="horizonYears()" (ngModelChange)="horizonYears.set($event)" />
-        <div class="field-help">Dans combien d'années tu auras besoin de cet argent. Plus c'est loin, plus tu peux encaisser les baisses — le wizard ajuste la part actions en conséquence.</div>
-      </div>
-      <div class="field">
-        <label for="pref-monthly">Objectif mensuel (€)</label>
-        <input id="pref-monthly" type="number" min="0" step="50" class="num-input"
-               [ngModel]="monthlyTarget()" (ngModelChange)="monthlyTarget.set($event)" />
-        <div class="field-help">Ce que tu vises à investir chaque mois. Alimente le DCA helper et l'alerte « aucun achat ce mois-ci ».</div>
-      </div>
-    </div>
-
-    <div class="field-row">
-      <div class="field">
-        <label for="pref-livret">Taux Livret A de référence (%/an)</label>
-        <input id="pref-livret" type="number" min="0" max="20" step="0.1" class="num-input"
-               [ngModel]="livretRatePct()" (ngModelChange)="livretRatePct.set($event)" />
-        <div class="field-help">Repère « sans risque » comparé à ton rendement sur le tableau de bord. Révisé par la Banque de France au 1ᵉʳ février et 1ᵉʳ août — défaut 2,4 % (fév. 2025).</div>
-      </div>
-    </div>
-
-    <div class="row" style="align-items:center;justify-content:space-between">
-      <div class="row" style="gap:12px;margin-top:24px">
-        <button class="btn primary" [class.loading]="submitting()" (click)="save()">
-          Sauvegarder
-        </button>
-      </div>
+    <div class="field">
+      <label for="pref-currency">Devise d’affichage</label>
+      <select id="pref-currency" name="currency" [ngModel]="displayCurrency()" (ngModelChange)="displayCurrency.set($event)">
+        @for (currency of currencies; track currency) { <option [value]="currency">{{ currency }}</option> }
+      </select>
     </div>
   </div>
+  <button type="submit" class="btn primary" [disabled]="saving() || loading()">Enregistrer</button>
+</form>
 
-  @if (error()) {
-    <div role="alert" style="margin-bottom:12px;padding:10px 12px;border-radius:8px;background:var(--loss-soft);color:var(--loss);font-size:13px;max-width:720px">
-      {{ error() }}
-    </div>
-  }
-  @if (success()) {
-    <div role="status" style="margin-bottom:12px;padding:10px 12px;border-radius:8px;background:var(--gain-soft);color:var(--gain);font-size:13px;max-width:720px">
-      Préférences enregistrées.
-    </div>
-  }
-
-
-  <!-- Maintenance (Cache) -->
-  <div class="card" style="max-width:720px;padding:24px;margin-top:28px;margin-bottom:28px;">
-    <div class="card-head">
-      <div class="card-title">Maintenance <em>système</em></div>
-      <span class="card-sub">purger les données temporaires de l'application</span>
-    </div>
-
-    <div class="row" style="align-items:flex-start;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--rule-soft)">
-      <div style="flex:1;padding-right:24px">
-        <div style="font-size:14px;font-weight:500;margin-bottom:4px">📉 Rafraîchir les cours boursiers (Market Data)</div>
-        <p class="muted small" style="margin:0;line-height:1.4">
-          Supprime les historiques de prix et les cotations en cache. Le prochain affichage de votre portefeuille sera légèrement plus lent car il devra retélécharger les données depuis Yahoo Finance. (Ne touche pas à la répartition géographique).
-        </p>
-      </div>
-      <button type="button" class="btn sm ghost" data-testid="clear-market-cache" (click)="clearCache('market')" [disabled]="clearingCache()">Purger</button>
-    </div>
-
-    <div class="row" style="align-items:flex-start;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--rule-soft)">
-      <div style="flex:1;padding-right:24px">
-        <div style="font-size:14px;font-weight:500;margin-bottom:4px">🌍 Rafraîchir l'exposition géographique (Compositions)</div>
-        <p class="muted small" style="margin:0;line-height:1.4">
-          Force l'application à scraper à nouveau la composition interne de vos ETF. Utile si votre répartition géographique vous semble erronée (ex: 100% États-Unis).
-        </p>
-      </div>
-      <button type="button" class="btn sm ghost" (click)="clearCache('exposure')" [disabled]="clearingCache()">Purger</button>
-    </div>
-
-    <div class="row" style="align-items:flex-start;justify-content:space-between;padding:16px 0">
-      <div style="flex:1;padding-right:24px">
-        <div style="font-size:14px;font-weight:500;color:var(--loss);margin-bottom:4px">🧨 Purge complète du système</div>
-        <p class="muted small" style="margin:0;line-height:1.4">
-          Remet à zéro absolument toutes les données temporaires. L'application sera ralentie pendant une dizaine de secondes lors du prochain chargement pour tout reconstruire, mais cela garantit un état 100% frais.
-        </p>
-      </div>
-      <button type="button" class="btn sm ghost" style="color:var(--loss);border-color:var(--loss-soft)" (click)="clearCache('all')" [disabled]="clearingCache()">Tout purger</button>
-    </div>
+<section class="card refresh">
+  <div>
+    <h2>Cours des fonds</h2>
+    <p>Mis à jour chaque jour. Si un montant paraît faux, relance l’actualisation : tes saisies ne changent pas.</p>
   </div>
+  <button type="button" class="btn" [disabled]="refreshing()" (click)="refresh()" data-testid="refresh-prices">{{ refreshing() ? 'Actualisation…' : 'Actualiser' }}</button>
+</section>

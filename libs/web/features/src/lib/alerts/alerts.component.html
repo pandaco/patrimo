@@ -1,116 +1,45 @@
-<div class="page">
+<div class="page" data-testid="alerts-page">
+  <h1 class="page-title">Alertes</h1>
 
-  <div class="page-head">
-    <h1 class="page-title">Alertes <ui-info text="Tu choisis quoi surveiller et à partir de quel seuil. Vérifié toutes les heures." /></h1>
-  </div>
+  <section class="card">
+    <ul class="alerts">
+      @for (alert of active(); track alert.id) {
+        <li [class.warn]="alert.severity === 'warn'">
+          <div><b>{{ alert.title }}</b><p>{{ alert.body }}</p></div>
+          <span class="actions">
+            <button type="button" class="btn ghost" (click)="dismiss(alert.id)">Ignorer</button>
+            <a class="btn primary" [routerLink]="route(alert.type)">{{ alert.cta }}</a>
+          </span>
+        </li>
+      } @empty { <li class="empty">{{ loading() ? 'Chargement…' : 'Rien à signaler.' }}</li> }
+    </ul>
+    @if (ignored().length > 0) {
+      <button type="button" class="btn ghost" [attr.aria-expanded]="showIgnored()" (click)="showIgnored.set(!showIgnored())">
+        {{ showIgnored() ? 'Masquer' : 'Voir' }} les alertes ignorées ({{ ignored().length }})
+      </button>
+      @if (showIgnored()) {
+        <ul class="alerts old">@for (alert of ignored(); track alert.id) { <li><div><b>{{ alert.title }}</b><p>{{ alert.body }}</p></div></li> }</ul>
+      }
+    }
+  </section>
 
-  <div class="grid split-l">
-
-    <!-- INBOX -->
-    <div>
-      <div class="section-head" style="margin-top:0">
-        <h2 class="section-title">Boîte de réception</h2>
-        <span class="section-sub">{{ filteredAlerts().length }} alertes</span>
-        <div class="section-right">
-          <div class="tabs">
-            <button [class.active]="activeTab() === 'all'"
-                    (click)="setTab('all')">Toutes ({{ tabCounts().all }})</button>
-            <button [class.active]="activeTab() === 'unread'"
-                    (click)="setTab('unread')">Non lues ({{ tabCounts().unread }})</button>
-            <button [class.active]="activeTab() === 'archived'"
-                    (click)="setTab('archived')">Archivées ({{ tabCounts().archived }})</button>
-          </div>
-        </div>
-      </div>
-      <div class="grid">
-        @for (alert of filteredAlerts(); track alert.id) {
-          <div class="nba" [class]="severityClass(alert.severity)" [style.opacity]="alert.read ? 0.75 : 1">
-            <div class="sev">{{ severityIcon(alert.severity) }}</div>
-            <div class="body">
-              <h4>{{ alert.title }}</h4>
-              <p>{{ alert.body }}</p>
-              <div class="meta">
-                <span>{{ alert.date }}</span>
-                <span>·</span>
-                <span>{{ alert.type.replace('_', ' ').toLowerCase() }}</span>
-              </div>
-            </div>
-            <div class="actions">
-              <button class="btn sm" (click)="dismiss(alert.id)">Ignorer</button>
-              <a class="btn sm primary" [routerLink]="alertRoute(alert.type)">{{ alert.cta }}</a>
-            </div>
-          </div>
-        } @empty {
-          <div class="muted" style="padding:24px 0;text-align:center;font-size:13px">
-            @if (activeTab() === 'unread') { Aucune alerte non lue. }
-            @else if (activeTab() === 'archived') { Aucune alerte archivée. }
-            @else { Aucune alerte active. }
-          </div>
-        }
-      </div>
-    </div>
-
-    <!-- RULES -->
-    <div>
-      <div class="section-head" style="margin-top:0">
-        <h2 class="section-title">Règles</h2>
-        <span class="section-sub">configurables</span>
-        <div class="section-right">
-          <button class="btn sm" (click)="focusNewRule()">+ Nouvelle règle</button>
-        </div>
-      </div>
-      <div class="card" style="padding:4px 12px">
-        <div class="table-scroll">
-        <table class="tbl tbl-compact" #rulesTable>
-          <tbody>
-            @for (m of rulesWithMeta(); track m.meta.type) {
-              <tr [style.opacity]="m.enabled ? 1 : 0.5">
-                <td style="width:18px">
-                  <div class="ui-switch"
-                    [style.background]="m.enabled ? 'var(--brand)' : 'var(--rule)'"
-                    (click)="toggleRule(m)"
-                    (keydown.enter)="toggleRule(m); $event.preventDefault()"
-                    (keydown.space)="toggleRule(m); $event.preventDefault()"
-                    tabindex="0"
-                    role="switch"
-                    [attr.aria-checked]="m.enabled"
-                    [attr.aria-label]="m.meta.label">
-                    <span class="ui-switch-thumb" [style.left]="m.enabled ? '11px' : '1px'"></span>
-                  </div>
-                </td>
-                <td>
-                  <div style="font-size:13px">{{ m.meta.label }}</div>
-                  <div class="muted tiny">{{ m.meta.desc }}</div>
-                </td>
-                <td class="r" style="white-space:nowrap">
-                  @if (editingType() === m.meta.type) {
-                    <span style="display:inline-flex;align-items:center;gap:4px">
-                      <input type="number" class="num-input" style="width:70px;text-align:right"
-                             [ngModel]="editingValue()" (ngModelChange)="editingValue.set($event)"
-                             (keydown.enter)="commitEdit(m)" (keydown.escape)="cancelEdit()"
-                             #threshInput />
-                      <span class="muted tiny">{{ m.meta.unit }}</span>
-                      <button class="btn sm" (click)="commitEdit(m)">✓</button>
-                      <button class="btn icon ghost" (click)="cancelEdit()" aria-label="Annuler la modification" title="Annuler">✕</button>
-                    </span>
-                  } @else {
-                    <div class="num small muted"
-                         style="cursor:pointer;text-decoration:underline dashed"
-                         (click)="startEditThreshold(m)"
-                         (keydown.enter)="startEditThreshold(m)"
-                         tabindex="0" role="button">
-                      {{ m.threshold }} {{ m.meta.unit }}
-                    </div>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-        </div>
-      </div>
-    </div>
-
-  </div>
-
+  <section class="card" data-testid="alert-rules">
+    <h2>Me prévenir quand…</h2>
+    <ul class="rules">
+      @for (rule of rules(); track rule.type) {
+        <li>
+          <label class="toggle">
+            <input type="checkbox" role="switch" [checked]="rule.enabled" (change)="change(rule.type, { enabled: $any($event.target).checked })" />
+            {{ rule.label }}
+          </label>
+          @if (rule.threshold && rule.enabled) {
+            <label class="threshold">{{ rule.threshold.before }}
+              <input type="number" min="1" [value]="rule.value" [attr.aria-label]="rule.label + ', ' + rule.threshold.before"
+                     (change)="change(rule.type, { threshold: +$any($event.target).value })" /> {{ rule.threshold.unit }}
+            </label>
+          }
+        </li>
+      }
+    </ul>
+  </section>
 </div>

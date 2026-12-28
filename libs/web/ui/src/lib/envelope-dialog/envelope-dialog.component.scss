@@ -1,0 +1,9 @@
+h2 { margin: 0; }
+.close { margin-left: auto; }
+.delete { margin-right: auto; }
+summary { padding: 10px 0; color: var(--brand-ink); font-weight: 500; cursor: pointer; }
+.problem {
+  margin: 12px 0 0; padding: 12px; border-radius: var(--r); background: var(--loss-soft); color: var(--loss); font-size: 14px;
+  p { margin: 0 0 10px; }
+  .btn { margin-right: 8px; }
+}

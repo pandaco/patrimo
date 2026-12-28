@@ -5,17 +5,10 @@ import { Router } from '@angular/router';
 
 const NAV_MAP: Record<string, string> = {
   d: '/dashboard',
-  w: '/wealth',
-  p: '/portfolio',
   t: '/transactions',
+  i: '/invest',
+  a: '/analysis',
   o: '/goals',
-  u: '/tools',
-  l: '/allocation',
-  f: '/performance',
-  c: '/tools/calendar',
-  m: '/tools/compare',
-  a: '/tools/alerts',
-  r: '/tools/glossary',
 };
 
 const G_MODE_TIMEOUT_MS = 1200;

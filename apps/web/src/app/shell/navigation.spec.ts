@@ -2,23 +2,25 @@ import { parentOf, sectionOf } from './navigation';
 
 describe('navigation', () => {
   it.each([
-    ['/dashboard', 'wealth'],
-    ['/wealth/abc', 'wealth'],
+    ['/dashboard?account=abc', 'wealth'],
     ['/transactions?type=BUY', 'transactions'],
+    ['/invest', 'invest'],
+    ['/analysis/', 'analysis'],
+    ['/report', 'analysis'],
     ['/goals', 'goals'],
-    ['/tools', 'tools'],
-    ['/tools/analyses/indicators', 'tools'],
-    ['/wealth', 'tools'],
-    ['/portfolio?isin=FR0010315770', 'tools'],
-    ['/settings/general', 'tools'],
   ])('lights %s under %s', (url, id) => {
     expect(sectionOf(url)?.id).toBe(id);
   });
 
-  it('offers a way back only below the four menu pages', () => {
+  it('lights nothing on the pages opened from the bell or the user menu', () => {
+    expect(sectionOf('/alerts')).toBeNull();
+    expect(sectionOf('/settings/funds')).toBeNull();
+  });
+
+  it('offers a way back only outside the five menu pages', () => {
     expect(parentOf('/dashboard')).toBeNull();
-    expect(parentOf('/tools/')).toBeNull();
-    expect(parentOf('/tools/dca')?.route).toBe('/tools');
-    expect(parentOf('/wealth/abc')?.route).toBe('/dashboard');
+    expect(parentOf('/invest/')).toBeNull();
+    expect(parentOf('/report')?.route).toBe('/analysis');
+    expect(parentOf('/settings/general')?.route).toBe('/dashboard');
   });
 });

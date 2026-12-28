@@ -33,10 +33,13 @@
       @if (menuOpen()) {
         <div class="user-dropdown" id="user-menu">
           <a routerLink="/settings" class="dropdown-item" (click)="menuOpen.set(false)" data-testid="user-menu-settings">
-            <app-ico name="settings" aria-hidden="true" /> Paramètres
+            <app-ico name="settings" aria-hidden="true" /> Réglages
+          </a>
+          <a routerLink="/help" class="dropdown-item" (click)="menuOpen.set(false)" data-testid="user-menu-help">
+            <app-ico name="glossary" aria-hidden="true" /> Aide
           </a>
           <button type="button" class="dropdown-item" (click)="openShortcuts.emit(); menuOpen.set(false)" data-testid="user-menu-shortcuts">
-            <app-ico name="glossary" aria-hidden="true" /> Raccourcis clavier
+            <app-ico name="search" aria-hidden="true" /> Raccourcis clavier
           </button>
           <button type="button" class="dropdown-item" (click)="logout()" data-testid="user-menu-logout">
             <app-ico name="logout" aria-hidden="true" /> Déconnexion

@@ -4,16 +4,16 @@ import { ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { MatDialog } from '@angular/material/dialog';
 import { API_BASE_URL, EnvelopeService, EtfService, ExchangeRateService, ToastService, Transaction, TransactionService, TransactionType } from '@patrimo/data-access';
-import { EnvGlyphComponent, formatDate, formatNumber, formatQuantity, TipDirective, TransactionDialogComponent } from '@patrimo/ui';
+import { AppIconComponent, EnvGlyphComponent, formatDate, formatQuantity, TransactionDialogComponent } from '@patrimo/ui';
 import { firstValueFrom } from 'rxjs';
 
 type FilterType = TransactionType | 'ALL';
 
 const FILTER_OPTIONS: { id: FilterType; label: string }[] = [
-  { id: 'ALL',        label: 'Toutes' },
+  { id: 'ALL',        label: 'Tous les types' },
   { id: 'BUY',        label: 'Achats' },
   { id: 'SELL',       label: 'Ventes' },
-  { id: 'DEPOSIT',    label: 'Dépôts' },
+  { id: 'DEPOSIT',    label: 'Versements' },
   { id: 'WITHDRAWAL', label: 'Retraits' },
   { id: 'DIVIDEND',   label: 'Dividendes' },
   { id: 'INTEREST',   label: 'Intérêts' },
@@ -28,7 +28,7 @@ export interface TxGroup {
 @Component({
   selector: 'app-transactions',
   standalone: true,
-  imports: [EnvGlyphComponent, TipDirective],
+  imports: [AppIconComponent, EnvGlyphComponent],
   templateUrl: './transactions.component.html',
   styleUrl: './transactions.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -152,41 +152,26 @@ export class TransactionsComponent {
 
   protected loadMore(): void { this.displayCount.update(c => c + 30); }
 
-  // Cash coherence details
-  protected readonly showCashDetails = signal(false);
-
-  protected readonly cashDetails = computed(() => {
-    const envMap = new Map<string, { dep: number; wit: number; buy: number; sel: number; div: number }>();
-    for (const transaction of this.transactionService.all()) {
-      const e = envMap.get(transaction.envelope) ?? { dep: 0, wit: 0, buy: 0, sel: 0, div: 0 };
-      if (transaction.type === 'DEPOSIT')    e.dep += transaction.amount;
-      if (transaction.type === 'WITHDRAWAL') e.wit += transaction.amount;
-      if (transaction.type === 'BUY')        e.buy += transaction.amount;
-      if (transaction.type === 'SELL')       e.sel += transaction.amount;
-      if (transaction.type === 'DIVIDEND' || transaction.type === 'INTEREST') e.div += transaction.amount;
-      envMap.set(transaction.envelope, e);
+  /** Solde de chaque compte d'après ses seules opérations. */
+  private readonly cashDetails = computed(() => {
+    const balances = new Map<string, number>();
+    for (const { envelope, type, amount } of this.transactionService.all()) {
+      const sign = type === 'WITHDRAWAL' || type === 'BUY' ? -1 : 1;
+      balances.set(envelope, (balances.get(envelope) ?? 0) + sign * amount);
     }
-    return Array.from(envMap.entries()).map(([envId, f]) => ({
-      envId,
-      deposits:     f.dep,
-      withdrawals:  f.wit,
-      buys:         f.buy,
-      sells:        f.sel,
-      dividends:    f.div,
-      cashBalance:  f.dep - f.wit - f.buy + f.sel + f.div,
-    })).sort((a, b) => Math.abs(b.cashBalance) - Math.abs(a.cashBalance));
+    return [...balances].map(([envId, cashBalance]) => ({ envId, cashBalance }));
   });
 
-  /** Enveloppes dont les achats dépassent les versements saisis (au centime près). */
-  protected readonly unfunded = computed(() => this.cashDetails().filter(row => row.cashBalance < -0.005));
+  /** Comptes dont les achats dépassent les versements saisis (au centime près). */
+  protected readonly unfunded = computed(() => this.cashDetails()
+    .filter(row => row.cashBalance < -0.005)
+    .map(row => ({ id: row.envId, label: this.getEnv(row.envId)?.label ?? '', missing: -row.cashBalance })));
 
   protected readonly importReport = signal<ImportTransactionsResultDto | null>(null);
 
   private readonly exchangeRateService = inject(ExchangeRateService);
   // Exchange-aware: converts EUR-base amounts into the display currency.
   protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
-  protected readonly formatNumber  = formatNumber;
-  protected readonly formatQuantity  = formatQuantity;
   protected readonly formatDate = formatDate;
 
   protected getEnv(id: string) {
@@ -202,13 +187,15 @@ export class TransactionsComponent {
     return type === 'DIVIDEND' || type === 'INTEREST';
   }
 
-  protected async openDuplicateTx(transaction: Transaction): Promise<void> {
-    this.dialog.open(TransactionDialogComponent, {
-      data: { duplicateFrom: transaction },
-      panelClass: 'transaction-dialog-panel',
-      maxWidth: 'min(580px, calc(100vw - 24px))',
-      width: '100%',
-    });
+  /** « 3 parts à 254,29 €, frais 1,00 € » : ce que le montant seul ne dit pas. */
+  protected detail(transaction: Transaction): string {
+    const parts: string[] = [];
+    if (transaction.etf && transaction.qty > 0 && transaction.price) {
+      parts.push(`${formatQuantity(transaction.qty)} à ${this.formatEuro(transaction.price)}`);
+    }
+    if (transaction.fees > 0) parts.push(`frais ${this.formatEuro(transaction.fees)}`);
+    if (transaction.taxes > 0) parts.push(`impôt ${this.formatEuro(transaction.taxes)}`);
+    return parts.join(', ');
   }
 
   protected async openEditTx(transaction: Transaction): Promise<void> {
@@ -224,7 +211,7 @@ export class TransactionsComponent {
     const env  = this.getEnv(transaction.envelope);
     const typeLabel  = this.labels[transaction.type].label;
     const date = formatDate(transaction.date);
-    const target = env ? `${typeLabel} sur ${env.code} du ${date}` : `${typeLabel} du ${date}`;
+    const target = env ? `${typeLabel} sur ${env.label} du ${date}` : `${typeLabel} du ${date}`;
     if (!confirm(`Supprimer l'opération « ${target} » ?`)) return;
     try {
       await this.transactionService.remove(transaction.id);

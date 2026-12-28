@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AccountContributions, AssetTypeDto, WealthLineDto } from '@patrimo/contracts';
-import { Envelope, ExchangeRateService } from '@patrimo/data-access';
-import { AppIconComponent, AssetIconComponent, EnvGlyphComponent, InfoComponent, formatPercentRaw } from '@patrimo/ui';
+import { Envelope, EtfService, TransactionService } from '@patrimo/data-access';
+import { AppIconComponent, AssetIconComponent, EnvGlyphComponent, InfoComponent, formatPercentRaw, formatQuantity, heldQuantity } from '@patrimo/ui';
+import { MoneyService } from '../shared/money.service';
 import { ContributionsComponent } from '../tax/contributions.component';
 import { envelopeTax, formatDate } from '../tax/envelope-tax';
 import { HouseholdService } from '../tax/household.service';
@@ -26,11 +27,15 @@ export class HoldingPanelComponent {
   readonly accountLabels = input.required<ReadonlyMap<string, string>>();
   readonly labels = input.required<string[]>();
   readonly caption = input.required<string>();
+  readonly openedFund = input<string | null>(null);
   readonly closed = output<void>();
   readonly edit = output<void>();
   readonly updateValue = output<void>();
+  readonly editFund = output<string>();
 
-  private readonly exchangeRate = inject(ExchangeRateService);
+  private readonly money = inject(MoneyService);
+  private readonly etfs = inject(EtfService);
+  private readonly transactions = inject(TransactionService);
   private readonly householdService = inject(HouseholdService);
   protected readonly household = this.householdService.household;
 
@@ -81,13 +86,37 @@ export class HoldingPanelComponent {
     return this.account() ? '' : this.accountLabels().get(line.envelopeId) ?? '';
   }
 
-  protected readonly euro = (amount: number): string => this.exchangeRate.format(amount, 0);
-  protected readonly signed = (amount: number): string =>
-    Math.abs(amount) < 0.5 ? this.euro(0) : `${amount > 0 ? '+' : '−'}${this.euro(Math.abs(amount))}`;
-  protected readonly percent = (value: number): string =>
-    `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatPercentRaw(Math.abs(value), 1)}`;
-  protected tone(amount: number | null): 'gain' | 'loss' | 'flat' {
-    if (amount === null || Math.abs(amount) < 0.5) return 'flat';
-    return amount > 0 ? 'gain' : 'loss';
+  // --- Détail d'un fonds
+  private readonly openedLine = linkedSignal<string | null>(() => {
+    const fund = this.openedFund();
+    return fund ? this.group().lines.find(line => line.isin === fund)?.id ?? null : null;
+  });
+  protected isOpen(line: WealthLineDto): boolean {
+    return this.openedLine() === line.id;
   }
+  protected toggle(line: WealthLineDto): void {
+    this.openedLine.update(current => (current === line.id ? null : line.id));
+  }
+  protected readonly fund = computed(() => {
+    const line = this.group().lines.find(item => item.id === this.openedLine());
+    const etf = line && this.etfs.all().find(item => item.isin === line.isin);
+    if (!line || !etf) return null;
+    const quantity = heldQuantity(this.transactions.all(), line.envelopeId, etf.isin);
+    return {
+      isin: etf.isin,
+      accountId: line.envelopeId,
+      quantity: quantity > 0 ? formatQuantity(quantity) : null,
+      price: quantity > 0 ? line.value / quantity : null,
+      averagePrice: quantity > 0 && line.unrealisedGain !== null ? (line.value - line.unrealisedGain) / quantity : null,
+      ter: etf.ter > 0 ? etf.ter : null,
+      quoted: !etf.valuation,
+    };
+  });
+
+  protected readonly euro = this.money.euro;
+  protected readonly cents = this.money.cents;
+  protected readonly signed = this.money.signed;
+  protected readonly percent = this.money.percent;
+  protected readonly tone = this.money.tone;
+  protected readonly yearlyFee = (ter: number): string => formatPercentRaw(ter, 2);
 }

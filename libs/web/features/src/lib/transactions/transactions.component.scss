@@ -1,7 +1,38 @@
-.type-symbol {
-  display: inline-grid; place-items: center;
-  width: 26px; height: 26px; border-radius: 8px;
-  background: var(--brand-soft); color: var(--brand-ink);
-  font-size: 12px; font-weight: 600;
-  &.income { background: var(--gain-soft); color: var(--gain); }
+.page { display: grid; gap: 14px; max-width: 1080px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.count { color: var(--ink-3); font-weight: 500; }
+
+.file { position: relative; summary { list-style: none; &::-webkit-details-marker { display: none; } } }
+.menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: grid; min-width: 220px; padding: 6px;
+  border: 1px solid var(--rule-soft); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm);
+  button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; text-align: left; }
+}
+
+.filters {
+  display: grid; grid-template-columns: 1.3fr repeat(3, 1fr) auto; gap: 8px;
+  input, select { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface); color: var(--ink); font: inherit; }
+}
+.notice { margin: 0; padding: 10px 14px; border-radius: var(--r); background: var(--warn-soft); color: #5F4300; font-size: 14px; }
+.card { min-width: 0; padding: 6px 16px 12px; p { margin: 8px 0; } }
+
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+td { padding: 10px 6px; border-top: 1px solid var(--rule-soft); vertical-align: middle; }
+.month th { padding: 20px 6px 8px; font-size: 14px; font-weight: 600; text-align: left; &::first-letter { text-transform: uppercase; } }
+.date { width: 104px; color: var(--ink-3); white-space: nowrap; }
+.what { overflow-wrap: anywhere; b { margin-right: 6px; font-weight: 600; } small { display: block; font-size: 13px; color: var(--ink-3); } }
+.account span { display: inline-flex; align-items: center; gap: 8px; }
+.amount { font-weight: 600; text-align: right; white-space: nowrap; &.gain { color: var(--gain); } }
+.actions { width: 92px; text-align: right; white-space: nowrap; }
+.transfer { display: inline-block; width: 40px; text-align: center; color: var(--ink-3); cursor: help; }
+.none { padding: 24px 6px; border: 0; color: var(--ink-3); text-align: center; }
+.more { display: flex; margin: 12px auto 0; }
+
+@media (hover: hover) and (pointer: fine) { .menu button:hover, tbody tr:not(.month):hover td { background: var(--surface-2); } }
+@media (max-width: 760px) {
+  .filters { grid-template-columns: 1fr 1fr; }
+  .card { padding-inline: 10px; }
+  .date { width: 62px; white-space: normal; font-size: 13px; }
+  .account { display: none; }
+  .actions { width: 88px; }
 }

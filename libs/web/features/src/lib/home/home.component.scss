@@ -25,11 +25,7 @@
   &.flat { background: rgba(255, 255, 255, 0.16); color: #fff; }
 }
 
-.periods {
-  display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px;
-  padding: 5px; border: 1px solid var(--rule-soft); border-radius: 14px; background: var(--surface);
-}
-.periods button, .switch button {
+.switch button {
   min-height: 40px; padding: 0; border: 0; border-radius: var(--r);
   background: none; color: var(--ink-3); font-size: 14.5px; font-weight: 500; cursor: pointer;
   &[aria-pressed='true'] { background: var(--brand); color: #fff; }
@@ -79,7 +75,6 @@ tr.on > * { background: var(--brand-soft); }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .periods button:not([aria-pressed='true']):hover,
   .switch button:not([aria-pressed='true']):hover,
   tbody tr:not(.on):hover > * { background: var(--paper); }
   .reminders button:hover { text-decoration: underline; }
@@ -93,8 +88,6 @@ tr.on > * { background: var(--brand-soft); }
 @media (max-width: 600px) {
   .hero { padding: 16px 16px 10px; --curve-height: 130px; }
   .total { font-size: 34px; }
-  // Onze périodes au toucher : deux rangées, toutes visibles.
-  .periods { grid-template-columns: repeat(6, 1fr); button { min-height: 44px; } }
   .switch { display: grid; grid-template-columns: 1fr 1fr; button { min-height: 44px; } }
   .extra { display: none; }
   .rate { display: block; margin: 0; font-size: 13px; }

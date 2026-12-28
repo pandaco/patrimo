@@ -1,0 +1,9 @@
+:host { display: grid; gap: 16px; max-width: 760px; }
+.field-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.field label { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+.refresh {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+  > div { flex: 1 1 280px; }
+  h2 { margin: 0 0 2px; font-size: 16px; font-weight: 600; }
+  p { margin: 0; font-size: 14px; color: var(--ink-3); }
+}

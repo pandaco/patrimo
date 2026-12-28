@@ -1,146 +1,62 @@
-<div class="page">
+<div class="page" data-testid="report-page">
+  <header>
+    <div><h1 class="page-title">Bilan au {{ today }}</h1><p>{{ user()?.firstName }}</p></div>
+    <button type="button" class="btn primary no-print" (click)="print()">Imprimer ou enregistrer en PDF</button>
+  </header>
 
-  <div class="page-head row" style="justify-content:space-between;align-items:flex-start">
-    <div>
-      <h1 class="page-title">Bilan</h1>
-      <p class="page-sub">{{ firstName() }} · {{ todayLabel }}</p>
-    </div>
-    <button class="btn primary no-print" (click)="print()">Exporter en PDF</button>
-  </div>
+  @if (loading()) { <p>Chargement…</p> } @else {
+    <section class="card">
+      <p class="total" data-testid="report-total">{{ money.euro(total().value) }}</p>
+      @if (total().gain !== null) { <p><b [class]="money.tone(total().gain)">{{ money.signed(total().gain!) }}</b> {{ caption() }}</p> }
+    </section>
 
-  <div class="card" style="padding:20px;margin-bottom:20px">
-    <div class="card-head">
-      <div class="card-title">Patrimoine net</div>
-    </div>
-    <div style="font-size:26px;font-weight:700">{{ formatEuro(netWorth(), 0) }}</div>
-  </div>
-
-  <div class="card" style="padding:4px 12px;margin-bottom:20px">
-    <div class="card-head" style="padding-top:12px">
-      <div class="card-title">Répartition par compte</div>
-    </div>
-    <div class="table-scroll">
-    <table class="tbl tbl-compact">
-      <thead>
-        <tr>
-          <th>Compte</th>
-          <th class="r">Valeur</th>
-          <th class="r">Part</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (e of envRows(); track e.id) {
-          <tr>
-            <td>{{ e.label }}</td>
-            <td class="r num">{{ formatEuro(e.value, 0) }}</td>
-            <td class="r num muted">{{ formatNumber(e.pct, 1) }} %</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-    </div>
-  </div>
-
-  <div class="grid cols-2" style="gap:14px;margin-bottom:20px">
-    <div class="card kpi-tile">
-      <div class="label">TRI (XIRR)</div>
-      @if (tri() !== null) {
-        <div class="value" [class.position]="tri()! >= 0" [class.neg]="tri()! < 0">
-          {{ tri()! >= 0 ? '+' : '' }}{{ formatNumber(tri()!, 1) }} % <small>/an</small>
-        </div>
-      } @else {
-        <div class="value">—</div>
-      }
-      <div class="sub">depuis le 1ᵉʳ versement</div>
-    </div>
-    <div class="card kpi-tile">
-      <div class="label">PV réalisée cette année</div>
-      <div class="value" [class.position]="realizedYtd() >= 0" [class.neg]="realizedYtd() < 0">
-        {{ realizedYtd() >= 0 ? '+' : '' }}{{ formatEuro(realizedYtd(), 0) }}
-      </div>
-      <div class="sub">depuis le 1ᵉʳ janv.</div>
-    </div>
-  </div>
-
-  <div class="card" style="padding:20px;margin-bottom:20px">
-    <div class="card-head">
-      <div class="card-title">Fiscalité estimée</div>
-      <span class="card-sub">plus-values réalisées {{ currentYear }} · estimation</span>
-    </div>
-    <div class="row" style="flex-wrap:wrap;gap:20px 36px">
-      <div class="stat-block">
-        <div class="k"><span data-tip="Plus-values réalisées cette année sur tes comptes-titres (CTO) et crypto — les seules imposables dans l'année. Les ventes dans un PEA, une assurance-vie ou un PER ne déclenchent pas d'impôt.">PV taxable {{ currentYear }}</span></div>
-        <div class="v">{{ formatEuro(taxEstimate().taxableRealizedYtd, 2) }}</div>
-        <div class="sub">CTO + crypto</div>
-      </div>
-      <div class="stat-block">
-        <div class="k"><span data-tip="Flat tax (PFU) de 31,4 % sur les plus-values imposables depuis 2026 : 12,8 % d'impôt sur le revenu + 18,6 % de prélèvements sociaux.">Impôt estimé (PFU 31,4 %)</span></div>
-        <div class="v neg">{{ formatEuro(taxEstimate().pfuTotal, 2) }}</div>
-        <div class="sub">IR {{ formatEuro(taxEstimate().incomeTax, 0) }} + PS {{ formatEuro(taxEstimate().socialTax, 0) }}</div>
-      </div>
-      <div class="stat-block">
-        <div class="k"><span data-tip="Plus-values réalisées dans tes comptes à fiscalité avantageuse (PEA, AV, PER, PEE). Non imposées dans l'année — l'impôt est différé, et souvent réduit, au moment du retrait.">PV différée</span></div>
-        <div class="v">{{ formatEuro(taxEstimate().deferredRealizedYtd, 2) }}</div>
-        <div class="sub">PEA · AV · PER · PEE</div>
-      </div>
-    </div>
-
-    @if (taxEstimate().peaStatuses.length > 0) {
-      <div class="divider-soft" style="margin:16px 0 12px"></div>
-      @for (pea of taxEstimate().peaStatuses; track pea.openedAt) {
-        <div class="row" style="justify-content:space-between;padding:5px 0;font-size:13px">
-          <span class="serif-italic">{{ pea.code }} · ouvert le {{ pea.openedAt }}</span>
-          @if (pea.eligible) {
-            <span class="pill gain">5 ans atteints — retrait sans impôt</span>
-          } @else {
-            <span class="pill warn">retrait sans impôt dans ~{{ pea.monthsLeft }} mois</span>
-          }
-        </div>
-      }
-    }
-
-    <p class="muted tiny" style="margin:12px 0 0">
-      Estimation simplifiée : flat tax 31,4 % sur les plus-values nettes positives
-      des comptes imposables. Ni l'option barème, ni l'abattement assurance-vie,
-      ni le report des moins-values ne sont pris en compte. À vérifier avec ton IFU.
-    </p>
-  </div>
-
-  <div class="card" style="padding:4px 12px">
-    <div class="card-head" style="padding-top:12px">
-      <div class="card-title">Opérations</div>
-      <span class="card-sub">{{ monthLabel }}</span>
-    </div>
-    @if (monthlyTx().length === 0) {
-      <p class="muted small" style="padding:12px 0">Aucun opération ce mois-ci.</p>
-    } @else {
-      <div class="table-scroll">
-      <table class="tbl tbl-compact">
-        <thead>
-          <tr>
-            <th style="width:90px">Date</th>
-            <th>Type</th>
-            <th>Compte</th>
-            <th class="r">Montant</th>
-          </tr>
-        </thead>
+    <section class="card">
+      <h2>Par compte</h2>
+      <table>
+        <thead><tr><th scope="col">Compte</th><th scope="col">Valeur</th><th scope="col">Versé</th><th scope="col">Gain depuis l’ouverture</th></tr></thead>
         <tbody>
-          @for (transaction of monthlyTx(); track transaction.id) {
-            @let env = getEnv(transaction.envelope);
-            @let typeLabel = txLabels[transaction.type];
+          @for (account of accounts(); track account.id) {
             <tr>
-              <td class="muted small">{{ formatDate(transaction.date) }}</td>
-              <td>{{ typeLabel.label }}</td>
-              <td>{{ env?.label || '—' }}</td>
-              <td class="r num" >
-                {{ formatEuro(transaction.amount, 2) }}
-              </td>
+              <th scope="row">{{ account.label }}</th><td>{{ money.euro(account.value) }}</td>
+              <td>{{ account.paidIn === null ? '—' : money.euro(account.paidIn) }}</td>
+              <td [class]="money.tone(account.sinceOpening)">{{ account.sinceOpening === null ? '—' : money.signed(account.sinceOpening) }}</td>
             </tr>
           }
         </tbody>
       </table>
-      </div>
-    }
-  </div>
+    </section>
 
+    <section class="card">
+      <h2>Par type</h2>
+      <table>
+        <thead><tr><th scope="col">Type</th><th scope="col">Valeur</th><th scope="col">Part</th></tr></thead>
+        <tbody>
+          @for (type of types(); track type.id) { <tr><th scope="row">{{ type.label }}</th><td>{{ money.euro(type.value) }}</td><td>{{ money.share(type.share) }}</td></tr> }
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Impôt {{ year }}, estimation</h2>
+      <table>
+        <tbody>
+          <tr><th scope="row">Gains imposables cette année</th><td>{{ money.signed(tax().taxableRealizedYtd) }}</td></tr>
+          <tr><th scope="row">Impôt à prévoir</th><td>{{ money.euro(tax().pfuTotal) }}</td></tr>
+          <tr><th scope="row">Gains non imposés tant que tu ne retires pas (PEA, assurance vie)</th><td>{{ money.signed(tax().deferredRealizedYtd) }}</td></tr>
+        </tbody>
+      </table>
+      <p>À vérifier avec le relevé fiscal de ta banque.</p>
+    </section>
+
+    <section class="card">
+      <h2>Opérations de {{ month }}</h2>
+      <table>
+        <tbody>
+          @for (operation of operations(); track operation.id) {
+            <tr><th scope="row">{{ formatDate(operation.date) }} · {{ operation.label }}</th><td>{{ operation.account }}</td><td>{{ money.cents(operation.amount) }}</td></tr>
+          } @empty { <tr><td class="none">Aucune opération ce mois-ci.</td></tr> }
+        </tbody>
+      </table>
+    </section>
+  }
 </div>

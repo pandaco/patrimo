@@ -1,23 +1,21 @@
 import { AppIconName } from '@patrimo/ui';
 
 export interface NavigationEntry {
-  id: 'wealth' | 'transactions' | 'goals' | 'tools';
+  id: 'wealth' | 'transactions' | 'invest' | 'analysis' | 'goals';
   label: string;
   route: string;
   icon: AppIconName;
   shortcut: string;
 }
 
-/** Les quatre entrées du menu. Toutes les autres pages s'ouvrent depuis « Outils ». */
+/** Les cinq pages du menu. Le reste (alertes, bilan, réglages, aide) s'ouvre depuis la cloche ou le menu utilisateur. */
 export const NAVIGATION: readonly NavigationEntry[] = [
   { id: 'wealth',       label: 'Patrimoine', route: '/dashboard',    icon: 'dashboard',   shortcut: 'D' },
   { id: 'transactions', label: 'Opérations', route: '/transactions', icon: 'transaction', shortcut: 'T' },
+  { id: 'invest',       label: 'Investir',   route: '/invest',       icon: 'alloc',       shortcut: 'I' },
+  { id: 'analysis',     label: 'Analyse',    route: '/analysis',     icon: 'perf',        shortcut: 'A' },
   { id: 'goals',        label: 'Objectifs',  route: '/goals',        icon: 'goal',        shortcut: 'O' },
-  { id: 'tools',        label: 'Outils',     route: '/tools',        icon: 'tools',       shortcut: 'U' },
 ];
-
-/** Pages rangées sous « Outils » sans porter `/tools` dans leur adresse. */
-const TOOL_PATHS = new Set(['/wealth', '/portfolio', '/allocation', '/performance']);
 
 function pathOf(url: string): string {
   return url.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
@@ -26,19 +24,14 @@ function pathOf(url: string): string {
 /** Entrée du menu à allumer pour une adresse donnée. */
 export function sectionOf(url: string): NavigationEntry | null {
   const path = pathOf(url);
-  if (TOOL_PATHS.has(path) || path.startsWith('/tools') || path.startsWith('/settings')) return entry('tools');
-  if (path.startsWith('/dashboard') || path.startsWith('/wealth/')) return entry('wealth');
-  if (path.startsWith('/transactions')) return entry('transactions');
-  if (path.startsWith('/goals')) return entry('goals');
-  return null;
+  // Le bilan s'ouvre depuis Analyse.
+  if (path === '/report') return NAVIGATION.find(item => item.id === 'analysis') ?? null;
+  return NAVIGATION.find(item => path === item.route) ?? null;
 }
 
-/** Page d'où l'on vient quand on est descendu d'un niveau ; `null` sur les quatre pages du menu. */
+/** Page à laquelle revenir ; `null` sur les cinq pages du menu. */
 export function parentOf(url: string): NavigationEntry | null {
   const section = sectionOf(url);
-  return section && pathOf(url) !== section.route ? section : null;
-}
-
-function entry(id: NavigationEntry['id']): NavigationEntry {
-  return NAVIGATION.find(item => item.id === id) as NavigationEntry;
+  if (section && pathOf(url) === section.route) return null;
+  return section ?? NAVIGATION[0];
 }

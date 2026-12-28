@@ -1,104 +1,72 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { UpdateUserPreferencesDto } from '@patrimo/contracts';
-import { EtfService, PreferencesService } from '@patrimo/data-access';
-import { API_BASE_URL } from '@patrimo/data-access';
 import { HttpClient } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { API_BASE_URL, EtfService, PreferencesService, ToastService } from '@patrimo/data-access';
+import { InfoComponent } from '@patrimo/ui';
 import { firstValueFrom } from 'rxjs';
 
-const RISK_PROFILES = [
-  'Prudent',
-  'Équilibré',
-  'Équilibré dynamique',
-  'Dynamique',
-  'Offensif',
-];
-
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF'] as const;
+const DEFAULT_BENCHMARK = 'FR0010261198';
 
 @Component({
   selector: 'app-general-settings',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, InfoComponent],
   templateUrl: './general-settings.component.html',
+  styleUrl: './general-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GeneralSettingsComponent {
-  private readonly preferences  = inject(PreferencesService);
-  private readonly router = inject(Router);
+  private readonly preferences = inject(PreferencesService);
+  private readonly etfs = inject(EtfService);
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
+  private readonly toast = inject(ToastService);
 
-  protected readonly clearingCache = signal(false);
+  protected readonly currencies = CURRENCIES;
+  protected readonly loading = this.preferences.loading;
+  protected readonly monthlyTarget = linkedSignal<number | null>(() => this.preferences.current().monthlyTarget);
+  protected readonly horizonYears = linkedSignal<number | null>(() => this.preferences.current().horizonYears);
+  protected readonly displayCurrency = linkedSignal(() => this.preferences.current().displayCurrency);
+  protected readonly benchmarkIsin = linkedSignal(() => this.preferences.current().benchmarkIsin);
+  /** Un indice se choisit parmi les fonds cotés ; le MSCI World reste proposé même absent du catalogue. */
+  protected readonly benchmarks = computed(() => {
+    const funds = this.etfs.all().filter(etf => !etf.valuation).map(etf => ({ isin: etf.isin, label: etf.index ? `${etf.index} (${etf.name})` : etf.name }));
+    return funds.some(fund => fund.isin === DEFAULT_BENCHMARK) ? funds : [{ isin: DEFAULT_BENCHMARK, label: 'MSCI World' }, ...funds];
+  });
 
-  protected async clearCache(scope: 'market' | 'exposure' | 'all'): Promise<void> {
-    if (this.clearingCache()) return;
-    this.clearingCache.set(true);
-    try {
-      const url = scope === 'all' ? `${this.baseUrl}/portfolio/cache` : `${this.baseUrl}/portfolio/cache/${scope}`;
-      await firstValueFrom(this.http.delete(url));
-      alert('Le cache a été purgé avec succès.');
-    } catch {
-      alert('Erreur lors de la purge du cache.');
-    } finally {
-      this.clearingCache.set(false);
-    }
-  }
-
-  protected readonly riskProfiles = RISK_PROFILES;
-  protected readonly currencies   = CURRENCIES;
-  protected readonly loading      = this.preferences.loading;
-  protected readonly etfCatalog   = inject(EtfService).all;
-
-  protected riskProfile     = signal('');
-  protected horizonYears    = signal<number | null>(25);
-  protected monthlyTarget   = signal<number | null>(0);
-  protected displayCurrency = signal('EUR');
-  protected benchmarkIsin   = signal('');
-  protected livretRatePct   = signal<number | null>(2.4);
-
-  protected readonly submitting = signal(false);
-  protected readonly error      = signal<string | null>(null);
-  protected readonly success    = signal(false);
-
-  constructor() {
-    effect(() => {
-      const c = this.preferences.current();
-      if (!this.riskProfile())     this.riskProfile.set(c.riskProfile);
-      if (this.horizonYears() === 25 && c.horizonYears !== 25) this.horizonYears.set(c.horizonYears);
-      if (!this.monthlyTarget() && c.monthlyTarget !== 0)      this.monthlyTarget.set(c.monthlyTarget);
-      if (this.displayCurrency() === 'EUR' && c.displayCurrency !== 'EUR') this.displayCurrency.set(c.displayCurrency);
-      if (!this.benchmarkIsin()) this.benchmarkIsin.set(c.benchmarkIsin);
-      if (this.livretRatePct() === 2.4 && c.livretRatePct !== 2.4) this.livretRatePct.set(c.livretRatePct);
-    });
-  }
-
+  protected readonly saving = signal(false);
   protected async save(): Promise<void> {
-    if (this.submitting()) return;
-    this.error.set(null);
-    this.success.set(false);
-
-    const payload: UpdateUserPreferencesDto = {
-      riskProfile:       this.riskProfile().trim() || 'Équilibré dynamique',
-      horizonYears:      Math.max(0, Math.min(100, Math.round(this.horizonYears() ?? 0))),
-      monthlyTarget:     Math.max(0, this.monthlyTarget() ?? 0),
-      displayCurrency:   this.displayCurrency(),
-      benchmarkIsin:     this.benchmarkIsin() || 'FR0010261198',
-      livretRatePct:     Math.max(0, Math.min(20, this.livretRatePct() ?? 0)),
-      allocationTargets: this.preferences.current().allocationTargets,
-    };
-
-    this.submitting.set(true);
+    if (this.saving()) return;
+    this.saving.set(true);
     try {
-      await this.preferences.update(payload);
-      this.success.set(true);
-    } catch (err) {
-      this.error.set(err instanceof Error ? err.message : 'Erreur lors de la sauvegarde');
+      await this.preferences.update({
+        monthlyTarget: Math.max(0, this.monthlyTarget() ?? 0),
+        horizonYears: Math.max(0, Math.min(100, Math.round(this.horizonYears() ?? 0))),
+        displayCurrency: this.displayCurrency(),
+        benchmarkIsin: this.benchmarkIsin() || DEFAULT_BENCHMARK,
+      });
+      this.toast.success('Réglages enregistrés.');
+    } catch {
+      this.toast.error('Les réglages n’ont pas pu être enregistrés. Réessaie.');
     } finally {
-      this.submitting.set(false);
+      this.saving.set(false);
     }
   }
 
-  protected back(): void { this.router.navigateByUrl('/dashboard'); }
+  protected readonly refreshing = signal(false);
+  /** Cours, historiques et composition des fonds : tout est redemandé, rien de saisi n'est touché. */
+  protected async refresh(): Promise<void> {
+    if (this.refreshing()) return;
+    this.refreshing.set(true);
+    try {
+      await firstValueFrom(this.http.delete(`${this.baseUrl}/portfolio/cache`));
+      this.etfs.reload();
+      this.toast.success('Cours actualisés.');
+    } catch {
+      this.toast.error('L’actualisation a échoué. Réessaie.');
+    } finally {
+      this.refreshing.set(false);
+    }
+  }
 }

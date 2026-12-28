@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CreateGoalDto, GoalDto } from '@patrimo/contracts';
-import { EnvelopeService, GoalService, PerformanceService, ExchangeRateService, ToastService } from '@patrimo/data-access';
+import { EnvelopeService, ExchangeRateService, GoalService, ToastService, WealthOverviewService } from '@patrimo/data-access';
 import { InfoComponent, BarComponent } from '@patrimo/ui';
+import { FutureComponent } from './future.component';
 import { GoalProgress, GoalStatus, goalProgress } from './goal-progress';
 
 interface Draft {
@@ -33,7 +34,7 @@ interface GoalCard {
 @Component({
   selector: 'app-goals',
   standalone: true,
-  imports: [BarComponent, InfoComponent],
+  imports: [BarComponent, FutureComponent, InfoComponent],
   templateUrl: './goals.component.html',
   styleUrl: './goals.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,7 +42,7 @@ interface GoalCard {
 export class GoalsComponent {
   private readonly goalService = inject(GoalService);
   private readonly envelopeService = inject(EnvelopeService);
-  private readonly performanceService = inject(PerformanceService);
+  private readonly overview = inject(WealthOverviewService);
   private readonly exchangeRateService = inject(ExchangeRateService);
   private readonly toasts = inject(ToastService);
 
@@ -55,16 +56,16 @@ export class GoalsComponent {
 
   protected readonly cards = computed<GoalCard[]>(() => {
     const today = new Date();
-    const wealth = this.performanceService.variationHeld().total.value;
+    const values = this.overview.valueByAccount();
     const envelopes = this.envelopes();
     return this.goalService.all().map(goal => {
       const linked = envelopes.filter(envelope => goal.envelopeIds.includes(envelope.id));
-      const current = linked.length > 0 ? linked.reduce((sum, envelope) => sum + envelope.value, 0) : wealth;
+      const current = linked.length > 0 ? linked.reduce((sum, envelope) => sum + (values.get(envelope.id) ?? 0), 0) : this.overview.total();
       return {
         goal,
         current,
         progress: goalProgress(goal, current, today),
-        scope: linked.length > 0 ? linked.map(envelope => envelope.label).join(', ') : 'Tout le patrimoine financier',
+        scope: linked.length > 0 ? linked.map(envelope => envelope.label).join(', ') : 'Tout le patrimoine',
       };
     });
   });

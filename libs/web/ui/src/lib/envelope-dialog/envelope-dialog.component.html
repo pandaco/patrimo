@@ -1,89 +1,67 @@
 <div class="modal" role="dialog" aria-modal="true" aria-labelledby="env-modal-title">
-
   <div class="modal-head">
-    <div>
-      <div style="font-size:11.5px;font-weight:500;color:var(--ink-3);margin-bottom:4px">
-        {{ editing ? 'Modifier le compte' : 'Nouveau compte' }}
-      </div>
-      <div class="modal-title" id="env-modal-title">
-        {{ editing ? 'Édite ton ' : 'Ajoute un ' }}<em>compte</em>
-      </div>
-    </div>
-    <button class="btn icon ghost" (click)="close()" style="margin-left:auto" aria-label="Fermer le dialogue">✕</button>
+    <h2 class="modal-title" id="env-modal-title">{{ editing ? 'Modifier le compte' : 'Nouveau compte' }}</h2>
+    <button type="button" class="btn icon ghost close" (click)="close()" aria-label="Fermer">✕</button>
   </div>
 
   <div class="modal-body">
-
-    <div class="field-row">
-      <div class="field">
-        <label for="env-code">Code court</label>
-        <input id="env-code" type="text" maxlength="32" placeholder="ex. PEA"
-               [ngModel]="code()" (ngModelChange)="code.set($event)" />
-      </div>
-      <div class="field">
-        <label for="env-glyph">Type</label>
-        <select id="env-glyph" [ngModel]="glyph()" (ngModelChange)="glyph.set($event)">
-          @for (g of glyphs; track g.value) {
-            <option [value]="g.value">{{ g.label }}</option>
-          }
-        </select>
-      </div>
-    </div>
-
     <div class="field">
-      <label for="env-label">Nom complet</label>
-      <input id="env-label" type="text" maxlength="64" placeholder="ex. PEA Boursorama"
-             [ngModel]="label()" (ngModelChange)="label.set($event)" />
+      <label for="env-glyph">Type</label>
+      <select id="env-glyph" [ngModel]="glyph()" (ngModelChange)="glyph.set($event)">
+        @for (option of glyphs; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+      </select>
     </div>
-
-    <div class="field-row">
-      <div class="field">
-        <label for="env-broker">Courtier / Banque</label>
-        <input id="env-broker" type="text" maxlength="128" placeholder="ex. Boursorama"
-               [ngModel]="broker()" (ngModelChange)="broker.set($event)" />
-      </div>
-      <div class="field">
-        <label for="env-opened">Ouverture</label>
-        <input id="env-opened" type="date"
-               [ngModel]="openedAt()" (ngModelChange)="openedAt.set($event)" />
-      </div>
-    </div>
-
     <div class="field">
-      <label for="env-plafond">Plafond (€) <span class="muted tiny">— optionnel</span></label>
-      <input id="env-plafond" type="number" step="100" class="num-input"
-             [ngModel]="plafond()" (ngModelChange)="plafond.set($event)" />
-      <div class="field-help">{{ ceilingHelp() }}</div>
+      <label for="env-label">Nom</label>
+      <input id="env-label" type="text" maxlength="64" placeholder="PEA Boursorama" [ngModel]="label()" (ngModelChange)="label.set($event)" />
     </div>
-
     <div class="field-row">
       <div class="field">
-        <label for="env-contributions">Total versé (€) <span class="muted tiny">— optionnel</span></label>
-        <input id="env-contributions" type="number" min="0" step="0.01" class="num-input"
-               [ngModel]="declaredContributions()" (ngModelChange)="declaredContributions.set($event)" />
-        <div class="field-help">Vide : déduit de tes opérations. Sinon, recopie le total de ton relevé.</div>
+        <label for="env-broker">Banque</label>
+        <input id="env-broker" type="text" maxlength="128" placeholder="Boursorama" [ngModel]="broker()" (ngModelChange)="broker.set($event)" />
       </div>
       <div class="field">
-        <label for="env-value">Valeur actuelle (€) <span class="muted tiny">— optionnel</span></label>
-        <input id="env-value" type="number" min="0" step="0.01" class="num-input"
-               [ngModel]="declaredValue()" (ngModelChange)="declaredValue.set($event)" />
-        <div class="field-help">Utile sans opérations (relevé). Ignorée dès qu’un achat est saisi.</div>
+        <label for="env-opened">Ouvert le</label>
+        <input id="env-opened" type="date" [ngModel]="openedAt()" (ngModelChange)="openedAt.set($event)" />
       </div>
     </div>
 
-    @if (error()) {
-      <div role="alert" style="margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--loss-soft);color:var(--loss);font-size:13px">
-        {{ error() }}
+    <details [open]="editing">
+      <summary>Plus d’options</summary>
+      <div class="field-row">
+        <div class="field">
+          <label for="env-value">Valeur actuelle (€)</label>
+          <input id="env-value" type="number" min="0" step="0.01" class="num-input" [ngModel]="declaredValue()" (ngModelChange)="declaredValue.set($event)" />
+          <div class="field-help">Pour un compte sans opérations. Ignorée dès qu’un achat est saisi.</div>
+        </div>
+        <div class="field">
+          <label for="env-contributions">Total versé (€)</label>
+          <input id="env-contributions" type="number" min="0" step="0.01" class="num-input" [ngModel]="declaredContributions()" (ngModelChange)="declaredContributions.set($event)" />
+          <div class="field-help">Vide : calculé avec tes opérations.</div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="env-plafond">Plafond (€)</label>
+        <input id="env-plafond" type="number" step="100" class="num-input" [ngModel]="plafond()" (ngModelChange)="plafond.set($event)" />
+        <div class="field-help">{{ ceilingHelp() }}</div>
+      </div>
+    </details>
+
+    @if (error()) { <p class="problem" role="alert">{{ error() }}</p> }
+    @if (confirming()) {
+      <div class="problem" role="alert" data-testid="env-delete-warning">
+        <p>Supprimer « {{ label() }} »@if (operationCount() > 0) { et ses {{ operationCount() }} opérations } ? C’est définitif.</p>
+        <button type="button" class="btn" (click)="confirming.set(false)">Garder le compte</button>
+        <button type="button" class="btn danger" [disabled]="submitting()" (click)="remove()" data-testid="env-delete-confirm">Supprimer définitivement</button>
       </div>
     }
-
   </div>
 
   <div class="modal-foot">
-    <button class="btn ghost"  (click)="close()" [disabled]="submitting()">Annuler</button>
-    <button class="btn primary" (click)="save()"  [disabled]="submitting()">
-      {{ submitting() ? 'Enregistrement…' : (editing ? 'Mettre à jour' : 'Créer le compte') }}
-    </button>
+    @if (editing && !confirming()) {
+      <button type="button" class="btn ghost danger delete" (click)="confirming.set(true)" data-testid="env-delete">Supprimer le compte</button>
+    }
+    <button type="button" class="btn ghost" (click)="close()" [disabled]="submitting()">Annuler</button>
+    <button type="button" class="btn primary" (click)="save()" [disabled]="submitting()">{{ submitting() ? 'Enregistrement…' : editing ? 'Enregistrer' : 'Créer le compte' }}</button>
   </div>
-
 </div>

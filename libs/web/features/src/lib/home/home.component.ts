@@ -1,14 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { Router } from '@angular/router';
-import { AssetTypeDto, PerformancePeriod, WealthLineDto } from '@patrimo/contracts';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AssetTypeDto } from '@patrimo/contracts';
 import {
-  EnvelopeService, EtfService, ExchangeRateService, PERIOD_OPTIONS, PeriodService, PreferencesService,
+  EnvelopeService, EtfService, PERIOD_OPTIONS, PeriodService, PreferencesService,
   TransactionService, WealthOverviewService, contributionsByAccount,
 } from '@patrimo/data-access';
 import {
-  AssetIconComponent, EntryDialogComponent, EnvGlyphComponent, EnvelopeDialogComponent, InfoComponent, ProgressLineComponent, formatPercentRaw,
+  AssetIconComponent, EntryDialogComponent, EnvGlyphComponent, EnvelopeDialogComponent, EtfDialogComponent, InfoComponent, ProgressLineComponent,
 } from '@patrimo/ui';
+import { MoneyService } from '../shared/money.service';
+import { PeriodPickerComponent } from '../shared/period-picker.component';
 import { HouseholdService } from '../tax/household.service';
 import { PaidInComponent } from '../tax/paid-in.component';
 import { taxPosition } from '../tax/tax-position';
@@ -35,7 +38,7 @@ function storedGrouping(): Grouping {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [AssetIconComponent, EnvGlyphComponent, GainCurveComponent, HoldingPanelComponent, HomeLoadingComponent, InfoComponent, PaidInComponent, ProgressLineComponent],
+  imports: [AssetIconComponent, EnvGlyphComponent, GainCurveComponent, HoldingPanelComponent, HomeLoadingComponent, InfoComponent, PaidInComponent, PeriodPickerComponent, ProgressLineComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,13 +51,14 @@ export class HomeComponent {
   private readonly etfs = inject(EtfService);
   private readonly transactions = inject(TransactionService);
   private readonly preferences = inject(PreferencesService);
-  private readonly exchangeRate = inject(ExchangeRateService);
+  private readonly money = inject(MoneyService);
   private readonly household = inject(HouseholdService).household;
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
 
-  protected readonly periods = PERIOD_OPTIONS;
-  protected readonly period = this.periodService.period;
+  private readonly period = this.periodService.period;
   protected readonly loading = this.overviewService.loading;
 
   private readonly overview = this.overviewService.overview;
@@ -66,7 +70,7 @@ export class HomeComponent {
   /** L'actualisation a échoué alors que des montants plus anciens sont à l'écran. */
   protected readonly stale = computed(() => this.overview() !== null && !this.loading() && this.overviewService.error() !== undefined);
   protected readonly labels = computed(() => this.overview()?.labels ?? []);
-  private readonly lines = computed<WealthLineDto[]>(() => this.overview()?.lines ?? []);
+  private readonly lines = this.overviewService.lines;
   protected readonly total = computed(() => summarise(this.lines()));
 
   protected readonly gainHelp = computed(() => {
@@ -89,11 +93,8 @@ export class HomeComponent {
   /** Versements et fiscalité de chaque compte, sur la valeur affichée à l'écran. */
   private readonly accounts = computed(() => {
     const operations = this.transactions.all();
-    const lines = this.lines();
-    const valued = this.envelopes.all().map(envelope => ({
-      ...envelope,
-      value: lines.filter(line => line.envelopeId === envelope.id).reduce((sum, line) => sum + line.value, 0),
-    }));
+    const values = this.overviewService.valueByAccount();
+    const valued = this.envelopes.all().map(envelope => ({ ...envelope, value: values.get(envelope.id) ?? 0 }));
     const contributions = contributionsByAccount(valued, operations);
     return valued.map(envelope => ({
       ...envelope,
@@ -116,6 +117,8 @@ export class HomeComponent {
   });
 
   private readonly selectedId = signal<string | null>(null);
+  /** Fonds à montrer déplié dans le détail, quand on arrive depuis la recherche. */
+  protected readonly openedFund = signal<string | null>(null);
   protected readonly selected = computed(() => this.rows().find(row => row.group.id === this.selectedId()) ?? null);
 
   protected readonly accountLabels = computed(() => new Map(this.envelopes.all().map(envelope => [envelope.id, envelope.label])));
@@ -133,10 +136,20 @@ export class HomeComponent {
         this.router.navigateByUrl('/welcome');
       }
     });
-  }
-
-  protected setPeriod(period: PerformancePeriod): void {
-    this.periodService.set(period);
+    // `?account=` et `?fund=` ouvrent un détail, depuis la recherche ou un ancien favori.
+    effect(() => {
+      const account = this.query().get('account');
+      const fund = this.query().get('fund');
+      if ((!account && !fund) || this.state() !== 'ready') return;
+      untracked(() => {
+        const id = account ?? this.lines().find(line => line.isin === fund)?.envelopeId ?? null;
+        this.grouping.set('account');
+        this.selectedId.set(id);
+        this.openedFund.set(fund);
+        // L'adresse redevient neutre : le même lien peut resservir.
+        void this.router.navigate([], { queryParams: { account: null, fund: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      });
+    });
   }
 
   protected setGrouping(grouping: Grouping): void {
@@ -150,6 +163,7 @@ export class HomeComponent {
   }
 
   protected toggle(id: string): void {
+    this.openedFund.set(null);
     this.selectedId.update(current => (current === id ? null : id));
   }
 
@@ -170,6 +184,11 @@ export class HomeComponent {
     if (envelope) this.dialog.open(EnvelopeDialogComponent, { ...DIALOG, data: { envelope } });
   }
 
+  protected editFund(isin: string): void {
+    const etf = this.etfs.all().find(item => item.isin === isin);
+    if (etf) this.dialog.open(EtfDialogComponent, { ...DIALOG, data: { etf } });
+  }
+
   protected updateValue(envelopeId: string): void {
     this.dialog.open(EntryDialogComponent, { ...DIALOG, data: { choice: 'value', envelopeId } });
   }
@@ -184,27 +203,17 @@ export class HomeComponent {
     }
   }
 
-  protected readonly euro = (amount: number): string => this.exchangeRate.format(amount, 0);
-  protected readonly signed = (amount: number): string => {
-    const text = this.euro(Math.abs(amount));
-    if (Math.abs(amount) < 0.5) return text;
-    return `${amount > 0 ? '+' : '−'}${text}`;
-  };
-  protected readonly percent = (value: number): string => {
-    const text = formatPercentRaw(Math.abs(value), 1);
-    if (Math.abs(value) < 0.05) return text;
-    return `${value > 0 ? '+' : '−'}${text}`;
-  };
-  protected readonly share = (value: number): string => (value > 0 && value < 1 ? '< 1 %' : formatPercentRaw(value, 0));
+  protected readonly euro = this.money.euro;
+  protected readonly signed = this.money.signed;
+  protected readonly percent = this.money.percent;
+  protected readonly share = this.money.share;
+  protected readonly tone = this.money.tone;
+
   protected unmeasuredHelp(value: number): string {
     return `Calculé sans ${this.euro(value)} dont la valeur est saisie à la main, sans historique.`;
   }
   /** Les intérêts d'un compte espèces sont un gain, même sans pourcentage. */
   protected hasGain(group: WealthGroup): boolean {
     return group.gain !== null && (group.percent !== null || Math.abs(group.gain) >= 0.5);
-  }
-  protected tone(amount: number | null): 'gain' | 'loss' | 'flat' {
-    if (amount === null || Math.abs(amount) < 0.5) return 'flat';
-    return amount > 0 ? 'gain' : 'loss';
   }
 }

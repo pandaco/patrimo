@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { CreateEnvelopeDto, legalCeiling } from '@patrimo/contracts';
-import { Envelope, EnvelopeService } from '@patrimo/data-access';
+import { Envelope, EnvelopeService, ToastService, TransactionService } from '@patrimo/data-access';
 import { formatEuro } from '../format';
 
 interface GlyphOption { value: string; label: string }
@@ -15,36 +15,48 @@ export interface EnvelopeDialogData {
 }
 
 const GLYPHS: GlyphOption[] = [
-  { value: 'pea',    label: 'PEA (compte boursier)' },
+  { value: 'pea',    label: 'PEA' },
   { value: 'peapme', label: 'PEA-PME' },
-  { value: 'cto',    label: 'CTO (compte-titres)' },
-  { value: 'av',     label: 'Assurance-vie' },
+  { value: 'cto',    label: 'Compte-titres (CTO)' },
+  { value: 'av',     label: 'Assurance vie' },
   { value: 'per',    label: 'PER' },
-  { value: 'pee',    label: 'PEE / PEA salariés' },
-  { value: 'livret', label: 'Livret réglementé' },
+  { value: 'pee',    label: 'Épargne salariale (PEE)' },
+  { value: 'livret', label: 'Livret (A, LDDS, LEP…)' },
   { value: 'crypto', label: 'Crypto' },
-  { value: 'immo',   label: 'Immobilier / SCPI' },
+  { value: 'immo',   label: 'Immobilier, SCPI' },
   { value: 'metal',  label: 'Métaux précieux' },
 ];
+
+/** Identifiant interne, unique par utilisateur : le nom suffit, l'écran ne le demande pas. */
+function codeFor(label: string, taken: readonly string[]): string {
+  for (let i = 1; ; i++) {
+    const suffix = i === 1 ? '' : ` ${i}`;
+    const code = label.slice(0, 32 - suffix.length) + suffix;
+    if (!taken.includes(code)) return code;
+  }
+}
 
 @Component({
   selector: 'app-envelope-dialog',
   standalone: true,
   imports: [FormsModule],
   templateUrl: './envelope-dialog.component.html',
+  styleUrl: './envelope-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EnvelopeDialogComponent {
   private readonly dialogRef = inject(MatDialogRef<EnvelopeDialogComponent>);
   private readonly data      = inject<EnvelopeDialogData>(MAT_DIALOG_DATA, { optional: true });
-  private readonly envelopeService    = inject(EnvelopeService);
+  private readonly envelopeService = inject(EnvelopeService);
+  private readonly transactions = inject(TransactionService);
+  private readonly toast = inject(ToastService);
 
   protected readonly editing   = !!this.data?.envelope;
   private readonly editingId   = this.data?.envelope?.id ?? null;
 
   protected readonly glyphs = GLYPHS;
 
-  protected code     = signal(this.data?.envelope?.code ?? '');
+  private readonly code = this.data?.envelope?.code ?? '';
   protected glyph    = signal(this.data?.envelope?.glyph ?? this.data?.presetGlyph ?? 'pea');
   protected label    = signal(this.data?.envelope?.label ?? '');
   protected broker   = signal(this.data?.envelope?.broker ?? '');
@@ -52,7 +64,7 @@ export class EnvelopeDialogComponent {
   protected plafond  = signal<number | null>(this.data?.envelope?.plafond ?? null);
   /** Plafond appliqué quand le champ reste vide. */
   protected readonly ceilingHelp = computed(() => {
-    const legal = legalCeiling({ glyph: this.glyph(), code: this.code(), label: this.label() });
+    const legal = legalCeiling({ glyph: this.glyph(), code: this.code, label: this.label() });
     return legal ? `Vide : ${formatEuro(legal, 0)}, le plafond légal.` : 'Vide : pas de plafond.';
   });
 
@@ -68,15 +80,15 @@ export class EnvelopeDialogComponent {
     if (this.submitting()) return;
     this.error.set(null);
 
-    const code   = this.code().trim();
     const label  = this.label().trim();
     const broker = this.broker().trim();
     const glyph  = this.glyph().trim();
 
-    if (!code || !label || !broker || !glyph) {
-      this.error.set('Code, label, broker et glyph sont obligatoires.');
+    if (!label || !broker) {
+      this.error.set('Indique le nom du compte et la banque.');
       return;
     }
+    const code = this.code || codeFor(label, this.envelopeService.all().map(envelope => envelope.code));
 
     const payload: CreateEnvelopeDto = {
       code,
@@ -103,6 +115,24 @@ export class EnvelopeDialogComponent {
         ? serverMessage
         : err instanceof Error ? err.message : 'Erreur lors de la sauvegarde');
     } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  // --- Suppression, en deux temps
+  protected readonly confirming = signal(false);
+  protected readonly operationCount = computed(() =>
+    this.transactions.all().filter(operation => operation.envelope === this.editingId).length);
+
+  protected async remove(): Promise<void> {
+    if (!this.editingId || this.submitting()) return;
+    this.submitting.set(true);
+    try {
+      await this.envelopeService.remove(this.editingId);
+      this.toast.success('Compte supprimé.');
+      this.dialogRef.close('deleted');
+    } catch {
+      this.error.set('Le compte n’a pas pu être supprimé. Réessaie.');
       this.submitting.set(false);
     }
   }

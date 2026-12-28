@@ -43,12 +43,7 @@
             </p>
           }
 
-          <div class="periods" role="group" aria-label="Période">
-            @for (option of periods; track option.id) {
-              <button type="button" [attr.aria-pressed]="period() === option.id" [title]="option.caption"
-                      (click)="setPeriod(option.id)">{{ option.label }}</button>
-            }
-          </div>
+          <app-period-picker />
 
           <section class="card holdings" [class.refreshing]="loading()">
             <div class="switch" role="group" aria-label="Regroupement">
@@ -139,7 +134,8 @@
           <app-holding-panel
             [group]="row.group" [assetType]="row.assetType" [account]="row.account"
             [accountLabels]="accountLabels()" [labels]="labels()" [caption]="caption()"
-            (closed)="close()" (edit)="editAccount(row.group.id)" (updateValue)="updateValue(row.group.id)" />
+            (closed)="close()" (edit)="editAccount(row.group.id)" (updateValue)="updateValue(row.group.id)"
+            [openedFund]="openedFund()" (editFund)="editFund($event)" />
         }
       </div>
     }

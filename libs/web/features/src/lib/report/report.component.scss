@@ -1,0 +1,12 @@
+.page { display: grid; gap: 16px; max-width: 860px; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+h2 { margin: 0 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+p { margin: 4px 0 0; color: var(--ink-3); }
+.card { min-width: 0; overflow-x: auto; break-inside: avoid; }
+.total { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); }
+.gain { color: var(--gain); }
+.loss { color: var(--loss); }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+th, td { padding: 9px 6px; border-top: 1px solid var(--rule-soft); text-align: right; }
+th:first-child, .none { text-align: left; font-weight: 500; }
+thead th { border-top: 0; font-size: 13px; font-weight: 500; color: var(--ink-3); }

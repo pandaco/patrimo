@@ -1,261 +1,76 @@
 <div class="page" [attr.data-loaded]="!loading()">
-
-  <div class="page-head">
-    <div class="row">
-      <div class="grow">
-        <h1 class="page-title">
-          Opérations <span class="muted" data-testid="transaction-count">{{ totalCount() }}</span>
-        </h1>
+  <header>
+    <h1 class="page-title">Opérations <span class="count" data-testid="transaction-count">{{ hasActiveFilters() ? filteredCount() + ' / ' + totalCount() : totalCount() }}</span></h1>
+    <details class="file" #menu>
+      <summary class="btn">Fichier CSV</summary>
+      <div class="menu">
+        <input type="file" #fileInput hidden (change)="importFile($event)" accept=".csv" [disabled]="importing()" />
+        <button type="button" (click)="fileInput.click(); menu.open = false" [disabled]="importing()" [attr.aria-busy]="importing()">{{ importing() ? 'Import en cours…' : 'Importer' }}</button>
+        <button type="button" (click)="exportCsv(); menu.open = false">Exporter</button>
+        <button type="button" (click)="downloadTemplate(); menu.open = false">Télécharger un modèle</button>
       </div>
-    </div>
-  </div>
+    </details>
+  </header>
 
-  <!-- FILTER PILLS -->
-  <div class="row" style="margin-bottom:10px;gap:6px;flex-wrap:wrap">
-    @for (f of filters; track f.id) {
-      <button
-        class="pill"
-        [class.solid]="activeFilter() === f.id"
-        style="cursor:pointer;padding:5px 12px;font-size:12px"
-        (click)="activeFilter.set(f.id)"
-      >{{ f.label }}</button>
-    }
-    <div style="margin-left:auto;display:flex;gap:6px">
-      <input type="file" #fileInput hidden (change)="importFile($event)" accept=".csv" [disabled]="importing()">
-      <button class="btn sm ghost" (click)="downloadTemplate()" data-tip="Télécharger un fichier modèle pour voir le format attendu.">Modèle CSV</button>
-      <button class="btn sm" (click)="fileInput.click()" [disabled]="importing()" [attr.aria-busy]="importing()"
-              data-tip="Importe un fichier modèle rempli ou un export Patrimo.">
-        @if (importing()) { Import en cours… } @else { Import CSV }
-      </button>
-      <button class="btn sm" (click)="exportCsv()">Exporter</button>
-    </div>
-  </div>
-
-  <!-- FILTER SELECTS + SEARCH -->
-  <div class="row" style="margin-bottom:16px;gap:8px;flex-wrap:wrap">
-    <input
-      type="search"
-      placeholder="Filtrer : ticker, compte, courtier…"
-      [value]="searchQuery()"
-      (input)="searchQuery.set($any($event.target).value)"
-      aria-label="Recherche dans le journal"
-      style="flex:1;min-width:180px;max-width:320px;padding:6px 10px;font-size:12.5px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);color:var(--ink)"
-    />
-    <select [value]="envelopeFilter()" (change)="envelopeFilter.set($any($event.target).value)"
-            aria-label="Filtrer par compte"
-            style="padding:6px 10px;font-size:12.5px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);color:var(--ink)">
+  <div class="filters">
+    <input type="search" placeholder="Rechercher" aria-label="Rechercher une opération" [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)" />
+    <select aria-label="Filtrer par type" [value]="activeFilter()" (change)="activeFilter.set($any($event.target).value)">
+      @for (filter of filters; track filter.id) { <option [value]="filter.id" [selected]="activeFilter() === filter.id">{{ filter.label }}</option> }
+    </select>
+    <select aria-label="Filtrer par compte" [value]="envelopeFilter()" (change)="envelopeFilter.set($any($event.target).value)">
       <option value="" [selected]="envelopeFilter() === ''">Tous les comptes</option>
-      @for (env of envelopes(); track env.id) {
-        <option [value]="env.id" [selected]="envelopeFilter() === env.id">{{ env.label }} — {{ env.broker }}</option>
-      }
+      @for (env of envelopes(); track env.id) { <option [value]="env.id" [selected]="envelopeFilter() === env.id">{{ env.label }}</option> }
     </select>
-    <select [value]="etfFilter()" (change)="etfFilter.set($any($event.target).value)"
-            aria-label="Filtrer par instrument"
-            style="padding:6px 10px;font-size:12.5px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);color:var(--ink)">
-      <option value="" [selected]="etfFilter() === ''">Tous les instruments</option>
-      @for (etf of tradedEtfs(); track etf.isin) {
-        <option [value]="etf.isin" [selected]="etfFilter() === etf.isin">{{ etf.ticker }} — {{ etf.name }}</option>
-      }
+    <select aria-label="Filtrer par fonds" [value]="etfFilter()" (change)="etfFilter.set($any($event.target).value)">
+      <option value="" [selected]="etfFilter() === ''">Tous les fonds</option>
+      @for (etf of tradedEtfs(); track etf.isin) { <option [value]="etf.isin" [selected]="etfFilter() === etf.isin">{{ etf.name }}</option> }
     </select>
-    @if (hasActiveFilters()) {
-      <span class="muted small">{{ filteredCount() }} / {{ totalCount() }} opérations</span>
-      <button class="btn sm ghost" (click)="resetFilters()">Réinitialiser</button>
-    }
+    @if (hasActiveFilters()) { <button type="button" class="btn ghost" (click)="resetFilters()">Tout afficher</button> }
   </div>
 
   @if (importReport(); as report) {
-    <div class="card" role="status" style="margin-bottom:12px;padding:14px 18px">
-      <div class="row">
-        <span class="small">
-          <b>Dernier import :</b> {{ report.count }} ajoutée(s), {{ report.duplicates }} déjà présente(s),
-          {{ report.errors.length }} refusée(s).
-        </span>
-        <button class="btn sm ghost" style="margin-left:auto" (click)="importReport.set(null)">Fermer</button>
-      </div>
+    <div class="card" role="status">
+      <p>{{ report.count }} ajoutée(s), {{ report.duplicates }} déjà présente(s), {{ report.errors.length }} refusée(s).
+        <button type="button" class="btn sm ghost" (click)="importReport.set(null)">Fermer</button></p>
       @if (report.errors.length > 0) {
-        <ul class="muted small" style="margin:8px 0 0;padding-left:18px">
-          @for (error of report.errors.slice(0, 20); track error.line) {
-            <li>Ligne {{ error.line }} : {{ error.reason }}</li>
-          }
-        </ul>
+        <ul>@for (error of report.errors.slice(0, 20); track error.line) { <li>Ligne {{ error.line }} : {{ error.reason }}</li> }</ul>
       }
     </div>
   }
 
-  <!-- CONSISTENCY BANNER -->
-  <div class="card" style="margin-bottom:20px;padding:14px 18px;background:var(--paper-2);border:1px dashed var(--rule)">
-    <div class="row">
-      @if (unfunded().length === 0) {
-        <span class="pill gain"><span class="dot"></span>Cohérence OK</span>
-        <span class="muted small">Chaque achat est couvert par un versement ou une vente.</span>
-      } @else {
-        <span class="pill"><span class="dot"></span>À compléter</span>
-        <span class="muted small">
-          {{ unfunded().length }} compte{{ unfunded().length > 1 ? 's ont' : ' a' }} des achats sans versement saisi :
-          ajoute les virements pour suivre tes apports et ton cash.
-        </span>
-      }
-      <button class="btn sm ghost" style="margin-left:auto" (click)="showCashDetails.set(!showCashDetails())">
-        {{ showCashDetails() ? 'Fermer ↑' : 'Détails ↓' }}
-      </button>
-    </div>
-    @if (showCashDetails()) {
-      <div class="table-scroll" style="margin-top:14px">
-        <table class="tbl" style="font-size:12px">
-          <thead>
-            <tr>
-              <th>Compte</th>
-              <th class="r">Dépôts</th>
-              <th class="r">Retraits</th>
-              <th class="r">Achats</th>
-              <th class="r">Ventes</th>
-              <th class="r" data-tip="Dividendes et intérêts encaissés — ils augmentent le cash du compte.">Div/Int</th>
-              <th class="r" data-tip="Dépôts − retraits − achats + ventes + dividendes. Négatif = achat non financé par un dépôt.">Solde cash</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of cashDetails(); track row.envId) {
-              @let env = getEnv(row.envId);
-              <tr>
-                <td>{{ env?.code ?? row.envId }}</td>
-                <td class="r num small">+{{ formatEuro(row.deposits, 0) }}</td>
-                <td class="r num small">−{{ formatEuro(row.withdrawals, 0) }}</td>
-                <td class="r num small">−{{ formatEuro(row.buys, 0) }}</td>
-                <td class="r num small">+{{ formatEuro(row.sells, 0) }}</td>
-                <td class="r num small position">+{{ formatEuro(row.dividends, 0) }}</td>
-                <td class="r num bold">
-                  {{ formatEuro(row.cashBalance, 2) }}
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-  </div>
-
-  <!-- TRANSACTION GROUPS -->
-  @if (loading() && pagedGroups().length === 0) {
-    <div style="margin-bottom:22px">
-      <div class="row" style="padding:0 4px 8px;border-bottom:1px solid var(--rule)">
-        <div class="skeleton" style="height:18px;width:140px;border-radius:4px"></div>
-      </div>
-      <div class="table-scroll">
-      <table class="tbl tbl-compact">
-        <tbody>
-          @for (i of [1,2,3,4,5,6]; track i) {
-            <tr>
-              <td style="width:80px"><div class="skeleton" style="height:12px;width:50px;border-radius:4px"></div></td>
-              <td style="width:36px"><div class="skeleton" style="height:24px;width:24px;border-radius:6px"></div></td>
-              <td>
-                <div class="skeleton" style="height:14px;width:60%;margin-bottom:4px;border-radius:4px"></div>
-                <div class="skeleton" style="height:11px;width:40%;border-radius:4px"></div>
-              </td>
-              <td style="width:110px"><div class="skeleton" style="height:14px;width:80px;border-radius:4px"></div></td>
-              <td class="r" style="width:70px"><div class="skeleton" style="height:14px;width:40px;margin-left:auto;border-radius:4px"></div></td>
-              <td class="r" style="width:90px"><div class="skeleton" style="height:14px;width:60px;margin-left:auto;border-radius:4px"></div></td>
-              <td class="r" style="width:70px"></td>
-              <td class="r" style="width:130px"><div class="skeleton" style="height:14px;width:80px;margin-left:auto;border-radius:4px"></div></td>
-              <td style="width:80px"></td>
-            </tr>
-          }
-        </tbody>
-      </table>
-      </div>
-    </div>
+  @for (account of unfunded(); track account.id) {
+    <p class="notice" role="note" data-testid="unfunded">{{ account.label }} : il manque {{ formatEuro(account.missing) }} de versements pour couvrir tes achats.</p>
   }
-  @for (group of pagedGroups(); track group.month) {
-    <div style="margin-bottom:22px">
-      <div class="row" style="padding:0 4px 8px;border-bottom:1px solid var(--rule)">
-        <span class="serif-italic" style="font-size:18px;text-transform:capitalize">{{ group.label }}</span>
-        <span class="muted small">{{ group.transactions.length }} opération{{ group.transactions.length > 1 ? 's' : '' }}</span>
-      </div>
-      <div class="table-scroll">
-      <table class="tbl tbl-compact">
-        <thead>
-          <tr class="muted small">
-            <th style="width:80px">Date</th>
-            <th style="width:36px"></th>
-            <th>Opération</th>
-            <th style="width:110px">Compte</th>
-            <th class="r" style="width:70px">Qté</th>
-            <th class="r" style="width:90px">Prix</th>
-            <th class="r" style="width:70px">Frais</th>
-            <th class="r" style="width:130px">Montant</th>
-            <th style="width:104px"></th>
-          </tr>
-        </thead>
+
+  <section class="card">
+    <table data-testid="transactions-table">
+      <thead class="sr-only"><tr><th scope="col">Date</th><th scope="col">Opération</th><th scope="col">Compte</th><th scope="col">Montant</th><th scope="col">Actions</th></tr></thead>
+      @for (group of pagedGroups(); track group.month) {
         <tbody>
+          <tr class="month"><th colspan="5" scope="rowgroup">{{ group.label }}</th></tr>
           @for (transaction of group.transactions; track transaction.id) {
             @let env = getEnv(transaction.envelope);
             @let etf = getEtf(transaction.etf);
-            @let typeLabel = labels[transaction.type];
             <tr>
-              <td style="width:80px">
-                <div class="num small">{{ formatDate(transaction.date) }}</div>
+              <td class="date">{{ formatDate(transaction.date) }}</td>
+              <td class="what">
+                <b>{{ labels[transaction.type].label }}</b>@if (etf) { {{ etf.name }} }
+                <small>{{ detail(transaction) }}</small>
               </td>
-              <td style="width:36px">
-                <span class="type-symbol" [class.income]="isIncome(transaction.type)" aria-hidden="true">{{ typeLabel.sym }}</span>
-              </td>
-              <td>
-                <div style="font-size:14px">
-                  {{ typeLabel.label }}
-                  @if (etf) { <span class="serif-italic"> — {{ etf.ticker }}</span> }
-                </div>
-                <div class="muted tiny">
-                  @if (etf) { {{ etf.name }} }
-                  @else if (env) { {{ env.label }} · {{ env.broker }} }
-                </div>
-              </td>
-              <td style="width:110px">
-                @if (env) {
-                  <div class="row gap-12">
-                    <ui-env-glyph [env]="env" [size]="18" />
-                    <span class="small">{{ env.code }}</span>
-                  </div>
-                }
-              </td>
-              <td class="r" style="width:70px">
-                @if (transaction.etf) { <span class="num small">{{ formatQuantity(transaction.qty) }}</span> }
-              </td>
-              <td class="r" style="width:90px">
-                @if (transaction.price) { <span class="num small">{{ formatNumber(transaction.price, 2) }} €</span> }
-              </td>
-              <td class="r" style="width:70px">
-                @if (transaction.fees > 0) { <span class="num small muted">{{ formatNumber(transaction.fees, 2) }} €</span> }
-              </td>
-              <td class="r" style="width:130px">
-                <span class="num" [class.position]="isIncome(transaction.type)">
-                  {{ isIncome(transaction.type) ? '+ ' : '' }}{{ formatEuro(transaction.amount, 2) }}
-                </span>
-              </td>
-              <td style="width:104px" class="r">
-                <div style="display:inline-flex;gap:4px;align-items:center">
-                  @if (transaction.transferId) {
-                    <span class="muted" style="font-size:13px;cursor:help"
-                          data-tip="Jambe d'un transfert entre comptes — non éditable. La suppression retire les deux jambes.">⇄</span>
-                  } @else {
-                    <button class="btn icon ghost" (click)="openDuplicateTx(transaction)"
-                            aria-label="Dupliquer l'opération" title="Dupliquer (mêmes champs, date du jour)">⧉</button>
-                    <button class="btn icon ghost" (click)="openEditTx(transaction)"
-                            aria-label="Modifier l'opération" title="Modifier">✎</button>
-                  }
-                  <button class="btn icon ghost danger" (click)="deleteTx(transaction)"
-                          aria-label="Supprimer l'opération" title="Supprimer">×</button>
-                </div>
+              <td class="account">@if (env) { <span><ui-env-glyph [env]="env" [size]="22" />{{ env.label }}</span> }</td>
+              <td class="amount" [class.gain]="isIncome(transaction.type)">{{ isIncome(transaction.type) ? '+' : '' }}{{ formatEuro(transaction.amount) }}</td>
+              <td class="actions">
+                @if (transaction.transferId) { <span class="transfer" title="Virement entre deux de tes comptes : le supprimer retire les deux lignes.">⇄</span> }
+                @else { <button type="button" class="btn icon ghost" (click)="openEditTx(transaction)" aria-label="Modifier l'opération" title="Modifier"><app-ico name="edit" /></button> }
+                <button type="button" class="btn icon ghost danger" (click)="deleteTx(transaction)" aria-label="Supprimer l'opération" title="Supprimer"><app-ico name="close" /></button>
               </td>
             </tr>
           }
         </tbody>
-      </table>
-      </div>
-    </div>
-  }
-
-  @if (hasMore()) {
-    <div class="row" style="justify-content:center;margin-top:24px">
-      <button class="btn" (click)="loadMore()">Charger 30 opérations de plus</button>
-    </div>
-  }
-
+      } @empty {
+        <tbody><tr><td class="none">{{ loading() ? 'Chargement…' : hasActiveFilters() ? 'Aucune opération ne correspond.' : 'Aucune opération pour le moment.' }}</td></tr></tbody>
+      }
+    </table>
+    @if (hasMore()) { <button type="button" class="btn more" (click)="loadMore()">Voir plus</button> }
+  </section>
 </div>

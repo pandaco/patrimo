@@ -44,7 +44,7 @@
         <div class="notif-panel" id="notification-panel" role="dialog" aria-label="Notifications">
           <div class="notif-panel-head">
             <span class="notif-panel-title">Notifications</span>
-            <a href="/tools/alerts" class="notif-panel-link" (click)="navigateToAlerts($event)"
+            <a href="/alerts" class="notif-panel-link" (click)="navigateToAlerts($event)"
                data-testid="notifications-view-all">
               Tout voir
             </a>
@@ -59,7 +59,7 @@
                   <li class="notif-item" [class]="severityClass(alert.severity)" [class.notif-read]="alert.read">
                     <div class="notif-item-body">
                       <div class="notif-item-title">{{ alert.title }}</div>
-                      <div class="notif-item-date">{{ alert.date }}</div>
+                      @if (alert.date) { <div class="notif-item-date">{{ alert.date }}</div> }
                     </div>
                     <button type="button" class="notif-dismiss"
                             (click)="dismiss(alert.id, $event)"

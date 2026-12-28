@@ -26,7 +26,7 @@ export class TopbarComponent {
   protected navigateToAlerts(event: Event): void {
     event.preventDefault();
     this.notifOpen.set(false);
-    this.router.navigate(['/tools/alerts']);
+    this.router.navigate(['/alerts']);
   }
 
   protected readonly refreshing  = signal(false);

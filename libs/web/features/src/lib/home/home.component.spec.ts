@@ -1,10 +1,11 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import type { PerformancePeriod, WealthLineDto, WealthOverviewDto } from '@patrimo/contracts';
 import {
-  Envelope, EnvelopeService, EtfService, ExchangeRateService, PeriodService, PreferencesService, Transaction, TransactionService, WealthOverviewService,
+  Envelope, EnvelopeService, EtfService, ExchangeRateService, PeriodService, Transaction, TransactionService, WealthOverviewService, valuesByAccount,
 } from '@patrimo/data-access';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeComponent } from './home.component';
@@ -37,7 +38,6 @@ describe('HomeComponent', () => {
   const loading = signal(false);
   const envelopesLoading = signal(false);
   const period = signal<PerformancePeriod>('YTD');
-  const onboardingDone = signal(true);
   const open = vi.fn();
   let fixture: ComponentFixture<HomeComponent>;
 
@@ -50,17 +50,18 @@ describe('HomeComponent', () => {
     loading.set(false);
     envelopesLoading.set(false);
     period.set('YTD');
-    onboardingDone.set(true);
     open.mockClear();
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
-        { provide: WealthOverviewService, useValue: { overview: held, loading, error: failure, reload: vi.fn() } },
+        provideRouter([{ path: 'dashboard', component: HomeComponent }]),
+        { provide: WealthOverviewService, useValue: {
+          overview: held, loading, error: failure, reload: vi.fn(),
+          lines: computed(() => held()?.lines ?? []), valueByAccount: computed(() => valuesByAccount(held()?.lines ?? [])),
+        } },
         { provide: PeriodService, useValue: { period, set: (next: PerformancePeriod) => period.set(next) } },
         { provide: EnvelopeService, useValue: { all: envelopes, loading: envelopesLoading } },
-        { provide: EtfService, useValue: { all: signal([]) } },
+        { provide: EtfService, useValue: { all: signal([{ isin: 'ESE', ticker: 'ESE', name: 'BNP S&P 500', ter: 0.12 }]) } },
         { provide: TransactionService, useValue: { all: operations, loading: signal(false) } },
-        { provide: PreferencesService, useValue: { loading: signal(false), current: () => ({ onboardingDone: onboardingDone() }) } },
         { provide: ExchangeRateService, useValue: { format: (amount: number) => `${Math.round(amount)} €` } },
         { provide: MatDialog, useValue: { open } },
       ],
@@ -190,16 +191,34 @@ describe('HomeComponent', () => {
   });
 
   it('asks for a first account when there is none', () => {
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     held.set({ ...overview, lines: [] });
     envelopes.set([]);
     fixture.detectChanges();
     (root().querySelector('[data-testid="home-add-account"]') as HTMLButtonElement).click();
     expect(open).toHaveBeenCalledOnce();
-    expect(navigate).not.toHaveBeenCalled();
+  });
 
-    onboardingDone.set(false);
+  it('unfolds a fund in the detail: shares, average price, fees', () => {
+    operations.set([{ id: '1', envelope: 'pea', etf: 'ESE', type: 'BUY', qty: 10, price: 75, amount: 750, fees: 0, taxes: 0, date: '2026-01-05' }] as Transaction[]);
     fixture.detectChanges();
-    expect(navigate).toHaveBeenCalledWith('/welcome');
+    (root().querySelector('tbody .name') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(root().querySelector('[data-testid="fund-detail"]')).toBeNull();
+    press('BNP S&P 500');
+    // 1 000 € de valeur, 250 € de gain depuis l'achat, 10 parts.
+    expect(text('[data-testid="fund-detail"]')).toContain('Parts10Prix d’achat moyen75 €Cours100 €Gain depuis l’achat+250 €');
+    expect(text('[data-testid="fund-detail"]')).toContain('Frais par an0,12 %');
+  });
+
+  it.each([
+    ['?account=or', 'Or'],
+    ['?fund=ESE', 'PEA Fortuneo'],
+  ])('opens the right account from %s, then clears the address', async (query, title) => {
+    const harness = await RouterTestingHarness.create(`/dashboard${query}`);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('#holding-title')?.textContent).toBe(title);
+    expect(harness.routeNativeElement?.querySelector('[data-testid="fund-detail"]') !== null).toBe(query.includes('fund'));
+    expect(TestBed.inject(Router).url).toBe('/dashboard');
   });
 });

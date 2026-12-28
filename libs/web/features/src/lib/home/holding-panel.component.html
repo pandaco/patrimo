@@ -58,14 +58,34 @@
     @for (line of lines(); track line.id) {
       <li>
         <span class="what">
-          @if (line.isin) { <a routerLink="/portfolio" [queryParams]="{ isin: line.isin }">{{ line.label }}</a> }
-          @else { {{ line.label }} }
+          @if (line.isin) {
+            <button type="button" class="more" [attr.aria-expanded]="isOpen(line)" (click)="toggle(line)">{{ line.label }}</button>
+          } @else { {{ line.label }} }
           @if (subtitle(line); as text) { <small>{{ text }}</small> }
         </span>
         <span class="amounts">{{ euro(line.value) }}
           @if (line.gain !== null && (line.capitalBase || line.gain)) { <small [class]="tone(line.gain)">{{ signed(line.gain) }}</small> }
         </span>
       </li>
+      @if (isOpen(line) && fund(); as detail) {
+        <li class="fund" data-testid="fund-detail">
+          <dl>
+            @if (detail.quantity) {
+              <div><dt>Parts</dt><dd>{{ detail.quantity }}</dd></div>
+              @if (detail.averagePrice !== null) { <div><dt>Prix d’achat moyen</dt><dd>{{ cents(detail.averagePrice) }}</dd></div> }
+              <div><dt>{{ detail.quoted ? 'Cours' : 'Valeur d’une part' }}</dt><dd>{{ cents(detail.price!) }}</dd></div>
+            }
+            @if (line.unrealisedGain !== null && line.value > 0) {
+              <div><dt>Gain depuis l’achat</dt><dd [class]="tone(line.unrealisedGain)">{{ signed(line.unrealisedGain) }}</dd></div>
+            }
+            <div><dt>Frais par an</dt><dd>{{ detail.ter === null ? 'À compléter' : yearlyFee(detail.ter) }}</dd></div>
+          </dl>
+          <span class="links">
+            <a class="btn sm" routerLink="/transactions" [queryParams]="{ etf: detail.isin, env: detail.accountId }">Opérations</a>
+            <button type="button" class="btn sm" (click)="editFund.emit(detail.isin)">Modifier le fonds</button>
+          </span>
+        </li>
+      }
     } @empty { <li class="flat">Rien pour le moment.</li> }
   </ul>
   }
@@ -77,7 +97,7 @@
     <footer>
       @if (manualValue()) { <button type="button" class="btn" (click)="updateValue.emit()">Mettre à jour la valeur</button> }
       <button type="button" class="btn" (click)="edit.emit()">Modifier</button>
-      <a class="btn" [routerLink]="['/wealth', envelope.id]" data-testid="holding-panel-open">Tout voir</a>
+      <a class="btn" routerLink="/transactions" [queryParams]="{ env: envelope.id }" data-testid="holding-panel-operations">Ses opérations</a>
     </footer>
   }
 </aside>
