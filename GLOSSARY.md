@@ -1,0 +1,54 @@
+# Patrimo
+
+Personal wealth tracking: what one person owns, where it is held, and what it gained or lost over a chosen period.
+Terms are given as shown in the French interface, followed by their name in the code.
+
+## Where the money is
+
+**Compte** (`Envelope`):
+A place that holds money or investments under one tax regime: PEA, compte-titres, assurance vie, livret.
+_Avoid_: enveloppe, poche, portefeuille
+
+**Support** (`Etf`, instrument):
+One thing held inside a compte: an ETF, a fund, a gold product, a private equity fund.
+_Avoid_: actif, ligne, titre
+
+**Type d'actif**:
+The nature of what is held, whatever the compte: actions, obligations, or et matières premières, fonds euros, private equity, livrets, espèces, immobilier, crypto.
+_Avoid_: classe, catégorie, famille, poche
+
+**Espèces**:
+Money sitting in a PEA or a compte-titres that is not invested. An assurance vie has none: its uninvested money is its fonds euros.
+_Avoid_: cash, liquidités
+
+## What happens to it
+
+**Opération** (`Transaction`):
+A dated event on a compte: achat, vente, versement, retrait, intérêts, dividende.
+_Avoid_: mouvement, transaction
+
+**Versement**:
+Money brought into a compte from outside. It raises the patrimoine but is never a gain.
+_Avoid_: dépôt, apport
+
+**Valorisation**:
+A dated price typed by hand for a support that has no market quote.
+_Avoid_: cours manuel, mise à jour
+
+## What is measured
+
+**Patrimoine**:
+The value of all comptes, espèces included and liabilities not deducted.
+_Avoid_: patrimoine net, encours
+
+**Gain** (`variation`):
+What investments earned or lost over the chosen period, versements and retraits excluded. It is negative for a loss.
+_Avoid_: performance, évolution, variation
+
+**Plus-value latente** (`pnl`):
+Current value of a support still held, minus what it cost to buy. It does not depend on the chosen period.
+_Avoid_: gain, bénéfice
+
+**Après impôt**:
+What would remain of a compte if it were fully withdrawn today, as an estimate.
+_Avoid_: net, valeur nette
