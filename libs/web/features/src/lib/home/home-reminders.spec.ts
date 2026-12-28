@@ -11,7 +11,7 @@ const account = (overrides: Partial<ReminderAccount>): ReminderAccount => ({
 });
 const line = (overrides: Partial<WealthLineDto>): WealthLineDto => ({
   id: 'line', envelopeId: 'av', isin: null, label: 'Linxea', assetType: 'euro-fund', value: 1000,
-  gain: null, capitalBase: null, unrealisedGain: null, series: [], ...overrides,
+  gain: null, capital: [], unrealisedGain: null, series: [], ...overrides,
 });
 const ids = (reminders: { id: string }[]) => reminders.map(reminder => reminder.id);
 

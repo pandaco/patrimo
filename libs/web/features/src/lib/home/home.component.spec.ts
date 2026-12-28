@@ -12,7 +12,7 @@ import { HomeComponent } from './home.component';
 
 const line = (overrides: Partial<WealthLineDto>): WealthLineDto => ({
   id: 'line', envelopeId: 'pea', isin: null, label: 'Ligne', assetType: 'stocks', value: 0,
-  gain: null, capitalBase: null, unrealisedGain: null, series: [], ...overrides,
+  gain: null, capital: [], unrealisedGain: null, series: [], ...overrides,
 });
 
 const pea = {
@@ -24,8 +24,8 @@ const gold = { id: 'or', glyph: 'gold', code: 'OR', label: 'Or', broker: 'Coffre
 const overview: WealthOverviewDto = {
   period: 'YTD', labels: ['2026-01-01', '2026-12-24'],
   lines: [
-    line({ id: 'pea:ESE', isin: 'ESE', label: 'BNP S&P 500', value: 1000, gain: 100, capitalBase: 900, unrealisedGain: 250, series: [0, 100] }),
-    line({ id: 'pea:cash', assetType: 'cash', label: 'Espèces', value: 200, gain: 3, capitalBase: 0, series: [0, 3] }),
+    line({ id: 'pea:ESE', isin: 'ESE', label: 'BNP S&P 500', value: 1000, gain: 100, capital: [900, 900], unrealisedGain: 250, series: [0, 100] }),
+    line({ id: 'pea:cash', assetType: 'cash', label: 'Espèces', value: 200, gain: 3, series: [0, 3] }),
     line({ id: 'or:declared', envelopeId: 'or', assetType: 'commodities', label: 'Or', value: 800 }),
   ],
 };

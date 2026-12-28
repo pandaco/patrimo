@@ -159,7 +159,7 @@ describe('PerformanceService', () => {
 
       const { lines } = await service.getOverview('user-1', '1D');
       expect(lines).toHaveLength(1);
-      expect(lines[0]).toMatchObject({ isin: 'ISIN-ESE', assetType: 'stocks', value: 510, gain: 10, capitalBase: 500, unrealisedGain: 110 });
+      expect(lines[0]).toMatchObject({ isin: 'ISIN-ESE', assetType: 'stocks', value: 510, gain: 10, capital: [500, 500], unrealisedGain: 110 });
       expect(lines[0].series).toEqual([0, 10]);
     });
 
@@ -174,7 +174,7 @@ describe('PerformanceService', () => {
       mockHistory({ 'ISIN-ESE': daily('2026-12-01', [50]) });
 
       const { lines } = await service.getOverview('user-1', '1W');
-      expect(lines.find(l => l.assetType === 'cash')).toMatchObject({ value: 603, gain: 5, capitalBase: 0 });
+      expect(lines.find(l => l.assetType === 'cash')).toMatchObject({ value: 603, gain: 5, capital: [] });
       expect(lines.reduce((sum, l) => sum + l.value, 0)).toBe(1103);
     });
 
@@ -189,7 +189,7 @@ describe('PerformanceService', () => {
       mockHistory({ 'ISIN-ESE': daily('2026-12-01', [50]) });
 
       const { lines } = await service.getOverview('user-1', '1W');
-      expect(lines.find(l => l.isin === 'ISIN-ESE')).toMatchObject({ value: 500, gain: 7, capitalBase: 500 });
+      expect(lines.find(l => l.isin === 'ISIN-ESE')).toMatchObject({ value: 500, gain: 7, capital: [0, 0, 0, 0, 500, 500, 500, 500] });
       expect(lines.find(l => l.assetType === 'cash')).toMatchObject({ value: 507, gain: 0 });
     });
 
@@ -232,13 +232,14 @@ describe('PerformanceService', () => {
       priceService.getQuote.mockResolvedValue({ price: 50, prevClose: 50 });
 
       const [line] = (await service.getOverview('user-1', 'MAX')).lines;
-      expect(line).toMatchObject({ value: 500, gain: 97, capitalBase: 403, unrealisedGain: 97 });
+      expect(line).toMatchObject({ value: 500, gain: 97, unrealisedGain: 97 });
+      expect(line.capital.at(-1)).toBe(403);
     });
 
     it('counts a hand-entered value in the total without inventing a gain', async () => {
       envelopeRepository.findByUserId.mockResolvedValue([env({ id: 'home', glyph: 'immo', label: 'SCPI', value: 12500 })]);
       const { lines } = await service.getOverview('user-1', 'YTD');
-      expect(lines).toEqual([expect.objectContaining({ assetType: 'real-estate', value: 12500, gain: null, capitalBase: null, series: [] })]);
+      expect(lines).toEqual([expect.objectContaining({ assetType: 'real-estate', value: 12500, gain: null, capital: [], series: [] })]);
     });
 
     it('shows the interest entered on a life insurance whose value is typed by hand', async () => {
@@ -247,7 +248,8 @@ describe('PerformanceService', () => {
         transaction({ type: 'INTEREST', etfIsin: null, amount: 90, date: new Date('2026-12-20') }),
       ]);
       const { lines } = await service.getOverview('user-1', 'YTD');
-      expect(lines).toEqual([expect.objectContaining({ assetType: 'euro-fund', value: 5090, gain: 90, capitalBase: 5000 })]);
+      expect(lines).toEqual([expect.objectContaining({ assetType: 'euro-fund', value: 5090, gain: 90 })]);
+      expect(lines[0].capital.at(-1)).toBe(5000);
     });
 
     it('measures no gain when the deposits exceed the typed value', async () => {
@@ -256,7 +258,7 @@ describe('PerformanceService', () => {
         transaction({ type: 'DEPOSIT', etfIsin: null, amount: 60000, date: new Date('2026-12-20') }),
       ]);
       const { lines } = await service.getOverview('user-1', 'YTD');
-      expect(lines).toEqual([expect.objectContaining({ value: 5000, gain: null, capitalBase: null })]);
+      expect(lines).toEqual([expect.objectContaining({ value: 5000, gain: null, capital: [] })]);
     });
 
     it('splits a life insurance between its euro fund and its private equity', async () => {

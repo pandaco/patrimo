@@ -74,7 +74,7 @@ export class HomeComponent {
 
   protected readonly gainHelp = computed(() => {
     const unmeasured = this.total().unmeasured;
-    return 'Ce que tes placements ont gagné ou perdu. Tes versements ne comptent pas comme un gain.'
+    return 'Ce que tes placements ont gagné ou perdu. Tes versements ne comptent pas comme un gain. Le pourcentage tient compte de leur date : l’argent arrivé hier n’a travaillé qu’un jour.'
       + (unmeasured >= 1 ? ` ${this.unmeasuredHelp(unmeasured)}` : '');
   });
 

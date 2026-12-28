@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 /** Seulement les mots visibles dans l'application, expliqués en une phrase. */
 const WORDS = [
   { word: 'Gain', meaning: 'Ce que tes placements ont rapporté ou perdu sur la période choisie. Tes versements ne comptent jamais comme un gain.' },
+  { word: 'Pourcentage de gain', meaning: 'Le gain divisé par l’argent placé en moyenne sur la période. L’argent arrivé récemment compte peu : il n’a pas encore eu le temps de travailler.' },
   { word: 'Prix d’achat moyen', meaning: 'Le prix payé en moyenne pour une part, frais compris, quand tu as acheté en plusieurs fois.' },
   { word: 'Frais des fonds', meaning: 'Ce que le gérant prélève chaque année, en %. C’est déjà déduit du cours : tu ne paies rien en plus.' },
   { word: 'Frais de courtage', meaning: 'Ce que ton courtier prend à chaque achat ou vente.' },

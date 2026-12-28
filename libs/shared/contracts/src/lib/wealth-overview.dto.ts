@@ -45,10 +45,11 @@ export interface WealthLineDto {
   /** Gain over the period excluding contributions. `null` when there is no history to measure. */
   gain: number | null;
   /**
-   * Money the gain is measured on: opening value + net contributions. 0 for uninvested
-   * cash, which must not dilute the percentage; `null` when there is no history.
+   * Money placed in the line at each label: opening value + net contributions so far.
+   * Its average is what the percentage is measured on, so money that arrived late counts
+   * for the days it worked. Empty for uninvested cash and for a line without history.
    */
-  capitalBase: number | null;
+  capital: number[];
   /** Unrealised gain since purchase. `null` for a balance. */
   unrealisedGain: number | null;
   /** Cumulative gain at each label of the overview, ending on `gain`. Empty without history. */

@@ -49,6 +49,10 @@ _Avoid_: patrimoine net, encours
 What investments earned or lost over the chosen period, versements and retraits excluded. It is negative for a loss.
 _Avoid_: performance, évolution, variation
 
+**Pourcentage de gain**:
+The gain compared with the money placed on average over the period, so a versement weighs only for the days it worked. Absent when nearly all the money arrived at the very end.
+_Avoid_: rendement, performance
+
 **Gain depuis l'ouverture**:
 The gain of a compte over its whole life: its value, plus retraits, minus versements.
 _Avoid_: gain total, plus-value totale

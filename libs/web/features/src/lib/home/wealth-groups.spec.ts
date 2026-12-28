@@ -1,16 +1,16 @@
 import type { WealthLineDto } from '@patrimo/contracts';
 import { describe, expect, it } from 'vitest';
-import { groupByAccount, groupByType, summarise } from './wealth-groups';
+import { averageCapital, groupByAccount, groupByType, summarise } from './wealth-groups';
 
 const line = (overrides: Partial<WealthLineDto>): WealthLineDto => ({
   id: 'line', envelopeId: 'pea', isin: null, label: '', assetType: 'stocks', value: 0,
-  gain: null, capitalBase: null, unrealisedGain: null, series: [], ...overrides,
+  gain: null, capital: [], unrealisedGain: null, series: [], ...overrides,
 });
 
 const lines = [
-  line({ id: 'a', value: 600, gain: 100, capitalBase: 500, series: [0, 100] }),
-  line({ id: 'b', envelopeId: 'cto', value: 300, gain: -50, capitalBase: 350, series: [0, -50] }),
-  line({ id: 'c', envelopeId: 'cto', assetType: 'cash', value: 100, gain: 0, capitalBase: 0, series: [0, 0] }),
+  line({ id: 'a', value: 600, gain: 100, capital: [500, 500], series: [0, 100] }),
+  line({ id: 'b', envelopeId: 'cto', value: 300, gain: -50, capital: [350, 350], series: [0, -50] }),
+  line({ id: 'c', envelopeId: 'cto', assetType: 'cash', value: 100, gain: 0, series: [0, 0] }),
   line({ id: 'd', envelopeId: 'or', assetType: 'commodities', value: 1000 }),
 ];
 
@@ -39,12 +39,45 @@ describe('wealth groups', () => {
   });
 
   it('keeps a type sold during the period when it earned something', () => {
-    const sold = line({ assetType: 'bonds', value: 0, gain: 12, capitalBase: 400 });
+    const sold = line({ assetType: 'bonds', value: 0, gain: 12, capital: [400, 400] });
     expect(groupByType([sold]).map(group => group.id)).toEqual(['bonds']);
   });
 
   it('keeps an empty account, so it can be completed', () => {
     const [, empty] = groupByAccount(lines.slice(0, 1), [{ id: 'pea', label: 'PEA' }, { id: 'av', label: 'Linxea' }]);
     expect(empty).toMatchObject({ id: 'av', value: 0, gain: null, share: 0 });
+  });
+});
+
+describe('averageCapital', () => {
+  const placed = (...capital: number[]) => line({ gain: 0, capital });
+
+  it('counts a payment for the days it worked', () => {
+    // 1 000 € toute la période, 3 000 € de plus sur la dernière moitié.
+    expect(averageCapital([placed(1000, 1000, 1000, 4000, 4000)])).toBe(2500);
+  });
+
+  it('starts on the first day held, so a recent purchase is not inflated', () => {
+    expect(averageCapital([placed(0, 0, 0, 0, 500)])).toBe(500);
+  });
+
+  it('stops counting once everything is sold, whatever the profit taken out', () => {
+    expect(averageCapital([placed(400, 400, 400, -50, -50)])).toBe(400);
+    expect(averageCapital([placed(500, -50)])).toBe(500);
+  });
+
+  it('follows the money from one line to another without counting it twice', () => {
+    expect(averageCapital([placed(500, 500, -100), placed(0, 0, 600)])).toBe(500);
+  });
+
+  it('gives up when nearly all the money arrived at the end', () => {
+    const arriving = (quietDays: number) => line({ gain: 100, capital: [100, ...Array(quietDays).fill(100), 10_100] });
+    expect(averageCapital([arriving(9)])).toBe(1100);
+    expect(summarise([arriving(300)])).toMatchObject({ gain: 100, percent: null });
+  });
+
+  it('has nothing to rate without money placed', () => {
+    expect(averageCapital([])).toBeNull();
+    expect(averageCapital([placed(0, 0)])).toBeNull();
   });
 });

@@ -20,7 +20,7 @@ const operations = [
 ] as Transaction[];
 const overview = {
   period: 'YTD', labels: [],
-  lines: [{ id: 'av:euro-fund', envelopeId: 'av', isin: null, label: 'Linxea', assetType: 'euro-fund', value: 1000, gain: null, capitalBase: null, unrealisedGain: null, series: [] }],
+  lines: [{ id: 'av:euro-fund', envelopeId: 'av', isin: null, label: 'Linxea', assetType: 'euro-fund', value: 1000, gain: null, capital: [], unrealisedGain: null, series: [] }],
 } as WealthOverviewDto;
 
 describe('EntryDialogComponent', () => {

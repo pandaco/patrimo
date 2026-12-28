@@ -285,16 +285,17 @@ function measuredLine(
   envelopeId: string, assetType: AssetTypeDto, label: string,
   base: number[], flows: number[], income: number[] = [],
 ): WealthLineDto {
-  let contributed = 0;
-  const series = base.map((value, i) => {
-    if (i > 0) contributed += flows[i] ?? 0;
-    return Number((value - base[0] - contributed + (income[i] ?? 0)).toFixed(2));
+  let placed = base[0] ?? 0;
+  const capital = base.map((_, i) => {
+    if (i > 0) placed += flows[i] ?? 0;
+    return Number(placed.toFixed(2));
   });
+  const series = base.map((value, i) => Number((value - capital[i] + (income[i] ?? 0)).toFixed(2)));
   return {
     id: `${envelopeId}:${assetType}`, envelopeId, isin: null, label, assetType,
     value: base[base.length - 1] ?? 0,
     gain:  series[series.length - 1] ?? 0,
-    capitalBase: capitalBaseOf(base, flows),
+    capital,
     unrealisedGain: null,
     series,
   };
@@ -725,26 +726,20 @@ export class PerformanceService {
    * pèse autant des deux côtés, ce qu'un pourcentage comparé à l'indice ne permet pas.
    */
   async getMarketComparison(userId: string, period: PerformancePeriod): Promise<MarketComparisonDto> {
-    const [{ labels, lines }, transactions] = await Promise.all([
-      this.getOverview(userId, period),
-      this.transactionRepository.findByUserId(userId),
-    ]);
+    const { labels, lines } = await this.getOverview(userId, period);
     const securities = lines.filter(line => line.isin !== null && MARKET_ASSET_TYPES.has(line.assetType));
     const gain = labels.map((_, i) =>
       Number(securities.reduce((sum, line) => sum + (line.series[i] ?? 0), 0).toFixed(2)));
 
-    const held   = new Set(securities.map(line => line.id));
-    const flows  = this.buildEnvelopeInvestFlowDeltas(labels, transactions.filter(t => held.has(`${t.envelopeId}:${t.etfIsin}`)));
-    const base   = securities.reduce((sum, line) => sum + (line.capitalBase ?? 0), 0);
-    const opening = base - flows.slice(1).reduce((sum, flow) => sum + flow, 0);
+    const placed = labels.map((_, i) => securities.reduce((sum, line) => sum + (line.capital[i] ?? 0), 0));
 
-    const { name, benchmarkGain } = await this.benchmarkGainOf(userId, labels, opening, flows);
+    const { name, benchmarkGain } = await this.benchmarkGainOf(userId, labels, placed);
     return { period, labels, gain, benchmarkGain, benchmarkName: name };
   }
 
   /** L'indice préféré, ou le MSCI World quand il est trop récent pour couvrir la période. */
   private async benchmarkGainOf(
-    userId: string, labels: string[], opening: number, flows: number[],
+    userId: string, labels: string[], placed: number[],
   ): Promise<{ name: string; benchmarkGain: number[] | null }> {
     const preferences = await this.preferencesRepository.findByUserId(userId);
     const preferred   = preferences?.benchmarkIsin ? await this.etfRepository.findByIsin(preferences.benchmarkIsin) : null;
@@ -769,7 +764,7 @@ export class PerformanceService {
       let covered = true;
       const benchmarkGain = labels.map((label, i) => {
         const close = closeAt(label);
-        const money = i === 0 ? opening : flows[i] ?? 0;
+        const money = placed[i] - (placed[i - 1] ?? 0);
         if (!close) {
           // Sans cours d'indice, l'argent placé ce jour-là n'a pas d'équivalent.
           if (Math.abs(money) >= 0.01) covered = false;
@@ -817,7 +812,7 @@ export class PerformanceService {
       return [{
         id: `${envelope.id}:declared`, envelopeId: envelope.id, isin: null, label: envelope.label,
         assetType: assetTypeOfEnvelope(envelope.glyph), value: envelope.value,
-        gain: null, capitalBase: null, unrealisedGain: null, series: [],
+        gain: null, capital: [], unrealisedGain: null, series: [],
       }];
     }
 
@@ -847,7 +842,7 @@ export class PerformanceService {
     if (cash >= 0.01 || earned > 0) {
       lines.push({
         id: `${envelope.id}:cash`, envelopeId: envelope.id, isin: null, label: 'Espèces', assetType: 'cash',
-        value: Number(cash.toFixed(2)), gain: earned, capitalBase: 0, unrealisedGain: null, series: interest,
+        value: Number(cash.toFixed(2)), gain: earned, capital: [], unrealisedGain: null, series: interest,
       });
     }
     return lines;

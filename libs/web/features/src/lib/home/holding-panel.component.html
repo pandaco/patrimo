@@ -64,7 +64,7 @@
           @if (subtitle(line); as text) { <small>{{ text }}</small> }
         </span>
         <span class="amounts">{{ euro(line.value) }}
-          @if (line.gain !== null && (line.capitalBase || line.gain)) { <small [class]="tone(line.gain)">{{ signed(line.gain) }}</small> }
+          @if (line.gain !== null && (line.capital.length || line.gain)) { <small [class]="tone(line.gain)">{{ signed(line.gain) }}</small> }
         </span>
       </li>
       @if (isOpen(line) && fund(); as detail) {

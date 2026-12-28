@@ -26,11 +26,12 @@ weighted-average but went FIFO because…") belong here, not in code comments.
 | 002 | [App-wide toast pattern via `ToastService`](./002-toast-service.md) | Accepted |
 | 003 | [Security baseline (auth, headers, rate limit, dev-login gate)](./003-security-baseline.md) | Accepted |
 | 004 | [Redis-backed sessions with sliding TTL](./004-redis-sessions.md) | Accepted |
-| 005 | [Period variation excluding contributions, on the financial wealth](./005-period-variation-financial-scope.md) | Accepted, scope superseded on the home page by 008 |
+| 005 | [Period variation excluding contributions, on the financial wealth](./005-period-variation-financial-scope.md) | Accepted, scope superseded by 008 and percentage by 010 |
 | 006 | [Life insurance: AV cash counts as fonds euros](./006-life-insurance-cash-is-fonds-euros.md) | Accepted |
 | 007 | [Manual valuations for unquoted funds](./007-manual-valuations.md) | Accepted |
-| 008 | [The home total counts every account, cash included](./008-cash-and-every-account-in-the-total.md) | Accepted |
+| 008 | [The home total counts every account, cash included](./008-cash-and-every-account-in-the-total.md) | Accepted, percentage superseded by 010 |
 | 009 | [One source of figures, fewer pages](./009-one-source-of-figures-fewer-pages.md) | Accepted |
+| 010 | [The percentage is measured on the average money placed](./010-percentage-on-the-average-money-placed.md) | Accepted |
 
 ## When to write an ADR
 

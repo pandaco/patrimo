@@ -5,7 +5,7 @@ export interface WealthSummary {
   value: number;
   /** Gain de la période hors versements ; `null` quand rien n'a d'historique. */
   gain: number | null;
-  /** Gain en % de l'argent qui a travaillé ; `null` sans base. */
+  /** Gain en % de l'argent placé en moyenne ; `null` quand il n'y en a pas de représentatif. */
   percent: number | null;
   /** Part de la valeur sans historique : elle compte dans le total, pas dans le gain. */
   unmeasured: number;
@@ -24,16 +24,37 @@ export interface WealthGroup extends WealthSummary {
 /** En deçà d'un centime, une ligne soldée n'a plus rien à montrer. */
 const CENT = 0.01;
 
+/**
+ * En deçà d'un dixième du maximum placé, la moyenne ne représente plus rien : 100 € placés
+ * toute l'année puis 10 000 € la dernière semaine donneraient un pourcentage démesuré.
+ */
+const MINIMUM_PRESENCE = 0.1;
+
+/**
+ * L'argent placé en moyenne, sur les jours où il y en avait. Un versement compte donc pour
+ * le temps qu'il a passé à travailler (ADR 010). `null` quand cette moyenne ne veut rien dire.
+ */
+export function averageCapital(lines: readonly WealthLineDto[]): number | null {
+  const length = Math.max(0, ...lines.map(line => line.capital.length));
+  const placed = Array.from({ length }, (_, i) => lines.reduce((sum, line) => sum + (line.capital[i] ?? 0), 0));
+  const working = placed.slice(1).filter(amount => amount > CENT);
+  // Tout vendu dès le premier jour : seul le montant d'ouverture a travaillé.
+  const days = working.length > 0 ? working : placed.slice(0, 1).filter(amount => amount > CENT);
+  if (days.length === 0) return null;
+  const average = days.reduce((sum, amount) => sum + amount, 0) / days.length;
+  return average >= Math.max(...days) * MINIMUM_PRESENCE ? average : null;
+}
+
 /** Un regroupement est toujours la somme de ses lignes : le total ne peut pas contredire le détail. */
 export function summarise(lines: readonly WealthLineDto[]): WealthSummary {
   const measured = lines.filter(line => line.gain !== null);
   const gain = measured.length > 0 ? measured.reduce((sum, line) => sum + (line.gain ?? 0), 0) : null;
-  const base = measured.reduce((sum, line) => sum + (line.capitalBase ?? 0), 0);
+  const capital = averageCapital(measured);
   const length = Math.max(0, ...lines.map(line => line.series.length));
   return {
     value: lines.reduce((sum, line) => sum + line.value, 0),
     gain,
-    percent: gain !== null && base > CENT ? (gain / base) * 100 : null,
+    percent: gain !== null && capital !== null ? (gain / capital) * 100 : null,
     unmeasured: lines.filter(line => line.gain === null).reduce((sum, line) => sum + line.value, 0),
     series: Array.from({ length }, (_, i) => lines.reduce((sum, line) => sum + (line.series[i] ?? 0), 0)),
   };
