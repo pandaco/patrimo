@@ -7,7 +7,7 @@ const none: AccountContributions = { payments: null, ceiling: null, gain: null }
 describe('contributionRule', () => {
   it('gives each type of account its own rule', () => {
     expect(contributionRule('pea', none)).toContain('pas ta plus-value');
-    expect(contributionRule('livret', none)).toContain('les intérêts s’ajoutent toujours');
+    expect(contributionRule('livret', none)).toContain('peuvent dépasser le plafond');
     expect(contributionRule('av', none)).toContain('150 000 €');
     expect(contributionRule('cto', none)).toContain('Pas de plafond');
     expect(contributionRule('pee', none)).toContain('25 %');
@@ -24,6 +24,6 @@ describe('contributionRule', () => {
   });
 
   it('says when the amount is only an estimate', () => {
-    expect(contributionRule('metal', { ...none, payments: { paidIn: 10, withdrawn: 0, source: 'purchases' } })).toContain('estimé');
+    expect(contributionRule('metal', { ...none, payments: { paidIn: 10, withdrawn: 0, source: 'purchases' } })).toContain('Estimé');
   });
 });

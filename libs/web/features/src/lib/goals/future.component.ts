@@ -14,7 +14,7 @@ const MARGIN = 2;
   imports: [FormsModule, InfoComponent],
   template: `
     <section class="card" data-testid="future">
-      <h2>Et plus tard ? <ui-info text="Un calcul simple : le même versement chaque mois et le même rendement chaque année. La réalité varie, et l’inflation n’est pas comptée." /></h2>
+      <h2>Et plus tard ? <ui-info text="Avec le même rendement chaque année, sans l’inflation. En vrai, cela varie." /></h2>
       <div class="inputs">
         <label>Chaque mois <span><input type="number" min="0" step="50" inputmode="decimal" [ngModel]="monthly()" (ngModelChange)="monthly.set($event)" /> €</span></label>
         <label>Pendant <span><input type="number" min="1" max="60" inputmode="numeric" [ngModel]="years()" (ngModelChange)="years.set($event)" /> ans</span></label>

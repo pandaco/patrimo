@@ -26,7 +26,7 @@
     }
     @case ('funds') {
       <h2 #heading tabindex="-1">Que mettre dans {{ current.account.label }} ?
-        <ui-info text="La part de chaque fonds dans ce compte. Les autres comptes ont leur propre répartition." />
+        <ui-info text="La part de chaque fonds dans ce compte seulement." />
       </h2>
       <app-share-editor [rows]="fundRows(current.account)" [shares]="fundShares()[current.account.id]" [removable]="true"
         (sharesChange)="setFunds(current.account.id, $event)" (removed)="removeFund(current.account.id, $event)" />

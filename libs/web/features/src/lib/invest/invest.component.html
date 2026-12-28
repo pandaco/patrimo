@@ -43,7 +43,7 @@
     @if (proposals().length > 1) {
       <section class="proposals" data-testid="invest-proposals">
         <h2>Deux propositions
-          <ui-info text="Rattraper : l’argent va d’abord au compte en retard, jusqu’à retrouver ta répartition. Partager : ce versement est coupé selon tes pourcentages, et l’écart d’aujourd’hui reste. Patrimo applique la répartition que tu as choisie, ce n’est pas un conseil." />
+          <ui-info text="Rattraper : d’abord le compte en retard. Partager : selon tes pourcentages." />
         </h2>
         <div class="choices" role="group" aria-label="Choisir une proposition">
           @for (item of proposals(); track item.approach) {
@@ -110,7 +110,7 @@
       <p class="muted" data-testid="invest-waiting">Rien pour {{ labelOf(item.id) }} cette fois : {{ rate(item.share) }} aujourd’hui, {{ rate(item.target) }} visés.</p>
     }
     @if (steps().length > 0) {
-      <p class="muted">{{ finished() ? 'Tout est noté. À la prochaine fois !' : 'Les ordres se passent chez ton courtier. Reviens ensuite les noter ici.' }}</p>
+      <p class="muted">{{ finished() ? 'Tout est noté. À la prochaine fois !' : 'Patrimo applique ta répartition, ce n’est pas un conseil. Les ordres se passent chez ton courtier : reviens ensuite les noter ici.' }}</p>
     }
   }
 </div>

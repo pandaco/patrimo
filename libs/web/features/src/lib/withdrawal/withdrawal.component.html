@@ -35,7 +35,7 @@
         @if (r.closesPlan) {
           <div class="notice" role="note">
             <p>Avant le {{ milestoneDate() }}, un retrait ferme ton PEA : tout sort, et l’impôt porte sur toute la plus-value.
-              <ui-info text="Sauf licenciement, invalidité, retraite anticipée ou création d’entreprise : dans ces cas, le PEA reste ouvert." /></p>
+              <ui-info text="Sauf licenciement, invalidité, retraite anticipée ou création d’entreprise." /></p>
             <button type="button" class="btn" (click)="showLater(true)">Voir après cette date</button>
           </div>
         }
@@ -63,7 +63,7 @@
       </section>
 
       <section class="card" data-testid="withdrawal-steps">
-        <h2>Le calcul <ui-info text="Un retrait contient la même part de plus-value que ton compte entier. Seule cette part est imposée : l’argent que tu as versé te revient sans impôt." /></h2>
+        <h2>Le calcul <ui-info text="Seule la part de plus-value de ton retrait est imposée, jamais l’argent que tu as versé." /></h2>
         <app-calculation-steps [steps]="r.steps" />
       </section>
 
@@ -71,7 +71,7 @@
         <section class="card" data-testid="withdrawal-allowance">
           <header>
             <h2>Ton abattement, chaque année
-              <ui-info text="Il sert une fois par an, pour toutes tes assurances vie de plus de 8 ans, et ne se reporte pas. L’assureur retient d’abord 7,5 % sur toute la plus-value ; le trop-payé t’est rendu après ta déclaration de revenus." />
+              <ui-info text="La part de plus-value sans impôt sur le revenu, chaque année. Commune à tes assurances vie, elle ne se reporte pas." />
             </h2>
             <label class="household">Impôts déclarés
               <select [ngModel]="household()" (ngModelChange)="setHousehold($event)">
@@ -86,6 +86,7 @@
             @if (a.whole) { Tu pourrais tout retirer la même année sans impôt sur le revenu. }
             @else { Tu peux retirer jusqu’à <b data-testid="withdrawal-limit">{{ money.euro(a.limit) }}</b> par an sans impôt sur le revenu. }
           </p>
+          @if (a.used > 0) { <p class="muted">L’assureur retient d’abord 7,5 % sur toute la plus-value. Le trop-payé t’est rendu après ta déclaration de revenus.</p> }
           @if (a.spread.length > 0) {
             <table>
               <caption>En plusieurs fois, l’abattement ressert</caption>

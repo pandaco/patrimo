@@ -11,8 +11,6 @@ const MARGIN = 8;
  * silently clipped there).
  */
 @Directive({
-  // Reuses the existing `data-tip="..."` attribute already on ~80 elements
-  // across the app (see `_misc.scss`) so no template needed a rename.
   // eslint-disable-next-line @angular-eslint/directive-selector
   selector: '[data-tip]',
   standalone: true,
@@ -47,6 +45,12 @@ export class TipDirective implements OnDestroy {
 
     this.renderer.setStyle(tip, 'left', `${left}px`);
     this.renderer.setStyle(tip, 'top', `${top}px`);
+  }
+
+  /** Au toucher, rien ne « quitte » le rond : toucher ailleurs ferme la bulle. */
+  @HostListener('document:pointerdown', ['$event.target'])
+  protected hideFromOutside(target: EventTarget | null): void {
+    if (!(target instanceof Node && this.host.nativeElement.contains(target))) this.hide();
   }
 
   @HostListener('mouseleave')

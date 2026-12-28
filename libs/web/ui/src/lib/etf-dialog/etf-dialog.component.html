@@ -61,7 +61,7 @@
         </label>
       }
       <label>
-        <span>Frais par an (%) <ui-info text="Prélevés par le fonds, déjà compris dans son cours. Vide si tu ne les connais pas : tu pourras les ajouter plus tard." /></span>
+        <span>Frais par an (%) <ui-info text="Déjà compris dans son cours. Laisse vide si tu ne les connais pas." /></span>
         <input name="ter" type="number" inputmode="decimal" min="0" max="5" step="any" placeholder="0,20" data-testid="fund-fees" [ngModel]="ter()" (ngModelChange)="ter.set($event)" />
       </label>
       <label class="check">

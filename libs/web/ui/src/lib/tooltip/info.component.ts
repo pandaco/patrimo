@@ -11,11 +11,11 @@ import { TipDirective } from './tip.directive';
     :host { display: inline-flex; vertical-align: middle; }
     button {
       position: relative;
-      width: 18px; height: 18px; padding: 0;
+      width: 22px; height: 22px; padding: 0;
       border: 1.5px solid currentColor; border-radius: 50%;
       background: none; color: inherit; opacity: 0.8;
-      font: 700 11px/1 var(--font-sans);
-      text-decoration: none; cursor: help;
+      font: 700 13px/1 var(--font-sans);
+      cursor: help;
       // Zone de toucher plus grande que le rond.
       &::after { content: ''; position: absolute; inset: -11px; }
       &:hover, &:focus-visible { opacity: 1; }

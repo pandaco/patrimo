@@ -9,7 +9,7 @@
       <input id="pref-horizon" name="horizon" type="number" min="0" max="100" [ngModel]="horizonYears()" (ngModelChange)="horizonYears.set($event)" />
     </div>
     <div class="field">
-      <label for="pref-benchmark">Indice de comparaison <ui-info text="Utilisé sur la page Analyse, pour savoir si tu fais mieux que le marché." /></label>
+      <label for="pref-benchmark">Indice de comparaison <ui-info text="Ce à quoi Analyse compare tes fonds." /></label>
       <select id="pref-benchmark" name="benchmark" [ngModel]="benchmarkIsin()" (ngModelChange)="benchmarkIsin.set($event)">
         @for (fund of benchmarks(); track fund.isin) { <option [value]="fund.isin">{{ fund.label }}</option> }
       </select>
