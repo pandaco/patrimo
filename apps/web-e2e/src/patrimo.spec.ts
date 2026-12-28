@@ -7,21 +7,27 @@ async function navigateTo(page: Page, href: string) {
   await page.locator(`a[href="${href}"]`).filter({ visible: true }).first().click();
 }
 
-const PEA = { code: 'PEA', glyph: 'pea', label: 'PEA test', broker: 'Test', openedAt: '2024-01-01', plafond: 150000 };
+const PEA = { glyph: 'pea', label: 'PEA test', broker: 'Test', openedAt: '2024-01-01', plafond: 150000 };
 
 /**
  * The database ships empty (no seed), so tests that need an envelope create
  * one via the API using the session + CSRF cookie set by dev-login. Call
  * after authenticating, then reload the target page so the frontend resource
- * refetches the new envelope.
+ * refetches the new envelope. Codes are unique: tests run in parallel on one
+ * database, and the API refuses a second account with the same code.
  */
-async function createEnvelope(page: Page, data: Record<string, unknown> = PEA): Promise<void> {
+async function createEnvelope(
+  page: Page, data: Record<string, unknown> = { ...PEA, code: `PEA ${crypto.randomUUID().slice(0, 8)}` },
+): Promise<string> {
   const cookies = await page.context().cookies();
   const csrf = cookies.find(c => c.name === 'patrimo_csrf')?.value ?? '';
-  await page.request.post(`${API_URL}/api/envelopes`, {
+  const response = await page.request.post(`${API_URL}/api/envelopes`, {
     headers: { 'X-CSRF-Token': csrf },
     data,
   });
+  // Fail here rather than later, on a page that misses its account.
+  expect(response.status(), await response.text()).toBe(201);
+  return (await response.json()).id;
 }
 
 /** A web address outside the application itself. */
@@ -123,106 +129,85 @@ test.describe('Patrimo E2E Tests', () => {
     expect(urls.filter(url => isForeign(url, [baseURL as string, API_URL]))).toEqual([]);
   });
 
-  test('should show the 11 KPI tiles on the Indicateurs page', async ({ page }) => {
+  test('should open every page of the menu, each with its content', async ({ page }) => {
     await page.goto(DEV_LOGIN_URL);
     await page.waitForURL(/\/dashboard(\?|#|$)/);
-
-    await page.goto('/tools/indicators');
-    await expect(page.locator('h1.page-title')).toContainText('Indicateurs');
-    // 4 primary tiles + 7 drag-reorderable secondary tiles.
-    await expect(page.locator('.kpi-tile')).toHaveCount(11);
-    await expect(page.locator('.cdk-drop-list .kpi-tile')).toHaveCount(7);
-  });
-
-  test('should surface the toast service from the shell after a transaction is saved', async ({ page }) => {
-    // Toast service is mounted once in the shell <ui-toast />. This test exercises
-    // it indirectly through the CSV-import-skipped path, but a simpler proof is
-    // the import button label switching to "Import en cours…" while uploading.
-    await page.goto(DEV_LOGIN_URL);
-    await page.waitForURL(/\/dashboard(\?|#|$)/);
-
-    // Both the sidebar and the bottom nav carry this link; click whichever is
-    // visible at the current viewport (sidebar is display:none on phones).
-    await navigateTo(page, '/transactions');
-    await page.waitForURL(/\/transactions(\?|#|$)/);
-
-    // Import button exists and starts in idle state.
-    const importBtn = page.locator('button.btn.sm', { hasText: 'Import CSV' });
-    await expect(importBtn).toBeVisible();
-    await expect(importBtn).toBeEnabled();
-  });
-
-  test('should render the novice explainers on Allocation / Performance / DCA', async ({ page }) => {
-    await page.goto(DEV_LOGIN_URL);
-    await page.waitForURL(/\/dashboard(\?|#|$)/);
-
-    for (const [route, summary] of [
-      ['/allocation',  'Première fois ici'],
-      ['/performance', 'Comment lire cette page'],
-      ['/tools/dca',   'C\'est quoi le DCA'],
+    for (const [route, testId] of [
+      ['/invest', 'invest-page'], ['/analysis', 'market-comparison'], ['/goals', 'future'],
+      ['/alerts', 'alert-rules'], ['/report', 'report-page'], ['/help', 'help-page'],
+      ['/settings/funds', 'funds'], ['/settings/activity', 'activity'],
     ] as const) {
       await page.goto(route);
-      await page.waitForURL(new RegExp(`${route.replace(/\//g, '\\/')}(\\?|#|$)`));
-      await expect(page.locator('details.explainer summary', { hasText: summary })).toBeVisible();
+      await expect(page.getByTestId(testId), route).toBeVisible();
     }
   });
 
-  test('should list only held instruments as positions, while the comparateur shows the whole catalog', async ({ page }) => {
-    // Regression guard: catalog instruments added just for comparison must not
-    // surface as 0 € positions in the Portefeuille. The API endpoints are
-    // stubbed at the browser level so the scenario is deterministic (no Yahoo,
-    // no DB writes): a 2-instrument catalog of which only one is held.
-    const catalog = [
-      {
-        isin: 'IE00B4L5Y983', ticker: 'IWDA', name: 'iShares Core MSCI World',
-        issuer: 'iShares', index: 'MSCI World', ter: 0.2, currency: 'USD',
-        repli: 'Physique', distrib: 'Capitalisant', pea: false, alloc: 'Core',
-      },
-      {
-        isin: 'IE00B5BMR087', ticker: 'SXR8', name: 'iShares Core S&P 500',
-        issuer: 'iShares', index: 'S&P 500', ter: 0.07, currency: 'USD',
-        repli: 'Physique', distrib: 'Capitalisant', pea: false, alloc: 'Core',
-      },
-    ];
-    const positions = [
-      {
-        etfIsin: 'IE00B4L5Y983', ticker: 'IWDA', name: 'iShares Core MSCI World',
-        qty: 10, avgPrice: 80, invested: 800, currentPrice: 85, prevClose: 84,
-      },
-    ];
-    await page.route('**/api/etfs', route => route.fulfill({ json: catalog }));
-    await page.route('**/api/portfolio', route => route.fulfill({ json: positions }));
-
+  test('should send every former address to the page that replaced it', async ({ page }) => {
     await page.goto(DEV_LOGIN_URL);
     await page.waitForURL(/\/dashboard(\?|#|$)/);
-
-    // Portefeuille: exactly one position row — the held IWDA, never SXR8.
-    await page.goto('/portfolio');
-    const rows = page.locator('[data-testid="positions-table"] tbody tr');
-    await expect(rows.filter({ hasText: 'IWDA' })).toHaveCount(1);
-    await expect(rows.filter({ hasText: 'SXR8' })).toHaveCount(0);
-
-    // Comparateur: the full catalog is browsable, with a "Détenu" badge on the
-    // held instrument only.
-    await page.goto('/tools/compare');
-    const chips = page.locator('[data-testid="catalog-chip"]');
-    await expect(chips).toHaveCount(2);
-    await expect(chips.filter({ hasText: 'IWDA' }).locator('span[title="Détenu en portefeuille"]')).toHaveCount(1);
-    await expect(chips.filter({ hasText: 'SXR8' }).locator('span[title="Détenu en portefeuille"]')).toHaveCount(0);
+    for (const [former, current] of [
+      ['/portfolio', '/dashboard'], ['/wealth', '/dashboard'], ['/tools', '/dashboard'], ['/allocation', '/invest'],
+      ['/tools/dca', '/invest'], ['/performance', '/analysis'], ['/tools/analyses/indicators', '/analysis'],
+      ['/tools/projection', '/goals'], ['/tools/alerts', '/alerts'], ['/tools/glossary', '/help'], ['/nowhere', '/dashboard'],
+    ] as const) {
+      await page.goto(former);
+      await expect(page, former).toHaveURL(new RegExp(`${current}$`));
+    }
   });
 
-  test('should open an envelope from the Patrimoine page and show its detail', async ({ page }) => {
+  test('should keep the CSV import and export one click away', async ({ page }) => {
     await page.goto(DEV_LOGIN_URL);
     await page.waitForURL(/\/dashboard(\?|#|$)/);
-    await createEnvelope(page);
+    await navigateTo(page, '/transactions');
+    await page.getByText('Fichier CSV').click();
+    await expect(page.getByRole('button', { name: 'Importer' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Exporter' })).toBeVisible();
+  });
 
-    await page.goto('/wealth');
-    await page.locator('a[href^="/wealth/"]').filter({ hasText: 'PEA test' }).first().click();
+  test('should open an account from its address, then delete it in two steps', async ({ page }, testInfo) => {
+    await page.goto(DEV_LOGIN_URL);
+    await page.waitForURL(/\/dashboard(\?|#|$)/);
+    const label = `CTO ${testInfo.project.name}`;
+    const id = await createEnvelope(page, { code: label, glyph: 'cto', label, broker: 'Test', openedAt: '2024-01-01', declaredValue: 1000 });
 
-    await expect(page.getByTestId('envelope-detail')).toBeVisible();
-    await expect(page.locator('h1.page-title')).toContainText('PEA test');
-    await expect(page.getByTestId('envelope-summary')).toBeVisible();
-    await expect(page.getByTestId('envelope-totals')).toBeVisible();
+    await page.goto(`/wealth/${id}`);
+    const panel = page.getByTestId('holding-panel');
+    await expect(panel.locator('#holding-title')).toHaveText(label);
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await panel.getByRole('button', { name: 'Modifier' }).click();
+    await page.getByTestId('env-delete').click();
+    await expect(page.getByTestId('env-delete-warning')).toContainText(label);
+    await page.getByTestId('env-delete-confirm').click();
+    await expect(page.getByTestId('home-holdings').getByRole('button', { name: label })).toHaveCount(0);
+  });
+
+  test('should plan the orders of the month and hand them to the entry form', async ({ page }, testInfo) => {
+    const label = `PEA ${testInfo.project.name}`;
+    await page.route('**/api/etfs', route => route.fulfill({ json: [
+      { isin: 'FR0011550185', ticker: 'ESE', name: 'BNP S&P 500', issuer: 'BNP', index: 'S&P 500', ter: 0.12, currency: 'EUR', repli: '', distrib: 'Capitalisant', pea: true, alloc: 'Core', assetType: 'stocks' },
+      { isin: 'FR0013412020', ticker: 'PAEEM', name: 'Amundi Emergents', issuer: 'Amundi', index: 'MSCI EM', ter: 0.2, currency: 'EUR', repli: '', distrib: 'Capitalisant', pea: true, alloc: 'Satellite', assetType: 'stocks' },
+    ] }));
+    await page.route('**/api/portfolio', route => route.fulfill({ json: [
+      { etfIsin: 'FR0011550185', ticker: 'ESE', name: 'BNP S&P 500', qty: 30, avgPrice: 25, invested: 750, currentPrice: 30, prevClose: 30 },
+      { etfIsin: 'FR0013412020', ticker: 'PAEEM', name: 'Amundi Emergents', qty: 1, avgPrice: 25, invested: 25, currentPrice: 25, prevClose: 25 },
+    ] }));
+    await page.route('**/api/users/me/preferences', route => route.fulfill({ json: {
+      monthlyTarget: 300, horizonYears: 20, displayCurrency: 'EUR', benchmarkIsin: 'FR0010261198', onboardingDone: true,
+      allocationTargets: { strategic: { stocks: 100, bonds: 0 }, tactic: { core: 70, satellite: 30, bonds: 0 }, etf: { ESE: 70, PAEEM: 30 } },
+    } }));
+    await page.goto(DEV_LOGIN_URL);
+    await page.waitForURL(/\/dashboard(\?|#|$)/);
+    await createEnvelope(page, { code: label, glyph: 'pea', label, broker: 'Fortuneo', openedAt: '2024-01-01' });
+
+    await page.goto('/invest');
+    await page.getByTestId('invest-account').selectOption({ label });
+    const orders = page.getByTestId('invest-plan').getByRole('listitem');
+    await expect(orders).toHaveCount(2);
+    // Le fonds en retard reçoit l'argent, l'autre attend.
+    await expect(orders.filter({ hasText: 'Emergents' })).toContainText('parts');
+    await orders.filter({ hasText: 'Emergents' }).getByRole('button').click();
+    await expect(page.getByTestId('entry-dialog')).toBeVisible();
+    await expect(page.getByTestId('entry-dialog')).toContainText('Amundi Emergents');
   });
 
   test('should create a goal and estimate when it is reached', async ({ page }, testInfo) => {
@@ -251,7 +236,7 @@ test.describe('Patrimo E2E Tests', () => {
     // The DB has no seed — a DEPOSIT needs an envelope to attach to, so create
     // one via the API, then load transactions with a full navigation so the
     // envelope resource refetches.
-    await createEnvelope(page);
+    const envelopeId = await createEnvelope(page);
 
     await page.goto('/transactions');
     await page.waitForURL(/\/transactions(\?|#|$)/);
@@ -267,6 +252,8 @@ test.describe('Patrimo E2E Tests', () => {
     const dialog = page.getByTestId('entry-dialog');
     await expect(dialog).toBeVisible();
     await page.getByTestId('entry-choice-cash').click();
+    // The default account may belong to a parallel test that is about to delete it.
+    await dialog.getByLabel('Compte').selectOption(envelopeId);
     await page.getByTestId('entry-amount').fill('1250');
     await page.getByTestId('entry-save').click();
 
@@ -274,76 +261,17 @@ test.describe('Patrimo E2E Tests', () => {
     await expect(count).toHaveText(String(initialCount + 1));
   });
 
-  test('should expand a portfolio row to show details and chart', async ({ page, isMobile }) => {
-    // eslint-disable-next-line playwright/no-skipped-test
-    test.skip(isMobile, 'positions are cards on a phone: see mobile.spec.ts');
-    const catalog = [
-      {
-        isin: 'IE00B4L5Y983', ticker: 'IWDA', name: 'iShares Core MSCI World',
-        issuer: 'iShares', index: 'MSCI World', ter: 0.2, currency: 'USD',
-        repli: 'Physique', distrib: 'Capitalisant', pea: false, alloc: 'Core',
-      }
-    ];
-    await page.route('**/api/etfs', route => route.fulfill({ json: catalog }));
-    await page.route('**/api/portfolio', route => route.fulfill({ json: [
-      {
-        etfIsin: 'IE00B4L5Y983', ticker: 'IWDA', name: 'iShares Core MSCI World',
-        qty: 10, avgPrice: 80, invested: 800, currentPrice: 85, prevClose: 84,
-      }
-    ] }));
-    await page.route('**/api/portfolio/sparks', route => route.fulfill({ json: { 'IE00B4L5Y983': [80, 82, 85] } }));
-
-    await page.goto(DEV_LOGIN_URL);
-    await page.waitForURL(/\/dashboard(\?|#|$)/);
-
-    await page.goto('/portfolio');
-    await page.waitForURL(/\/portfolio(\?|#|$)/);
-
-    // Verify row is present — the Total row comes first, skip it
-    const row = page.locator('[data-testid="positions-table"] tbody tr:not([data-testid="positions-total"])').first();
-    await expect(row).toBeVisible();
-
-    // Click the row to expand details
-    await row.click();
-
-    // The detail panel should become visible
-    const detailPanel = page.locator('td[colspan="12"]');
-    await expect(detailPanel).toBeVisible();
-    await expect(detailPanel).toContainText('TER');
-    await expect(detailPanel).toContainText('ISIN');
-
-    // Deep link used by the dashboard strip: `?isin=` opens the same detail
-    await page.goto('/portfolio?isin=IE00B4L5Y983');
-    await expect(page.locator('td[colspan="12"]')).toContainText('ISIN');
-  });
-
-  test('should successfully trigger a cache clear from the preferences page', async ({ page }) => {
-    // Intercept the DELETE request to return 204 No Content
-    let cacheCleared = false;
-    await page.route('**/api/portfolio/cache/market', route => {
-      cacheCleared = true;
-      route.fulfill({ status: 204 });
+  test('should ask for fresh prices from the settings and say when it is done', async ({ page }) => {
+    let cleared = false;
+    await page.route('**/api/portfolio/cache', route => {
+      cleared = true;
+      return route.fulfill({ status: 204 });
     });
-
     await page.goto(DEV_LOGIN_URL);
     await page.waitForURL(/\/dashboard(\?|#|$)/);
-
-    await page.goto('/settings/preferences');
-    await page.waitForURL(/\/settings\/preferences(\?|#|$)/);
-
-    // Click the market data cache clear button
-    // It is in the Maintenance section, let's target by testid
-    const btn = page.locator('[data-testid="clear-market-cache"]');
-    await expect(btn).toBeVisible();
-
-    // Listen for the dialog and accept it, saving the promise to await it at the end
-    const dialogPromise = page.waitForEvent('dialog').then(dialog => dialog.accept());
-    await btn.click();
-    
-    // The route interception above will set cacheCleared = true when the DELETE is issued
-    await expect.poll(() => cacheCleared).toBe(true);
-    
-    // Ensure the dialog was actually handled before the test finishes
-    await dialogPromise;
+    await page.goto('/settings');
+    await page.getByRole('main').getByTestId('refresh-prices').click();
+    await expect(page.getByText('Cours actualisés.')).toBeVisible();
+    expect(cleared).toBe(true);
   });
 });
