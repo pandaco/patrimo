@@ -1,6 +1,6 @@
 # ADR 005 — Period variation: market gain excluding contributions, on the financial wealth
 
-**Status:** Accepted (2026-10-28)
+**Status:** Accepted (2026-10-28). The financial wealth scope is superseded on the home page by [ADR 008](008-cash-and-every-account-in-the-total.md).
 **Scope:** `PerformanceService.getPeriodVariation` and `getWealthSeries` (`libs/api/application/src/lib/performance/performance.service.ts`), `PeriodVariationDto` / `WealthSeriesDto.financial` (`libs/shared/contracts`), the dashboard, Patrimoine and Portefeuille views that display them.
 **Spec:** `tmp/variation-periode/spec.md` (private planning doc).
 

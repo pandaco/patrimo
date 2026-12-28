@@ -35,6 +35,8 @@ export interface EnvelopeDto {
   declaredContributions: number | null;
   /** Valeur saisie à la main, utilisée tant qu'aucun achat n'est enregistré. */
   declaredValue: number | null;
+  /** ISO day the account was last edited: a declared value is at least that old. */
+  updatedOn: string;
 }
 
 export interface CreateEnvelopeDto {

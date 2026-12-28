@@ -28,6 +28,7 @@ function toDto(envelope: Envelope, contributed = 0, storedValue = envelope.value
     plafond: envelope.plafond,
     declaredContributions: envelope.declaredContributions ?? null,
     declaredValue: storedValue > 0 ? storedValue : null,
+    updatedOn: envelope.updatedAt.toISOString().slice(0, 10),
   };
 }
 

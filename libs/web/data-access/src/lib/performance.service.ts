@@ -3,6 +3,7 @@ import { Injectable, computed, inject, linkedSignal } from '@angular/core';
 import { EtfStatsDto, FeesYtdDto, PerformanceMetricsDto, PerformancePeriod, PerformanceSeriesDto, PeriodReturnDto, PeriodVariationDto, WealthSeriesDto } from '@patrimo/contracts';
 import { API_BASE_URL } from './api-base-url';
 import { AuthService } from './auth.service';
+import { reloadOnChange } from './data-change.service';
 import { PeriodService } from './period.service';
 import { safeValue, safeValueOrUndefined } from './safe';
 
@@ -120,6 +121,11 @@ export class PerformanceService {
     computation: (next, previous) =>
       next.positions.length > 0 || next.envelopes.length > 0 ? next : (previous?.value ?? next),
   });
+
+  constructor() {
+    reloadOnChange(this.variationResource);
+    reloadOnChange(this.wealthResource);
+  }
 
   setPeriod(period: PerformancePeriod): void { this.periodService.set(period); }
   reload(): void { this.resource.reload(); }

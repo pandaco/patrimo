@@ -11,6 +11,7 @@ export interface PeriodOption {
 
 export const PERIOD_OPTIONS: PeriodOption[] = [
   { id: '1D',  label: '1J',  caption: 'sur 1 jour' },
+  { id: '3D',  label: '3J',  caption: 'sur 3 jours' },
   { id: '1W',  label: '1S',  caption: 'sur 1 semaine' },
   { id: '1M',  label: '1M',  caption: 'sur 1 mois' },
   { id: '3M',  label: '3M',  caption: 'sur 3 mois' },
@@ -19,7 +20,7 @@ export const PERIOD_OPTIONS: PeriodOption[] = [
   { id: '1Y',  label: '1A',  caption: 'sur 1 an' },
   { id: '3Y',  label: '3A',  caption: 'sur 3 ans' },
   { id: '5Y',  label: '5A',  caption: 'sur 5 ans' },
-  { id: 'MAX', label: 'MAX', caption: 'depuis le début' },
+  { id: 'MAX', label: 'Max', caption: 'depuis le début' },
 ];
 
 const STORAGE_KEY    = 'patrimo:period';

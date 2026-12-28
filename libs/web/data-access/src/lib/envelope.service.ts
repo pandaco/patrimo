@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from './api-base-url';
 import { safeValue } from './safe';
 import { AuthService } from './auth.service';
+import { DataChangeService, reloadOnChange } from './data-change.service';
 import { EtfService } from './etf.service';
 import { Envelope } from './models';
 import { TransactionService } from './transaction.service';
@@ -19,6 +20,7 @@ export class EnvelopeService {
   private readonly auth    = inject(AuthService);
   private readonly transactions     = inject(TransactionService);
   private readonly etfs    = inject(EtfService);
+  private readonly changes = inject(DataChangeService);
 
   // httpResource auto-fetches whenever its URL factory returns a string. We
   // gate it on `auth.isAuthenticated()` so the request only goes out once
@@ -40,6 +42,10 @@ export class EnvelopeService {
   readonly totalCash     = computed(() => this.all().reduce((a, e) => a + e.cash, 0));
   readonly totalInvested = computed(() => this.all().reduce((a, e) => a + e.invested, 0));
 
+  constructor() {
+    reloadOnChange(this.resource);
+  }
+
   reload(): void { this.resource.reload(); }
 
   async create(input: CreateEnvelopeDto): Promise<Envelope> {
@@ -47,6 +53,7 @@ export class EnvelopeService {
       this.http.post<Envelope>(`${this.baseUrl}/envelopes`, input),
     );
     this.resource.update(list => [...list, created]);
+    this.changes.notify();
     return created;
   }
 
@@ -55,6 +62,7 @@ export class EnvelopeService {
       this.http.patch<Envelope>(`${this.baseUrl}/envelopes/${id}`, input),
     );
     this.resource.update(list => list.map(e => (e.id === id ? updated : e)));
+    this.changes.notify();
     return updated;
   }
 

@@ -130,6 +130,133 @@ describe('PerformanceService', () => {
     );
   }
 
+  describe('getOverview', () => {
+    // Jeudi 24 décembre 2026, tôt le matin à Paris : encore la veille en UTC.
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date(2026, 11, 24, 0, 30), doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask', 'setTimeout', 'setInterval'] });
+    });
+    afterEach(() => jest.useRealTimers());
+
+    const daily = (from: string, closes: number[]) => closes.map((close, i) => {
+      const day = new Date(`${from}T00:00:00Z`);
+      day.setUTCDate(day.getUTCDate() + i);
+      return { date: day.toISOString().slice(0, 10), close };
+    });
+
+    it('ends the axis on the local day, whatever the period', async () => {
+      for (const period of ['1D', '3D', '1M', '3Y', 'MAX'] as const) {
+        expect((await service.getOverview('user-1', period)).labels.at(-1)).toBe('2026-12-24');
+      }
+      expect((await service.getOverview('user-1', '3D')).labels).toEqual(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24']);
+    });
+
+    it('measures one day against the last close, with the live price', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([env({})]);
+      etfRepository.findAll.mockResolvedValue([etf({})]);
+      transactionRepository.findByUserId.mockResolvedValue([transaction({ date: new Date('2026-06-01'), quantity: 10, price: 40 })]);
+      mockHistory({ 'ISIN-ESE': daily('2026-12-21', [48, 49, 50]) });
+      priceService.getQuote.mockResolvedValue({ price: 51, prevClose: 50 });
+
+      const { lines } = await service.getOverview('user-1', '1D');
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toMatchObject({ isin: 'ISIN-ESE', assetType: 'stocks', value: 510, gain: 10, capitalBase: 500, unrealisedGain: 110 });
+      expect(lines[0].series).toEqual([0, 10]);
+    });
+
+    it('keeps the uninvested cash on its own line, out of the percentage base', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([env({})]);
+      etfRepository.findAll.mockResolvedValue([etf({})]);
+      transactionRepository.findByUserId.mockResolvedValue([
+        transaction({ type: 'DEPOSIT', etfIsin: null, amount: 1000, date: new Date('2026-06-01') }),
+        transaction({ date: new Date('2026-06-02'), quantity: 10, price: 40, fees: 2 }),
+        transaction({ type: 'INTEREST', etfIsin: null, amount: 5, date: new Date('2026-12-22') }),
+      ]);
+      mockHistory({ 'ISIN-ESE': daily('2026-12-01', [50]) });
+
+      const { lines } = await service.getOverview('user-1', '1W');
+      expect(lines.find(l => l.assetType === 'cash')).toMatchObject({ value: 603, gain: 5, capitalBase: 0 });
+      expect(lines.reduce((sum, l) => sum + l.value, 0)).toBe(1103);
+    });
+
+    it('never counts a purchase or a deposit as a gain, and counts a dividend', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([env({})]);
+      etfRepository.findAll.mockResolvedValue([etf({})]);
+      transactionRepository.findByUserId.mockResolvedValue([
+        transaction({ type: 'DEPOSIT', etfIsin: null, amount: 1000, date: new Date('2026-12-20') }),
+        transaction({ date: new Date('2026-12-21'), quantity: 10, price: 50 }),
+        transaction({ type: 'DIVIDEND', amount: 7, date: new Date('2026-12-23') }),
+      ]);
+      mockHistory({ 'ISIN-ESE': daily('2026-12-01', [50]) });
+
+      const { lines } = await service.getOverview('user-1', '1W');
+      expect(lines.find(l => l.isin === 'ISIN-ESE')).toMatchObject({ value: 500, gain: 7, capitalBase: 500 });
+      expect(lines.find(l => l.assetType === 'cash')).toMatchObject({ value: 507, gain: 0 });
+    });
+
+    it('keeps the gain of a line sold during the period', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([env({})]);
+      etfRepository.findAll.mockResolvedValue([etf({})]);
+      transactionRepository.findByUserId.mockResolvedValue([
+        transaction({ date: new Date('2026-06-01'), quantity: 10, price: 40 }),
+        transaction({ type: 'SELL', date: new Date('2026-12-22'), quantity: 10, price: 55 }),
+      ]);
+      mockHistory({ 'ISIN-ESE': daily('2026-12-01', [50]) });
+
+      const { lines } = await service.getOverview('user-1', '1W');
+      expect(lines.find(l => l.isin === 'ISIN-ESE')).toMatchObject({ value: 0, gain: 50 });
+    });
+
+    it('covers everything since the first operation with MAX, fees included', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([env({})]);
+      etfRepository.findAll.mockResolvedValue([etf({})]);
+      transactionRepository.findByUserId.mockResolvedValue([transaction({ date: new Date('2025-03-03'), quantity: 10, price: 40, fees: 3 })]);
+      mockHistory({ 'ISIN-ESE': daily('2025-03-03', [41]) });
+      priceService.getQuote.mockResolvedValue({ price: 50, prevClose: 50 });
+
+      const [line] = (await service.getOverview('user-1', 'MAX')).lines;
+      expect(line).toMatchObject({ value: 500, gain: 97, capitalBase: 403, unrealisedGain: 97 });
+    });
+
+    it('counts a hand-entered value in the total without inventing a gain', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([env({ id: 'home', glyph: 'immo', label: 'SCPI', value: 12500 })]);
+      const { lines } = await service.getOverview('user-1', 'YTD');
+      expect(lines).toEqual([expect.objectContaining({ assetType: 'real-estate', value: 12500, gain: null, capitalBase: null, series: [] })]);
+    });
+
+    it('shows the interest entered on a life insurance whose value is typed by hand', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([env({ glyph: 'av', label: 'Linxea', value: 5090 })]);
+      transactionRepository.findByUserId.mockResolvedValue([
+        transaction({ type: 'INTEREST', etfIsin: null, amount: 90, date: new Date('2026-12-20') }),
+      ]);
+      const { lines } = await service.getOverview('user-1', 'YTD');
+      expect(lines).toEqual([expect.objectContaining({ assetType: 'euro-fund', value: 5090, gain: 90, capitalBase: 5000 })]);
+    });
+
+    it('measures no gain when the deposits exceed the typed value', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([env({ glyph: 'av', label: 'Linxea', value: 5000 })]);
+      transactionRepository.findByUserId.mockResolvedValue([
+        transaction({ type: 'DEPOSIT', etfIsin: null, amount: 60000, date: new Date('2026-12-20') }),
+      ]);
+      const { lines } = await service.getOverview('user-1', 'YTD');
+      expect(lines).toEqual([expect.objectContaining({ value: 5000, gain: null, capitalBase: null })]);
+    });
+
+    it('splits a life insurance between its euro fund and its private equity', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([env({ glyph: 'av', label: 'Linxea' })]);
+      etfRepository.findAll.mockResolvedValue([etf({ isin: 'ISIN-FCPR', name: 'FCPR Avenir' })]);
+      transactionRepository.findByUserId.mockResolvedValue([
+        transaction({ type: 'DEPOSIT', etfIsin: null, amount: 5000, date: new Date('2026-01-05') }),
+        transaction({ etfIsin: 'ISIN-FCPR', date: new Date('2026-02-02'), quantity: 10, price: 100 }),
+        transaction({ type: 'INTEREST', etfIsin: null, amount: 90, date: new Date('2026-12-20') }),
+      ]);
+      mockHistory({ 'ISIN-FCPR': [{ date: '2026-02-02', close: 100 }, { date: '2026-09-30', close: 104 }] });
+
+      const { lines } = await service.getOverview('user-1', 'YTD');
+      expect(lines.find(l => l.assetType === 'private-equity')).toMatchObject({ value: 1040, gain: 40 });
+      expect(lines.find(l => l.assetType === 'euro-fund')).toMatchObject({ value: 4090, gain: 90, label: 'Fonds euros' });
+    });
+  });
+
   describe('getSeries — portfolio replay', () => {
     it('returns an all-zero portfolio and no drawdowns without transactions', async () => {
       const series = await service.getSeries('user-1', '1M');

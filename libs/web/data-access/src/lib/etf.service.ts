@@ -4,6 +4,7 @@ import { CreateEtfDto, EtfDto, EtfLookupResultDto, PositionDto } from '@patrimo/
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from './api-base-url';
 import { AuthService } from './auth.service';
+import { DataChangeService } from './data-change.service';
 import { safeValue } from './safe';
 import { Etf } from './models';
 
@@ -30,6 +31,7 @@ function fromCatalog(d: EtfDto): Etf {
     pea: d.pea,
     alloc: d.alloc,
     assetType: d.assetType,
+    valuation: d.valuation,
     exposure: d.exposure,
     qty: 0,
     pru: 0,
@@ -58,6 +60,7 @@ export class EtfService {
   private readonly http    = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
   private readonly auth    = inject(AuthService);
+  private readonly changes = inject(DataChangeService);
 
   // Two `httpResource`s wired against the same auth gate. Both auto-fetch
   // when `isAuthenticated()` flips from false to true, and re-run on every
@@ -100,9 +103,11 @@ export class EtfService {
 
   readonly sparks = computed(() => safeValue(this.sparksResource, {}));
 
+  /** Appelé après chaque écriture : les montants calculés ailleurs suivent aussi. */
   reload(): void {
     this.catalogResource.reload();
     this.portfolioResource.reload();
+    this.changes.notify();
   }
 
   /** Yahoo free-text search (ISIN, ticker or name) for the add-ETF dialog. */
@@ -127,6 +132,8 @@ export class EtfService {
       this.http.patch<EtfDto>(`${this.baseUrl}/etfs/${encodeURIComponent(isin)}`, input),
     );
     this.catalogResource.update(list => list.map(e => e.isin === isin ? updated : e));
+    this.portfolioResource.reload();
+    this.changes.notify();
     return updated;
   }
 

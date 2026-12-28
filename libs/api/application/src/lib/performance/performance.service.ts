@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { EnvelopeRepository, EtfRepository, Transaction, TransactionRepository, UserPreferencesRepository, WealthSnapshotRepository } from '@patrimo/api-domain';
-import { DrawdownDto, EtfStatsDto, FeesYtdDto, PerformanceMetricsDto, PerformancePeriod, PerformanceSeriesDto, PeriodReturnDto, PeriodVariationDto, PositionVariationDto, VariationDto, VariationRowDto, WealthCategory, WealthReturnDto, WealthReturnKey, WealthSeriesDto, WealthSnapshotDto } from '@patrimo/contracts';
+import type { Envelope, EnvelopeRepository, Etf, EtfRepository, Transaction, TransactionRepository, UserPreferencesRepository, WealthSnapshotRepository } from '@patrimo/api-domain';
+import { AssetTypeDto, DrawdownDto, EtfStatsDto, FeesYtdDto, PerformanceMetricsDto, PerformancePeriod, PerformanceSeriesDto, PeriodReturnDto, PeriodVariationDto, PositionVariationDto, VariationDto, VariationRowDto, WealthCategory, WealthLineDto, WealthOverviewDto, WealthReturnDto, WealthReturnKey, WealthSeriesDto, WealthSnapshotDto } from '@patrimo/contracts';
 import { ENVELOPE_REPOSITORY, ETF_REPOSITORY, TRANSACTION_REPOSITORY, USER_PREFERENCES_REPOSITORY, WEALTH_SNAPSHOT_REPOSITORY } from '@patrimo/infrastructure';
+import { assetTypeOf, assetTypeOfEnvelope } from '../etfs/asset-type';
 import { PriceService } from '../market/price.service';
 
 const BOURSE_GLYPHS = new Set(['pea', 'peapme', 'cto', 'av', 'per', 'pee']);
@@ -134,6 +135,7 @@ function capitalBaseOf(base: number[], flows: number[]): number {
 
 const PERIOD_DAYS: Record<PerformancePeriod, number> = {
   '1D':  1,
+  '3D':  3,
   '1W':  7,
   '1M':  30,
   '3M':  90,
@@ -157,9 +159,25 @@ function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * Jour du calendrier local (YYYY-MM-DD). `isoDate` passe par UTC : à Paris, minuit
+ * local y est encore la veille, et tout l'axe s'arrêtait un jour trop tôt.
+ */
+function localDay(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 function computeStart(period: PerformancePeriod, now: Date, earliestTxDate?: Date): Date {
   if (period === 'YTD') return new Date(now.getFullYear(), 0, 1);
-  if (period === 'MAX') return earliestTxDate ?? new Date(now.getFullYear(), 0, 1);
+  if (period === 'MAX') {
+    if (!earliestTxDate) return new Date(now.getFullYear(), 0, 1);
+    // La veille du premier mouvement : la fenêtre s'ouvre à zéro, et le gain couvre
+    // aussi l'écart du premier jour (frais, prix d'achat contre clôture).
+    const eve = new Date(earliestTxDate);
+    eve.setDate(eve.getDate() - 1);
+    return eve;
+  }
   const start = new Date(now);
   start.setDate(start.getDate() - PERIOD_DAYS[period]);
   return start;
@@ -172,9 +190,13 @@ function enumerateDates(from: Date, to: Date, weekly = false): string[] {
   const end = new Date(to);
   end.setHours(0, 0, 0, 0);
   while (cursor <= end) {
-    out.push(isoDate(cursor));
+    out.push(localDay(cursor));
     cursor.setDate(cursor.getDate() + (weekly ? 7 : 1));
   }
+  // Un axe hebdomadaire tombe rarement sur aujourd'hui : on l'ajoute, sinon la
+  // valeur courante dépendrait de la période choisie.
+  const last = localDay(end);
+  if (out.length > 0 && out[out.length - 1] !== last) out.push(last);
   return out;
 }
 
@@ -227,6 +249,53 @@ function computeAnnualized(series: number[], days: number): number | null {
   return Number(((Math.pow(end / start, 1 / years) - 1) * 100).toFixed(2));
 }
 
+/** Revenus cumulés (dividendes, intérêts) encaissés après l'ouverture de la fenêtre. */
+function incomeSeries(labels: string[], transactions: Transaction[]): number[] {
+  return labels.map(label => Number(transactions
+    .filter(t => isoDate(t.date) > labels[0] && isoDate(t.date) <= label)
+    .reduce((sum, t) => sum + t.amount, 0)
+    .toFixed(2)));
+}
+
+/** Effet d'une opération sur un solde saisi à la main ; les achats et ventes ne le touchent pas. */
+function signedBalanceMove(t: Transaction): number {
+  if (t.type === 'WITHDRAWAL') return -t.amount;
+  return t.type === 'DEPOSIT' || t.type === 'INTEREST' || t.type === 'DIVIDEND' ? t.amount : 0;
+}
+
+/** Solde d'espèces : versements et ventes, moins retraits et achats, plus revenus. */
+function cashBalanceOf(transactions: Transaction[]): number {
+  return transactions.reduce((cash, t) => {
+    const costs = (t.fees ?? 0) + (t.taxes ?? 0);
+    switch (t.type) {
+      case 'BUY':        return cash - t.quantity * (t.price ?? 0) - costs;
+      case 'SELL':       return cash + t.quantity * (t.price ?? 0) - costs;
+      case 'WITHDRAWAL': return cash - t.amount;
+      default:           return cash + t.amount;
+    }
+  }, 0);
+}
+
+/** Ligne mesurée : son gain cumulé, à chaque date, est la valeur moins l'ouverture et les apports. */
+function measuredLine(
+  envelopeId: string, assetType: AssetTypeDto, label: string,
+  base: number[], flows: number[], income: number[] = [],
+): WealthLineDto {
+  let contributed = 0;
+  const series = base.map((value, i) => {
+    if (i > 0) contributed += flows[i] ?? 0;
+    return Number((value - base[0] - contributed + (income[i] ?? 0)).toFixed(2));
+  });
+  return {
+    id: `${envelopeId}:${assetType}`, envelopeId, isin: null, label, assetType,
+    value: base[base.length - 1] ?? 0,
+    gain:  series[series.length - 1] ?? 0,
+    capitalBase: capitalBaseOf(base, flows),
+    unrealisedGain: null,
+    series,
+  };
+}
+
 @Injectable()
 export class PerformanceService {
   constructor(
@@ -237,6 +306,35 @@ export class PerformanceService {
     @Inject(WEALTH_SNAPSHOT_REPOSITORY)  private readonly wealthSnapshotRepository: WealthSnapshotRepository,
     private readonly priceService: PriceService,
   ) {}
+
+  /**
+   * Clôtures quotidiennes de chaque support, complétées par le cours du moment à la
+   * date du jour : la dernière valeur est la même sur toutes les périodes. La marge
+   * de dix jours garantit une clôture avant l'ouverture de la fenêtre, même si elle
+   * tombe un week-end ou un jour férié.
+   */
+  private async loadCloses(
+    isins: Iterable<string>,
+    etfByIsin: Map<string, Etf>,
+    days: number,
+  ): Promise<Map<string, Map<string, number>>> {
+    const today = localDay(new Date());
+    const closesByIsin = new Map<string, Map<string, number>>();
+    await Promise.all(
+      Array.from(isins).map(async isin => {
+        const etf = etfByIsin.get(isin);
+        if (!etf) return;
+        const [history, quote] = await Promise.all([
+          this.priceService.getHistorical(isin, etf.ticker, days + 10),
+          this.priceService.getQuote(isin, etf.ticker).catch(() => null),
+        ]);
+        const closes = new Map(history.map(point => [point.date, point.close]));
+        if (quote?.price != null) closes.set(today, quote.price);
+        closesByIsin.set(isin, closes);
+      }),
+    );
+    return closesByIsin;
+  }
 
   /** Last date a snapshot was persisted per user — avoids one upsert per chart load. */
   private readonly snapshotCapturedOn = new Map<string, string>();
@@ -313,7 +411,6 @@ export class PerformanceService {
   }> {
     const now    = new Date();
     const isLong = LONG_PERIODS.includes(period);
-    const interval: '1d' | '1wk' = isLong ? '1wk' : '1d';
 
     const [transactions, etfs] = await Promise.all([
       this.transactionRepository.findByUserId(userId),
@@ -339,15 +436,7 @@ export class PerformanceService {
     const heldIsins = new Set(sortedTxs.map(t => t.etfIsin));
     const etfByIsin = new Map(etfs.map(e => [e.isin, e]));
 
-    const closesByIsin = new Map<string, Map<string, number>>();
-    await Promise.all(
-      Array.from(heldIsins).map(async isin => {
-        const etf = etfByIsin.get(isin);
-        if (!etf) return;
-        const history = await this.priceService.getHistorical(isin, etf.ticker, days, interval);
-        closesByIsin.set(isin, new Map(history.map(p => [p.date, p.close])));
-      }),
-    );
+    const closesByIsin = await this.loadCloses(heldIsins, etfByIsin, days);
 
     const qtyByIsin     = new Map<string, number>();
     const buyQtyByIsin  = new Map<string, number>();
@@ -598,6 +687,104 @@ export class PerformanceService {
   }
 
   /**
+   * Tout ce qui est détenu, une ligne par support et par compte, avec son gain sur la
+   * période. Les regroupements (par type, par compte, total) sont la somme des lignes :
+   * aucun écran ne peut donc afficher un total différent d'un autre.
+   */
+  async getOverview(userId: string, period: PerformancePeriod): Promise<WealthOverviewDto> {
+    const now    = new Date();
+    const isLong = LONG_PERIODS.includes(period);
+    const [envelopes, transactions, etfs] = await Promise.all([
+      this.envelopeRepository.findByUserId(userId),
+      this.transactionRepository.findByUserId(userId),
+      this.etfRepository.findAll(),
+    ]);
+
+    const allDates     = transactions.map(t => t.date.getTime());
+    const earliestDate = allDates.length > 0 ? new Date(Math.min(...allDates)) : undefined;
+    const start        = computeStart(period, now, earliestDate);
+    const labels       = enumerateDates(start, now, isLong);
+    const days         = Math.max(30, Math.ceil((now.getTime() - start.getTime()) / 86_400_000));
+
+    const etfByIsin = new Map(etfs.map(e => [e.isin, e]));
+    const held = new Set(transactions.flatMap(t => (t.etfIsin && (t.type === 'BUY' || t.type === 'SELL') ? [t.etfIsin] : [])));
+    const closesByIsin = await this.loadCloses(held, etfByIsin, days);
+
+    const lines = envelopes.flatMap(envelope =>
+      this.overviewLinesOf(envelope, transactions.filter(t => t.envelopeId === envelope.id), labels, etfByIsin, closesByIsin));
+    return { period, labels, lines };
+  }
+
+  private overviewLinesOf(
+    envelope: Envelope,
+    transactions: Transaction[],
+    labels: string[],
+    etfByIsin: Map<string, Etf>,
+    closesByIsin: Map<string, Map<string, number>>,
+  ): WealthLineDto[] {
+    const hasBuy = transactions.some(t => t.type === 'BUY' && t.etfIsin);
+    const isLifeInsurance = envelope.glyph === 'av';
+
+    if (!hasBuy) {
+      const operated = isLifeInsurance || envelope.glyph === 'livret';
+      if (operated && transactions.length > 0 && !(envelope.value > 0)) {
+        const { base, flows } = isLifeInsurance
+          ? this.buildFondsEurosLine(labels, transactions)
+          : { base: this.buildEnvelopeFlowSeries(labels, transactions), flows: this.buildEnvelopeFlowDeltas(labels, transactions) };
+        return [measuredLine(envelope.id, assetTypeOfEnvelope(envelope.glyph), envelope.label, base, flows)];
+      }
+      // Remonter les opérations depuis la valeur saisie doit retomber sur un solde possible :
+      // sinon l'une des deux est incomplète, et l'écart n'est pas une perte.
+      const opening = envelope.value - transactions
+        .filter(t => isoDate(t.date) > labels[0])
+        .reduce((sum, t) => sum + signedBalanceMove(t), 0);
+      const measurable = envelope.glyph === 'livret' || (isLifeInsurance && transactions.length > 0);
+      if (measurable && opening >= 0) {
+        const base  = this.buildDeclaredBalanceSeries(labels, envelope.value, transactions);
+        const flows = this.buildEnvelopeFlowDeltas(labels, transactions);
+        return [measuredLine(envelope.id, assetTypeOfEnvelope(envelope.glyph), envelope.label, base, flows)];
+      }
+      // Valeur saisie à la main : elle compte dans le total, sans gain inventé.
+      return [{
+        id: `${envelope.id}:declared`, envelopeId: envelope.id, isin: null, label: envelope.label,
+        assetType: assetTypeOfEnvelope(envelope.glyph), value: envelope.value,
+        gain: null, capitalBase: null, unrealisedGain: null, series: [],
+      }];
+    }
+
+    const lines: WealthLineDto[] = [];
+    const isins = new Set(transactions.flatMap(t => (t.etfIsin && (t.type === 'BUY' || t.type === 'SELL') ? [t.etfIsin] : [])));
+    for (const isin of isins) {
+      const trades = transactions.filter(t => t.etfIsin === isin && (t.type === 'BUY' || t.type === 'SELL'));
+      const base   = this.buildEnvelopeEtfValueSeries(labels, trades, closesByIsin);
+      // Jamais détenu pendant la période : rien à montrer.
+      if (!base.some(v => v > 0)) continue;
+      const etf    = etfByIsin.get(isin);
+      const income = incomeSeries(labels, transactions.filter(t => t.type === 'DIVIDEND' && t.etfIsin === isin));
+      const line   = measuredLine(envelope.id, etf ? assetTypeOf(etf) : 'stocks', etf?.name ?? isin, base, this.buildEnvelopeInvestFlowDeltas(labels, trades), income);
+      lines.push({ ...line, id: `${envelope.id}:${isin}`, isin, unrealisedGain: Number((line.value - this.costBasisOf(trades)).toFixed(2)) });
+    }
+
+    // Une assurance vie n'a pas de poche d'espèces : le reste est son fonds euros (ADR 006).
+    if (isLifeInsurance) {
+      const { base, flows } = this.buildFondsEurosLine(labels, transactions);
+      if (base.some(v => v > 0)) lines.push(measuredLine(envelope.id, 'euro-fund', 'Fonds euros', base, flows));
+      return lines;
+    }
+
+    const cash = Math.max(0, cashBalanceOf(transactions));
+    const interest = incomeSeries(labels, transactions.filter(t => t.type === 'INTEREST' || (t.type === 'DIVIDEND' && !t.etfIsin)));
+    const earned = interest[interest.length - 1] ?? 0;
+    if (cash >= 0.01 || earned > 0) {
+      lines.push({
+        id: `${envelope.id}:cash`, envelopeId: envelope.id, isin: null, label: 'Espèces', assetType: 'cash',
+        value: Number(cash.toFixed(2)), gain: earned, capitalBase: 0, unrealisedGain: null, series: interest,
+      });
+    }
+    return lines;
+  }
+
+  /**
    * Market variation over `period` for every held position (aggregated across
    * envelopes) on the financial scope. A purchase is a contribution, not a
    * gain: positions are valued qty × close on a clean base and run through the
@@ -607,7 +794,6 @@ export class PerformanceService {
   async getPeriodVariation(userId: string, period: PerformancePeriod): Promise<PeriodVariationDto> {
     const now    = new Date();
     const isLong = LONG_PERIODS.includes(period);
-    const interval: '1d' | '1wk' = isLong ? '1wk' : '1d';
 
     const [envelopes, transactions, etfs] = await Promise.all([
       this.envelopeRepository.findByUserId(userId),
@@ -638,15 +824,7 @@ export class PerformanceService {
       tradesByIsin.set(transaction.etfIsin, list);
     }
 
-    const closesByIsin = new Map<string, Map<string, number>>();
-    await Promise.all(
-      Array.from(tradesByIsin.keys()).map(async isin => {
-        const etf = etfByIsin.get(isin);
-        if (!etf) return;
-        const history = await this.priceService.getHistorical(isin, etf.ticker, days, interval);
-        closesByIsin.set(isin, new Map(history.map(p => [p.date, p.close])));
-      }),
-    );
+    const closesByIsin = await this.loadCloses(tradesByIsin.keys(), etfByIsin, days);
 
     const positions: PositionVariationDto[] = [];
     const positionsBase  = new Array<number>(labels.length).fill(0);
@@ -867,7 +1045,6 @@ export class PerformanceService {
   async getWealthSeries(userId: string, period: PerformancePeriod): Promise<WealthSeriesDto> {
     const now    = new Date();
     const isLong = LONG_PERIODS.includes(period);
-    const interval: '1d' | '1wk' = isLong ? '1wk' : '1d';
 
     const [envelopes, transactions, etfs] = await Promise.all([
       this.envelopeRepository.findByUserId(userId),
@@ -889,15 +1066,7 @@ export class PerformanceService {
          .map(t => t.etfIsin),
     );
     const etfByIsin = new Map(etfs.map(e => [e.isin, e]));
-    const closesByIsin = new Map<string, Map<string, number>>();
-    await Promise.all(
-      Array.from(heldIsins).map(async isin => {
-        const etf = etfByIsin.get(isin);
-        if (!etf) return;
-        const history = await this.priceService.getHistorical(isin, etf.ticker, days, interval);
-        closesByIsin.set(isin, new Map(history.map(p => [p.date, p.close])));
-      }),
-    );
+    const closesByIsin = await this.loadCloses(heldIsins, etfByIsin, days);
 
     const txsByEnvelope = new Map<string, Transaction[]>();
     for (const transaction of transactions) {
@@ -1018,11 +1187,8 @@ export class PerformanceService {
     total: number[],
     byCategory: Partial<Record<WealthCategory, number[]>>,
   ): Promise<void> {
-    // Same convention as enumerateDates: local midnight, then ISO — otherwise
-    // a UTC+N timezone would compare today's label against tomorrow's date.
-    const todayMidnight = new Date();
-    todayMidnight.setHours(0, 0, 0, 0);
-    const today = isoDate(todayMidnight);
+    // Same convention as enumerateDates: the local calendar day.
+    const today = localDay(new Date());
     if (labels.length === 0 || labels[labels.length - 1] !== today) return;
     if (this.snapshotCapturedOn.get(userId) === today) return;
     try {
@@ -1143,12 +1309,8 @@ export class PerformanceService {
    * series ends exactly on the declared value.
    */
   private buildDeclaredBalanceSeries(labels: string[], declared: number, transactions: Transaction[]): number[] {
-    const signed = (t: Transaction): number =>
-      t.type === 'WITHDRAWAL' ? -t.amount
-        : t.type === 'DEPOSIT' || t.type === 'INTEREST' || t.type === 'DIVIDEND' ? t.amount
-          : 0;
     return labels.map(label => {
-      const after = transactions.reduce((sum, t) => sum + (isoDate(t.date) > label ? signed(t) : 0), 0);
+      const after = transactions.reduce((sum, t) => sum + (isoDate(t.date) > label ? signedBalanceMove(t) : 0), 0);
       return Number(Math.max(0, declared - after).toFixed(2));
     });
   }

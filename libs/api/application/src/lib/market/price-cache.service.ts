@@ -11,7 +11,17 @@ export interface Quote {
 const QUOTE_PREFIX   = 'price:';
 const HISTORY_PREFIX = 'history:';
 const DEFAULT_TTL_SECONDS = 15 * 60;
-const HISTORY_TTL_SECONDS = 24 * 60 * 60;
+
+/**
+ * L'historique expire au prochain 6 h : au-delà d'une nuit, la clôture de la veille
+ * manquerait et le gain « 1 jour » couvrirait deux séances.
+ */
+export function historyTtlSeconds(now = new Date()): number {
+  const expiry = new Date(now);
+  expiry.setHours(6, 0, 0, 0);
+  if (expiry <= now) expiry.setDate(expiry.getDate() + 1);
+  return Math.max(60, Math.round((expiry.getTime() - now.getTime()) / 1000));
+}
 
 @Injectable()
 export class PriceCacheService implements OnApplicationShutdown {
@@ -100,7 +110,7 @@ export class PriceCacheService implements OnApplicationShutdown {
   }
 
   async setHistory(symbol: string, days: number, points: HistoricalPoint[], interval = '1d'): Promise<void> {
-    return this.set(`${HISTORY_PREFIX}${symbol}:${days}:${interval}`, points, HISTORY_TTL_SECONDS);
+    return this.set(`${HISTORY_PREFIX}${symbol}:${days}:${interval}`, points, historyTtlSeconds());
   }
 
   async getRaw(key: string): Promise<string | null> {

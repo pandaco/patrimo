@@ -24,6 +24,8 @@ export interface Envelope {
   plafond: number | null;
   declaredContributions?: number | null;
   declaredValue?: number | null;
+  /** Jour ISO de la dernière modification du compte. */
+  updatedOn?: string;
 }
 
 export type LiabilityKind = 'mortgage' | 'consumer_loan' | 'other';
@@ -59,6 +61,8 @@ export interface Etf {
   pea: boolean;
   alloc: 'Core' | 'Satellite' | 'Obligations' | 'Matières premières';
   assetType: InstrumentAssetTypeDto;
+  /** Dernière valeur saisie à la main ; absente pour un support coté. */
+  valuation?: { date: string; price: number };
   /** Geography/sector/currency breakdown, cached from Yahoo. Absent until first computed. */
   exposure?: EtfExposureBreakdown;
   qty: number;

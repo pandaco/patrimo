@@ -16,6 +16,8 @@ export * from './lib/allocation.service';
 export * from './lib/alert.service';
 export * from './lib/dividend.service';
 export * from './lib/performance.service';
+export * from './lib/wealth-overview.service';
+export * from './lib/data-change.service';
 export * from './lib/period.service';
 export * from './lib/exposure.service';
 export * from './lib/dca-plan.service';

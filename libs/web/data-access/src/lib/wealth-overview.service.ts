@@ -1,0 +1,43 @@
+import { httpResource } from '@angular/common/http';
+import { Injectable, computed, inject, linkedSignal } from '@angular/core';
+import { WealthOverviewDto } from '@patrimo/contracts';
+import { API_BASE_URL } from './api-base-url';
+import { AuthService } from './auth.service';
+import { reloadOnChange } from './data-change.service';
+import { PeriodService } from './period.service';
+import { safeValue } from './safe';
+
+/** Tout ce que l'accueil affiche : une ligne par support détenu, additionnables entre elles. */
+@Injectable({ providedIn: 'root' })
+export class WealthOverviewService {
+  private readonly baseUrl = inject(API_BASE_URL);
+  private readonly auth = inject(AuthService);
+  private readonly period = inject(PeriodService).period;
+
+  private readonly resource = httpResource<WealthOverviewDto | null>(
+    () => (this.auth.isAuthenticated()
+      ? `${this.baseUrl}/performance/overview?period=${this.period()}`
+      : undefined),
+    { defaultValue: null },
+  );
+
+  private readonly latest = computed(() => safeValue(this.resource, null));
+
+  /** Dernière réponse reçue : changer de période n'efface pas l'écran. `null` au premier chargement. */
+  readonly overview = linkedSignal<{ next: WealthOverviewDto | null; signedIn: boolean }, WealthOverviewDto | null>({
+    source: () => ({ next: this.latest(), signedIn: this.auth.isAuthenticated() }),
+    // Déconnecté, plus rien ne doit rester en mémoire à l'écran.
+    computation: ({ next, signedIn }, previous) => (signedIn ? next ?? previous?.value ?? null : null),
+  }).asReadonly();
+
+  readonly loading = this.resource.isLoading;
+  readonly error = this.resource.error;
+
+  constructor() {
+    reloadOnChange(this.resource);
+  }
+
+  reload(): void {
+    this.resource.reload();
+  }
+}
