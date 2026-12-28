@@ -33,6 +33,8 @@ describe('HomeComponent', () => {
   const held = signal<WealthOverviewDto | null>(overview);
   const envelopes = signal<Envelope[]>([pea, gold]);
   const failure = signal<Error | undefined>(undefined);
+  const loading = signal(false);
+  const envelopesLoading = signal(false);
   const period = signal<PerformancePeriod>('YTD');
   const onboardingDone = signal(true);
   const open = vi.fn();
@@ -43,15 +45,17 @@ describe('HomeComponent', () => {
     held.set(overview);
     envelopes.set([pea, gold]);
     failure.set(undefined);
+    loading.set(false);
+    envelopesLoading.set(false);
     period.set('YTD');
     onboardingDone.set(true);
     open.mockClear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: WealthOverviewService, useValue: { overview: held, loading: signal(false), error: failure, reload: vi.fn() } },
+        { provide: WealthOverviewService, useValue: { overview: held, loading, error: failure, reload: vi.fn() } },
         { provide: PeriodService, useValue: { period, set: (next: PerformancePeriod) => period.set(next) } },
-        { provide: EnvelopeService, useValue: { all: envelopes, loading: signal(false) } },
+        { provide: EnvelopeService, useValue: { all: envelopes, loading: envelopesLoading } },
         { provide: EtfService, useValue: { all: signal([]) } },
         { provide: TransactionService, useValue: { all: signal([]), loading: signal(false) } },
         { provide: PreferencesService, useValue: { loading: signal(false), current: () => ({ onboardingDone: onboardingDone() }) } },
@@ -116,6 +120,36 @@ describe('HomeComponent', () => {
     fixture.detectChanges();
     expect(text('.stale')).toContain('derniers connus');
     expect(text('[data-testid="home-total"]')).toBe('2000 €');
+  });
+
+  it('shows that it is loading, then explains when it takes long', () => {
+    vi.useFakeTimers();
+    try {
+      held.set(null);
+      loading.set(true);
+      fixture.detectChanges();
+      expect(text('[data-testid="home-loading"] [role="status"]')).toContain('Je récupère tes comptes');
+
+      vi.advanceTimersByTime(4000);
+      fixture.detectChanges();
+      expect(text('[data-testid="home-loading"] [role="status"]')).toContain('Encore quelques secondes');
+
+      held.set(overview);
+      loading.set(false);
+      fixture.detectChanges();
+      expect(root().querySelector('[data-testid="home-loading"]')).toBeNull();
+      expect(text('[data-testid="home-total"]')).toBe('2000 €');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps waiting while the accounts are missing, without asking for a first one', () => {
+    envelopes.set([]);
+    envelopesLoading.set(true);
+    fixture.detectChanges();
+    expect(root().querySelector('[data-testid="home-loading"]')).not.toBeNull();
+    expect(root().querySelector('[data-testid="home-empty"]')).toBeNull();
   });
 
   it('asks for a first account when there is none', () => {

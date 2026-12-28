@@ -14,29 +14,26 @@
         <button type="button" class="btn primary" (click)="retry()">Réessayer</button>
       </section>
     }
+    @case ('loading') { <app-home-loading data-testid="home-loading" /> }
     @default {
       <div class="layout" [class.open]="selected()">
         <div class="left">
           <section class="hero" [class.refreshing]="loading()" [attr.aria-busy]="loading()">
+            @if (loading()) { <ui-progress-line /> }
             <h1>Mon patrimoine</h1>
-            @if (state() === 'loading') {
-              <p class="total" aria-label="Chargement">…</p>
-              <div class="placeholder"></div>
-            } @else {
-              <p class="total" data-testid="home-total">{{ euro(total().value) }}</p>
-              <p class="result" aria-live="polite">
-                @if (total().gain; as gain) {
-                  <span class="pill" [class]="tone(gain)" data-testid="home-gain">
-                    {{ signed(gain) }}@if (total().percent !== null) {&ngsp;· {{ percent(total().percent!) }}}
-                  </span>
-                } @else {
-                  <span class="pill flat" data-testid="home-gain">{{ euro(0) }}</span>
-                }
-                <span class="caption">{{ caption() }}</span>
-                <ui-info [text]="gainHelp()" />
-              </p>
-              <app-gain-curve [labels]="labels()" [series]="total().series" [format]="signed" />
-            }
+            <p class="total" data-testid="home-total">{{ euro(total().value) }}</p>
+            <p class="result" aria-live="polite">
+              @if (total().gain; as gain) {
+                <span class="pill" [class]="tone(gain)" data-testid="home-gain">
+                  {{ signed(gain) }}@if (total().percent !== null) {&ngsp;· {{ percent(total().percent!) }}}
+                </span>
+              } @else {
+                <span class="pill flat" data-testid="home-gain">{{ euro(0) }}</span>
+              }
+              <span class="caption">{{ caption() }}</span>
+              <ui-info [text]="gainHelp()" />
+            </p>
+            <app-gain-curve [labels]="labels()" [series]="total().series" [format]="signed" />
           </section>
 
           @if (stale()) {

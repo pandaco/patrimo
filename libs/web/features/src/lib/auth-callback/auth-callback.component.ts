@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '@patrimo/data-access';
+import { LoaderComponent } from '@patrimo/ui';
 
 @Component({
   selector: 'app-auth-callback',
   standalone: true,
-  template: `<div style="display:grid;place-items:center;min-height:100vh">
-    <p class="muted">Connexion en cours…</p>
-  </div>`,
+  imports: [LoaderComponent],
+  template: `<ui-loader text="Connexion en cours…" />`,
+  styles: `:host { display: grid; place-items: center; min-height: 100vh; color: var(--brand-ink); }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthCallbackComponent implements OnInit {

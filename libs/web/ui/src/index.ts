@@ -10,6 +10,8 @@ export * from './lib/kbd/kbd.component';
 export * from './lib/term/term.component';
 export * from './lib/tooltip/tip.directive';
 export * from './lib/tooltip/info.component';
+export * from './lib/loader/loader.component';
+export * from './lib/loader/progress-line.component';
 export * from './lib/asset-type/asset-type';
 export * from './lib/asset-type/asset-icon.component';
 export * from './lib/toast/toast.component';

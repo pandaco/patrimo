@@ -9,8 +9,21 @@
     <meta name="theme-color" content="#4338CA" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2" />
     <link rel="icon" type="image/x-icon" href="favicon.ico?v=2" />
+    <style>
+      /* Visible avant même le chargement de l'application, puis jusqu'à la première page. */
+      .boot {
+        display: grid; place-content: center; justify-items: center; gap: 16px; min-height: 100vh;
+        background: #F5F6FC; color: #4338CA; font: 500 15px/1.4 Geist, system-ui, sans-serif;
+      }
+      .boot::before {
+        content: ''; width: 34px; height: 34px;
+        border: 3.5px solid #D9D8FF; border-top-color: #4338CA; border-radius: 50%;
+        animation: boot-turn 0.8s linear infinite;
+      }
+      @keyframes boot-turn { to { transform: rotate(1turn); } }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root><div class="boot" role="status">Ouverture de Patrimo…</div></app-root>
   </body>
 </html>

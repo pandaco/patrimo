@@ -7,12 +7,13 @@ import {
   TransactionService, WealthOverviewService,
 } from '@patrimo/data-access';
 import {
-  AssetIconComponent, EntryDialogComponent, EnvGlyphComponent, EnvelopeDialogComponent, InfoComponent, formatPercentRaw,
+  AssetIconComponent, EntryDialogComponent, EnvGlyphComponent, EnvelopeDialogComponent, InfoComponent, ProgressLineComponent, formatPercentRaw,
 } from '@patrimo/ui';
 import { HouseholdService } from '../tax/household.service';
 import { taxPosition } from '../tax/tax-position';
 import { GainCurveComponent } from './gain-curve.component';
 import { HoldingPanelComponent } from './holding-panel.component';
+import { HomeLoadingComponent } from './home-loading.component';
 import { HomeReminder, homeReminders } from './home-reminders';
 import { WealthGroup, groupByAccount, groupByType, summarise } from './wealth-groups';
 
@@ -33,7 +34,7 @@ function storedGrouping(): Grouping {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [AssetIconComponent, EnvGlyphComponent, GainCurveComponent, HoldingPanelComponent, InfoComponent],
+  imports: [AssetIconComponent, EnvGlyphComponent, GainCurveComponent, HoldingPanelComponent, HomeLoadingComponent, InfoComponent, ProgressLineComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,7 +76,9 @@ export class HomeComponent {
 
   protected readonly state = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
     if (this.overview()) {
-      return !this.envelopes.loading() && this.envelopes.all().length === 0 ? 'empty' : 'ready';
+      if (this.envelopes.all().length > 0) return 'ready';
+      // Les montants peuvent arriver avant les comptes : ne pas montrer un tableau vide.
+      return this.envelopes.loading() ? 'loading' : 'empty';
     }
     return this.overviewService.error() ? 'error' : 'loading';
   });

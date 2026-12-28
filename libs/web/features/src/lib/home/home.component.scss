@@ -5,6 +5,7 @@
 .refreshing { opacity: 0.65; transition: opacity 160ms var(--ease-out); }
 
 .hero {
+  position: relative; overflow: hidden;
   --curve-surface: var(--brand-ink);
   padding: 20px 24px 14px;
   border-radius: var(--r-lg);
@@ -16,8 +17,6 @@
 .total { margin: 0; font-size: 42px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; }
 .result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 10px; }
 .caption, .result ui-info { color: var(--brand-glow); }
-.placeholder { height: 212px; }
-
 .pill {
   padding: 4px 11px; border: 0; border-radius: 8px;
   font-size: 15px; font-weight: 600;
