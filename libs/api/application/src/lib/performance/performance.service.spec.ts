@@ -75,7 +75,7 @@ describe('PerformanceService', () => {
   let transactionRepository: { findByUserId: jest.Mock };
   let etfRepository: { findAll: jest.Mock; findByIsin: jest.Mock };
   let preferencesRepository: { findByUserId: jest.Mock };
-  let priceService: { getHistorical: jest.Mock; getQuote: jest.Mock };
+  let priceService: { getHistorical: jest.Mock; getIntraday: jest.Mock; getQuote: jest.Mock };
   let envelopeRepository: { findByUserId: jest.Mock };
   let wealthSnapshotRepository: { findByUserId: jest.Mock; findLatestDate: jest.Mock; upsertForDate: jest.Mock };
 
@@ -88,6 +88,7 @@ describe('PerformanceService', () => {
     preferencesRepository = { findByUserId: jest.fn().mockResolvedValue(null) };
     priceService = {
       getHistorical: jest.fn().mockResolvedValue([]),
+      getIntraday: jest.fn().mockResolvedValue([]),
       getQuote: jest.fn().mockResolvedValue({ price: null }),
     };
     envelopeRepository = { findByUserId: jest.fn().mockResolvedValue([]) };
@@ -161,6 +162,63 @@ describe('PerformanceService', () => {
       expect(lines).toHaveLength(1);
       expect(lines[0]).toMatchObject({ isin: 'ISIN-ESE', assetType: 'stocks', value: 510, gain: 10, capital: [500, 500], unrealisedGain: 110 });
       expect(lines[0].series).toEqual([0, 10]);
+    });
+
+    describe('during the day', () => {
+      const at = (moment: string, close: number) => ({ time: new Date(`${moment}:00`).toISOString(), close });
+
+      beforeEach(() => {
+        jest.setSystemTime(new Date(2026, 11, 24, 18, 0));
+        envelopeRepository.findByUserId.mockResolvedValue([env({})]);
+        etfRepository.findAll.mockResolvedValue([etf({})]);
+        transactionRepository.findByUserId.mockResolvedValue([transaction({ date: new Date('2026-06-01'), quantity: 10, price: 40 })]);
+        mockHistory({ 'ISIN-ESE': daily('2026-12-21', [48, 49, 50, 51.5]) });
+        priceService.getIntraday.mockResolvedValue([
+          at('2026-12-23T16:00', 49.5), at('2026-12-24T09:00', 49), at('2026-12-24T09:05', 52),
+        ]);
+        priceService.getQuote.mockResolvedValue({ price: 51, prevClose: 50 });
+      });
+
+      it('follows the session from the last close to the live price', async () => {
+        const { labels, lines } = await service.getOverview('user-1', '1D');
+        expect(labels).toEqual(['2026-12-23', '2026-12-24T09:05', '2026-12-24T09:10', '2026-12-24T18:00']);
+        expect(lines[0]).toMatchObject({ value: 510, gain: 10, capital: [500, 500, 500, 500], series: [0, -10, 20, 10] });
+      });
+
+      it('ends on the same value and gain as with one point per day', async () => {
+        const detailed = (await service.getOverview('user-1', '3D')).lines[0];
+        priceService.getIntraday.mockResolvedValue([]);
+        const { labels, lines: [plain] } = await service.getOverview('user-1', '3D');
+        expect(labels.at(-1)).toBe('2026-12-24');
+        expect(detailed).toMatchObject({ value: plain.value, gain: plain.gain });
+      });
+
+      it('counts what was recorded after the last session', async () => {
+        jest.setSystemTime(new Date(2026, 11, 26, 11, 0));
+        transactionRepository.findByUserId.mockResolvedValue([
+          transaction({ date: new Date('2026-06-01'), quantity: 10, price: 40 }),
+          transaction({ type: 'DIVIDEND', amount: 7, date: new Date('2026-12-26') }),
+        ]);
+        const { labels, lines } = await service.getOverview('user-1', '1D');
+        expect(labels.at(-1)).toBe('2026-12-26T11:00');
+        expect(lines[0]).toMatchObject({ value: 510, gain: 17 });
+      });
+
+      it('compares with the index at the same moments', async () => {
+        const dto = await service.getMarketComparison('user-1', '1D');
+        expect(dto.labels).toHaveLength(4);
+        expect(dto.gain).toEqual([0, -10, 20, 10]);
+      });
+
+      it('asks nothing more on longer periods, nor for funds sold long ago', async () => {
+        await service.getOverview('user-1', '1M');
+        transactionRepository.findByUserId.mockResolvedValue([
+          transaction({ date: new Date('2026-06-01'), quantity: 10 }),
+          transaction({ type: 'SELL', date: new Date('2026-07-01'), quantity: 10 }),
+        ]);
+        await service.getOverview('user-1', '1D');
+        expect(priceService.getIntraday).not.toHaveBeenCalled();
+      });
     });
 
     it('keeps the uninvested cash on its own line, out of the percentage base', async () => {

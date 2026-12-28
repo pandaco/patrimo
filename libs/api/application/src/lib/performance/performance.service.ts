@@ -4,6 +4,7 @@ import { AssetTypeDto, DrawdownDto, EtfStatsDto, FeesYtdDto, MarketComparisonDto
 import { ENVELOPE_REPOSITORY, ETF_REPOSITORY, TRANSACTION_REPOSITORY, USER_PREFERENCES_REPOSITORY, WEALTH_SNAPSHOT_REPOSITORY } from '@patrimo/infrastructure';
 import { assetTypeOf, assetTypeOfEnvelope } from '../etfs/asset-type';
 import { PriceService } from '../market/price.service';
+import { INTRADAY_GRAINS, closesByMoment, intradayLabels } from './intraday-axis';
 
 const BOURSE_GLYPHS = new Set(['pea', 'peapme', 'cto', 'av', 'per', 'pee']);
 const LIVRET_GLYPHS = new Set(['livret']);
@@ -301,6 +302,25 @@ function measuredLine(
   };
 }
 
+interface TimeAxis {
+  /** Jours, ou jour d'ouverture puis minutes locales quand la courbe entre dans la journée. */
+  labels: string[];
+  intradayByIsin: Map<string, Map<string, number>>;
+}
+
+/** Fonds encore détenus ou échangés récemment : les seuls dont la journée peut changer la courbe. */
+function recentlyHeld(transactions: Transaction[], now: Date): Set<string> {
+  const quantities = new Map<string, number>();
+  const recent = new Set<string>();
+  for (const t of transactions) {
+    if (!t.etfIsin || (t.type !== 'BUY' && t.type !== 'SELL')) continue;
+    quantities.set(t.etfIsin, (quantities.get(t.etfIsin) ?? 0) + (t.type === 'BUY' ? t.quantity : -t.quantity));
+    if (now.getTime() - t.date.getTime() < 15 * 86_400_000) recent.add(t.etfIsin);
+  }
+  for (const [isin, quantity] of quantities) if (quantity > 1e-6) recent.add(isin);
+  return recent;
+}
+
 @Injectable()
 export class PerformanceService {
   constructor(
@@ -322,23 +342,54 @@ export class PerformanceService {
     isins: Iterable<string>,
     etfByIsin: Map<string, Etf>,
     days: number,
+    axis?: TimeAxis,
   ): Promise<Map<string, Map<string, number>>> {
-    const today = localDay(new Date());
     const closesByIsin = new Map<string, Map<string, number>>();
     await Promise.all(
       Array.from(isins).map(async isin => {
         const etf = etfByIsin.get(isin);
-        if (!etf) return;
-        const [history, quote] = await Promise.all([
-          this.priceService.getHistorical(isin, etf.ticker, days + 10),
-          this.priceService.getQuote(isin, etf.ticker).catch(() => null),
-        ]);
-        const closes = new Map(history.map(point => [point.date, point.close]));
-        if (quote?.price != null) closes.set(today, quote.price);
-        closesByIsin.set(isin, closes);
+        if (etf) closesByIsin.set(isin, await this.closesOf(etf, days, axis));
       }),
     );
     return closesByIsin;
+  }
+
+  private async closesOf(
+    { isin, ticker }: { isin: string; ticker: string }, days: number, axis?: TimeAxis,
+  ): Promise<Map<string, number>> {
+    const [history, quote] = await Promise.all([
+      this.priceService.getHistorical(isin, ticker, days + 10),
+      this.priceService.getQuote(isin, ticker).catch(() => null),
+    ]);
+    const moments = axis?.intradayByIsin.get(isin);
+    const closes  = new Map(history
+      // Une clôture n'est connue qu'en fin de journée : après l'ouverture, les cours du jour la remplacent.
+      .filter(point => !axis || !moments?.size || point.date <= axis.labels[0])
+      .map(point => [point.date, point.close]));
+    for (const [moment, close] of moments ?? []) closes.set(moment, close);
+    if (quote?.price != null) closes.set(axis?.labels.at(-1) ?? localDay(new Date()), quote.price);
+    return closes;
+  }
+
+  /** Dates de la courbe : dans la journée sur les périodes courtes, sinon une par jour ou par semaine. */
+  private async timeAxis(
+    period: PerformancePeriod, start: Date, now: Date, instruments: { isin: string; ticker: string }[],
+  ): Promise<TimeAxis> {
+    const labels = enumerateDates(start, now, LONG_PERIODS.includes(period));
+    const intradayByIsin = await this.intradayCloses(period, now, instruments);
+    const moments = intradayLabels(period, labels[0], intradayByIsin.values(), now);
+    return moments ? { labels: moments, intradayByIsin } : { labels, intradayByIsin: new Map() };
+  }
+
+  private async intradayCloses(
+    period: PerformancePeriod, now: Date, instruments: { isin: string; ticker: string }[],
+  ): Promise<Map<string, Map<string, number>>> {
+    const grain = INTRADAY_GRAINS[period];
+    if (!grain) return new Map();
+    return new Map(await Promise.all(instruments.map(async ({ isin, ticker }) => {
+      const points = await this.priceService.getIntraday(isin, ticker, grain.days, grain.interval);
+      return [isin, closesByMoment(points, grain.minutes, now)] as const;
+    })));
   }
 
   /** Last date a snapshot was persisted per user — avoids one upsert per chart load. */
@@ -697,8 +748,7 @@ export class PerformanceService {
    * aucun écran ne peut donc afficher un total différent d'un autre.
    */
   async getOverview(userId: string, period: PerformancePeriod): Promise<WealthOverviewDto> {
-    const now    = new Date();
-    const isLong = LONG_PERIODS.includes(period);
+    const now = new Date();
     const [envelopes, transactions, etfs] = await Promise.all([
       this.envelopeRepository.findByUserId(userId),
       this.transactionRepository.findByUserId(userId),
@@ -708,12 +758,14 @@ export class PerformanceService {
     const allDates     = transactions.map(t => t.date.getTime());
     const earliestDate = allDates.length > 0 ? new Date(Math.min(...allDates)) : undefined;
     const start        = computeStart(period, now, earliestDate);
-    const labels       = enumerateDates(start, now, isLong);
     const days         = Math.max(30, Math.ceil((now.getTime() - start.getTime()) / 86_400_000));
 
     const etfByIsin = new Map(etfs.map(e => [e.isin, e]));
     const held = new Set(transactions.flatMap(t => (t.etfIsin && (t.type === 'BUY' || t.type === 'SELL') ? [t.etfIsin] : [])));
-    const closesByIsin = await this.loadCloses(held, etfByIsin, days);
+    const recent = recentlyHeld(transactions, now);
+    const axis   = await this.timeAxis(period, start, now, etfs.filter(etf => recent.has(etf.isin)));
+    const { labels } = axis;
+    const closesByIsin = await this.loadCloses(held, etfByIsin, days, axis);
 
     const lines = envelopes.flatMap(envelope =>
       this.overviewLinesOf(envelope, transactions.filter(t => t.envelopeId === envelope.id), labels, etfByIsin, closesByIsin));
@@ -733,13 +785,13 @@ export class PerformanceService {
 
     const placed = labels.map((_, i) => securities.reduce((sum, line) => sum + (line.capital[i] ?? 0), 0));
 
-    const { name, benchmarkGain } = await this.benchmarkGainOf(userId, labels, placed);
+    const { name, benchmarkGain } = await this.benchmarkGainOf(userId, period, labels, placed);
     return { period, labels, gain, benchmarkGain, benchmarkName: name };
   }
 
   /** L'indice préféré, ou le MSCI World quand il est trop récent pour couvrir la période. */
   private async benchmarkGainOf(
-    userId: string, labels: string[], placed: number[],
+    userId: string, period: PerformancePeriod, labels: string[], placed: number[],
   ): Promise<{ name: string; benchmarkGain: number[] | null }> {
     const preferences = await this.preferencesRepository.findByUserId(userId);
     const preferred   = preferences?.benchmarkIsin ? await this.etfRepository.findByIsin(preferences.benchmarkIsin) : null;
@@ -747,16 +799,12 @@ export class PerformanceService {
       ...(preferred ? [{ isin: preferred.isin, ticker: preferred.ticker, name: preferred.index || preferred.name }] : []),
       { isin: DEFAULT_BENCHMARK_ISIN, ticker: DEFAULT_BENCHMARK_TICKER, name: DEFAULT_BENCHMARK_NAME },
     ];
-    const days = Math.max(30, Math.ceil((Date.now() - new Date(labels[0]).getTime()) / 86_400_000)) + 10;
-    const today = localDay(new Date());
+    const now  = new Date();
+    const days = Math.max(30, Math.ceil((now.getTime() - new Date(labels[0]).getTime()) / 86_400_000));
 
     for (const { isin, ticker, name } of candidates) {
-      const [history, quote] = await Promise.all([
-        this.priceService.getHistorical(isin, ticker, days),
-        this.priceService.getQuote(isin, ticker).catch(() => null),
-      ]);
-      const closes = new Map(history.map(point => [point.date, point.close]));
-      if (quote?.price != null) closes.set(today, quote.price);
+      const intradayByIsin = await this.intradayCloses(period, now, [{ isin, ticker }]);
+      const closes  = await this.closesOf({ isin, ticker }, days, { labels, intradayByIsin });
       const closeAt = closeWalker(closes);
 
       let units = 0;

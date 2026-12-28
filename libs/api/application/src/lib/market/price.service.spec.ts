@@ -14,7 +14,7 @@ describe('PriceService', () => {
 
   beforeEach(async () => {
     cache = { get: jest.fn(), set: jest.fn(), getQuote: jest.fn(), setQuote: jest.fn(), invalidate: jest.fn(), getHistory: jest.fn(), setHistory: jest.fn() } as unknown as jest.Mocked<PriceCacheService>;
-    provider = { fetch: jest.fn(), fetchMetadata: jest.fn(), fetchHistorical: jest.fn() } as unknown as jest.Mocked<YahooPriceProvider>;
+    provider = { fetch: jest.fn(), fetchMetadata: jest.fn(), fetchHistorical: jest.fn(), fetchIntraday: jest.fn() } as unknown as jest.Mocked<YahooPriceProvider>;
     justEtf = { fetchExposure: jest.fn() } as unknown as jest.Mocked<JustEtfProvider>;
 
     valuations = { findByIsin: jest.fn().mockResolvedValue([]), save: jest.fn() };
@@ -42,6 +42,32 @@ describe('PriceService', () => {
     ]);
     expect(provider.fetch).not.toHaveBeenCalled();
     expect(provider.fetchHistorical).not.toHaveBeenCalled();
+  });
+
+  it('keeps the prices of the day for five minutes, and renews the live price with them', async () => {
+    const points = [{ time: '2026-12-24T08:00:00.000Z', close: 35 }];
+    provider.fetchIntraday.mockResolvedValue(points);
+    provider.fetch.mockResolvedValue({ price: 35.1, prevClose: 34.9 });
+
+    expect(await service.getIntraday('FR0011550185', 'ESE', 7, '5m')).toEqual(points);
+    expect(cache.set).toHaveBeenCalledWith('history:ESE.PA:7:5m', points, 300);
+    expect(cache.setQuote).toHaveBeenCalledWith('ESE.PA', { price: 35.1, prevClose: 34.9 });
+
+    cache.get.mockResolvedValue(points);
+    await service.getIntraday('FR0011550185', 'ESE', 7, '5m');
+    expect(provider.fetchIntraday).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the last live price when the prices of the day are missing', async () => {
+    provider.fetchIntraday.mockResolvedValue([]);
+    expect(await service.getIntraday('FR0011550185', 'ESE', 7, '5m')).toEqual([]);
+    expect(provider.fetch).not.toHaveBeenCalled();
+  });
+
+  it('has no price during the day for a fund valued by hand', async () => {
+    valuations.findByIsin.mockResolvedValue([{ date: '2026-03-31', price: 100 }]);
+    expect(await service.getIntraday('FR0000000001', 'FCPR', 7, '5m')).toEqual([]);
+    expect(provider.fetchIntraday).not.toHaveBeenCalled();
   });
 
   it('reads the gold history from Frankfurt and its live price from Paris', async () => {

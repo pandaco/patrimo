@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { InstrumentValuationRepository } from '@patrimo/api-domain';
 import { INSTRUMENT_VALUATION_REPOSITORY } from '@patrimo/infrastructure';
 import { PriceCacheService, Quote } from './price-cache.service';
-import { HistoricalPoint, SymbolCandidate, YahooPriceProvider } from './yahoo-price.provider';
+import { HistoricalPoint, IntradayInterval, IntradayPoint, SymbolCandidate, YahooPriceProvider } from './yahoo-price.provider';
 import { toYahooHistorySymbol, toYahooSymbol } from './yahoo-symbol';
 
 import { JustEtfProvider } from './justetf.provider';
@@ -13,6 +13,9 @@ export interface SymbolSearchResult extends SymbolCandidate {
   /** Expense ratio in percent when Yahoo discloses it (mostly US-listed funds). */
   ter:      number | null;
 }
+
+/** Assez court pour suivre la séance, assez long pour ne pas solliciter Yahoo à chaque clic. */
+const INTRADAY_TTL_SECONDS = 5 * 60;
 
 @Injectable()
 export class PriceService {
@@ -107,6 +110,21 @@ export class PriceService {
     if (hit) return hit;
     const fresh = await this.provider.fetchHistorical(symbol, days, interval);
     if (fresh.length > 0) await this.cache.setHistory(symbol, days, fresh, interval);
+    return fresh;
+  }
+
+  /** Cours dans la journée ; vide pour un fonds valorisé à la main ou sans cotation. */
+  async getIntraday(isin: string, ticker: string, days: number, interval: IntradayInterval): Promise<IntradayPoint[]> {
+    if ((await this.valuations.findByIsin(isin)).length > 0) return [];
+    const symbol = toYahooSymbol(isin, ticker);
+    // Le préfixe `history:` fait vider ces cours avec les autres.
+    const key = `history:${symbol}:${days}:${interval}`;
+    const hit = await this.cache.get<IntradayPoint[]>(key);
+    if (hit) return hit;
+    const fresh = await this.provider.fetchIntraday(symbol, days, interval);
+    await this.cache.set(key, fresh, INTRADAY_TTL_SECONDS);
+    // Le cours du moment termine la courbe : plus vieux qu'elle, il la ferait revenir en arrière.
+    if (fresh.length > 0) await this.refresh(symbol);
     return fresh;
   }
 

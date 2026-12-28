@@ -58,7 +58,10 @@ export interface WealthLineDto {
 
 export interface WealthOverviewDto {
   period: PerformancePeriod;
-  /** ISO days shared by every line's `series`, today last. */
+  /**
+   * Dates shared by every line's `series`, the current one last. ISO days, except over 1D, 3D and
+   * 1W when prices are known during the day: the opening day, then local minutes (`YYYY-MM-DDTHH:mm`).
+   */
   labels: string[];
   lines: WealthLineDto[];
 }

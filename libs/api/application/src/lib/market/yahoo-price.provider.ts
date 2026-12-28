@@ -10,6 +10,14 @@ function pickNumber(record: unknown, key: string): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+export type IntradayInterval = '5m' | '15m' | '30m';
+
+export interface IntradayPoint {
+  /** Instant ISO. */
+  time:  string;
+  close: number;
+}
+
 export interface HistoricalPoint {
   /** ISO `YYYY-MM-DD`. */
   date:  string;
@@ -114,6 +122,24 @@ export class YahooPriceProvider {
       return out;
     } catch (err) {
       this.logger.warn(`Yahoo Finance search failed for "${query}": ${(err as Error).message}`);
+      return [];
+    }
+  }
+
+  /** Cours dans la journée, du plus ancien au plus récent. `time` est le début de l'intervalle. */
+  async fetchIntraday(symbol: string, days: number, interval: IntradayInterval): Promise<IntradayPoint[]> {
+    try {
+      const now = new Date();
+      const chart = await yahooFinance.chart(symbol, {
+        period1: new Date(now.getTime() - days * 24 * 60 * 60 * 1000),
+        period2: now,
+        interval,
+        includePrePost: false,
+      });
+      return (chart?.quotes ?? []).flatMap(({ date, close }) =>
+        typeof close === 'number' && Number.isFinite(close) ? [{ time: date.toISOString(), close }] : []);
+    } catch (err) {
+      this.logger.warn(`Yahoo Finance intraday failed for ${symbol}: ${(err as Error).message}`);
       return [];
     }
   }
