@@ -382,10 +382,13 @@ export class PerformanceService {
       for (const [isin, qty] of qtyByIsin) {
         if (qty <= 0) continue;
         const close = closeAt.get(isin)?.(label);
-        if (close !== undefined) value += qty * close;
         const buyQty  = buyQtyByIsin.get(isin) ?? 0;
         const buyCost = buyCostByIsin.get(isin) ?? 0;
-        if (buyQty > 0) cost += qty * (buyCost / buyQty);
+        const unitCost = buyQty > 0 ? buyCost / buyQty : undefined;
+        // Sans cours (support non coté, Yahoo muet), la position vaut son prix de revient.
+        const price = close ?? unitCost;
+        if (price !== undefined) value += qty * price;
+        if (unitCost !== undefined) cost += qty * unitCost;
       }
       portfolio.push(Number(value.toFixed(2)));
       invested.push(Number(cost.toFixed(2)));
@@ -770,8 +773,12 @@ export class PerformanceService {
     if (category !== 'bourse' && category !== 'livret') return null;
     const hasBuy = transactions.some(t => t.type === 'BUY');
 
+    // AV en fonds euros seul : sans achat ni valeur déclarée, ses mouvements sont
+    // la seule source de sa valeur (ADR 006).
+    const cashFunded = envelope.glyph === 'av' && !hasBuy && !(envelope.value > 0) && transactions.length > 0;
+
     if (category === 'bourse') {
-      if (hasBuy) {
+      if (hasBuy || cashFunded) {
         const etfBase  = this.buildEnvelopeEtfValueSeries(labels, transactions, closesByIsin);
         const etfFlows = this.buildEnvelopeInvestFlowDeltas(labels, transactions);
         const etfCost  = this.costBasisOf(transactions);

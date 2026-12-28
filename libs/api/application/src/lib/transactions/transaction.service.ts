@@ -171,6 +171,8 @@ export class TransactionService {
     const envelopeIds = new Map<string, string>();
     for (const envelope of userEnvelopes) envelopeIds.set(envelope.label.toLowerCase(), envelope.id);
     for (const envelope of userEnvelopes) envelopeIds.set(envelope.code.toLowerCase(), envelope.id);
+    // L'export écrit l'identifiant : un fichier exporté doit pouvoir être relu.
+    for (const envelope of userEnvelopes) envelopeIds.set(envelope.id.toLowerCase(), envelope.id);
     const isins = new Map<string, string>();
     for (const etf of allEtfs) isins.set(etf.ticker.toLowerCase(), etf.isin);
     for (const etf of allEtfs) isins.set(etf.isin.toLowerCase(), etf.isin);

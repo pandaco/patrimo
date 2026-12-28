@@ -87,7 +87,7 @@ export class EnvelopeService {
         if (t.type === 'WITHDRAWAL') return sum - t.amount;
         return sum;
       }, 0);
-      const valuation = this.valuate(txs, priceByIsin);
+      const valuation = this.valuate(envelope, txs, priceByIsin);
       // An envelope with no ETF position keeps its stored value: it may hold
       // manual / opaque assets (SCPI, gold, crypto, AV units) not modelled as
       // ETF transactions, which deriving would wrongly zero out.
@@ -100,12 +100,13 @@ export class EnvelopeService {
   /**
    * Derive an envelope's value / invested / cash from its own transactions,
    * or `null` when it never held an ETF (no BUY) so the caller keeps the
-   * stored value. Cash is the double-entry balance (deposits − withdrawals
+   * stored value — sauf une assurance vie sans valeur déclarée. Cash is the double-entry balance (deposits − withdrawals
    * − buys + sells + income), floored at 0: a buy not covered by a recorded
    * deposit is assumed funded externally rather than producing a phantom
    * negative balance — the common case for users who only log their buys.
    */
   private valuate(
+    envelope: Envelope,
     transactions: Transaction[],
     priceByIsin: Map<string, number>,
   ): { value: number; invested: number; cash: number } | null {
@@ -142,7 +143,9 @@ export class EnvelopeService {
       }
     }
 
-    if (!hasBuy) return null;
+    // AV en fonds euros seul : sans valeur déclarée, son solde est sa valeur (ADR 006).
+    const cashFunded = envelope.glyph === 'av' && !(envelope.value > 0) && transactions.length > 0;
+    if (!hasBuy && !cashFunded) return null;
 
     let securities = 0;
     let invested = 0;

@@ -3,9 +3,11 @@ import { PriceCacheService, Quote } from './price-cache.service';
 import { PriceService } from './price.service';
 import { YahooPriceProvider } from './yahoo-price.provider';
 import { JustEtfProvider } from './justetf.provider';
+import { INSTRUMENT_VALUATION_REPOSITORY } from '@patrimo/infrastructure';
 
 describe('PriceService', () => {
   let service: PriceService;
+  let valuations: { findByIsin: jest.Mock; save: jest.Mock };
   let cache: jest.Mocked<PriceCacheService>;
   let provider: jest.Mocked<YahooPriceProvider>;
   let justEtf: jest.Mocked<JustEtfProvider>;
@@ -15,16 +17,31 @@ describe('PriceService', () => {
     provider = { fetch: jest.fn(), fetchMetadata: jest.fn(), fetchHistorical: jest.fn() } as unknown as jest.Mocked<YahooPriceProvider>;
     justEtf = { fetchExposure: jest.fn() } as unknown as jest.Mocked<JustEtfProvider>;
 
+    valuations = { findByIsin: jest.fn().mockResolvedValue([]), save: jest.fn() };
+
     const mod = await Test.createTestingModule({
       providers: [
         PriceService,
         { provide: PriceCacheService,  useValue: cache    },
         { provide: YahooPriceProvider, useValue: provider },
         { provide: JustEtfProvider,    useValue: justEtf  },
+        { provide: INSTRUMENT_VALUATION_REPOSITORY, useValue: valuations },
       ],
     }).compile();
 
     service = mod.get(PriceService);
+  });
+
+  it('prices an unquoted fund from its manual valuations, never from Yahoo', async () => {
+    valuations.findByIsin.mockResolvedValue([{ date: '2026-03-31', price: 100 }, { date: '2026-09-30', price: 108 }]);
+
+    expect(await service.getQuote('FR0000000001', 'FCPR')).toEqual({ price: 108, prevClose: 108 });
+    expect(await service.getHistorical('FR0000000001', 'FCPR', 30)).toEqual([
+      { date: '2026-03-31', close: 100 },
+      { date: '2026-09-30', close: 108 },
+    ]);
+    expect(provider.fetch).not.toHaveBeenCalled();
+    expect(provider.fetchHistorical).not.toHaveBeenCalled();
   });
 
   it('returns the cached quote and does not touch Yahoo on a hit', async () => {

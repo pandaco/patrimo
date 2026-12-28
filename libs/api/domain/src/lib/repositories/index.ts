@@ -10,3 +10,4 @@ export * from './audit-log.repository';
 export * from './wealth-snapshot.repository';
 export * from './liability.repository';
 export * from './goal.repository';
+export * from './instrument-valuation.repository';

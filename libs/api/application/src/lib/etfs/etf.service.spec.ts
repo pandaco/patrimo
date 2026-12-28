@@ -45,7 +45,7 @@ describe('EtfService', () => {
     deleteByIsin: jest.Mock;
   };
   let transactionRepository: { findByUserId: jest.Mock };
-  let priceService: { getQuote: jest.Mock; searchSymbols: jest.Mock };
+  let priceService: { getQuote: jest.Mock; searchSymbols: jest.Mock; getValuations: jest.Mock; saveValuation: jest.Mock };
 
   beforeEach(async () => {
     etfRepository = {
@@ -58,6 +58,8 @@ describe('EtfService', () => {
     priceService = {
       getQuote: jest.fn().mockResolvedValue({ price: 540.2 }),
       searchSymbols: jest.fn().mockResolvedValue([]),
+      getValuations: jest.fn().mockResolvedValue([]),
+      saveValuation: jest.fn(),
     };
 
     const mod = await Test.createTestingModule({
@@ -96,6 +98,13 @@ describe('EtfService', () => {
 
       await expect(service.create(VALID_INPUT)).rejects.toBeInstanceOf(BadRequestException);
       expect(etfRepository.upsert).not.toHaveBeenCalled();
+    });
+
+    it('accepts an unquoted fund with its own value, without asking Yahoo', async () => {
+      await service.create({ ...VALID_INPUT, manualPrice: 100, manualPriceDate: '2026-09-30' });
+
+      expect(priceService.getQuote).not.toHaveBeenCalled();
+      expect(priceService.saveValuation).toHaveBeenCalledWith('IE00B5BMR087', '2026-09-30', 100);
     });
 
     it('defaults the optional metadata fields to empty strings', async () => {

@@ -44,6 +44,14 @@ export class EtfDialogComponent {
 
   protected readonly submitting = signal(false);
 
+  // ─── Support non coté (FCPR, private equity) ─────────────────────────────
+
+  protected readonly lastValuation = this.data?.etf?.valuation ?? null;
+  protected readonly unquoted = signal(!!this.data?.etf?.valuation);
+  protected readonly manualPrice = signal<number | null>(this.data?.etf?.valuation?.price ?? null);
+  protected readonly today = new Date().toISOString().slice(0, 10);
+  protected readonly manualPriceDate = signal(this.today);
+
   // ─── Yahoo search — disabled in edit mode (ISIN is locked) ───────────────
 
   protected readonly searchQuery   = signal('');
@@ -91,12 +99,21 @@ export class EtfDialogComponent {
   protected readonly isinValid = computed(() => ISIN_PATTERN.test(this.isin().trim().toUpperCase()));
   protected readonly canSave = computed(() => {
     const ter = this.ter();
+    const price = this.manualPrice();
     return (this.editing || this.isinValid())
-      && this.ticker().trim().length > 0
+      && (this.unquoted() ? price !== null && price > 0 : this.ticker().trim().length > 0)
       && this.name().trim().length > 0
       && ter !== null && ter >= 0 && ter <= 5
       && !this.submitting();
   });
+
+  private manualFields(): Partial<CreateEtfDto> {
+    const price = this.manualPrice();
+    if (!this.unquoted() || price === null) return {};
+    // En édition, une valeur inchangée n'ajoute pas de point à l'historique.
+    if (this.lastValuation?.price === price) return {};
+    return { manualPrice: price, manualPriceDate: this.manualPriceDate() };
+  }
 
   protected close(): void {
     this.dialogRef.close();
@@ -109,6 +126,7 @@ export class EtfDialogComponent {
     try {
       if (this.editing && this.editingIsin) {
         const payload: Partial<CreateEtfDto> = {
+          ...this.manualFields(),
           ticker:  this.ticker().trim().toUpperCase(),
           name:    this.name().trim(),
           ter:     this.ter() as number,
@@ -125,8 +143,10 @@ export class EtfDialogComponent {
         this.dialogRef.close(updated);
       } else {
         const input: CreateEtfDto = {
+          ...this.manualFields(),
           isin:    this.isin().trim().toUpperCase(),
-          ticker:  this.ticker().trim().toUpperCase(),
+          // Un support non coté n'a pas de ticker : son ISIN en tient lieu.
+          ticker:  (this.ticker().trim() || this.isin().trim()).toUpperCase(),
           name:    this.name().trim(),
           ter:     this.ter() as number,
           currency: this.currency(),

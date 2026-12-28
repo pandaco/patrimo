@@ -471,6 +471,21 @@ describe('PerformanceService', () => {
       expect(variation.envelopes[0].variation).toBe(0);
     });
 
+    it('values an AV holding only a fonds euros from its operations', async () => {
+      const labels = await captureVariationLabels();
+      envelopeRepository.findByUserId.mockResolvedValue([env({ id: 'env-1', glyph: 'av', value: 0 })]);
+      etfRepository.findAll.mockResolvedValue([]);
+      transactionRepository.findByUserId.mockResolvedValue([
+        transaction({ type: 'DEPOSIT', amount: 5000, etfIsin: null, envelopeId: 'env-1', date: new Date(labels[0] + 'T00:00:00Z') }),
+        transaction({ type: 'INTEREST', amount: 25, etfIsin: null, envelopeId: 'env-1', date: new Date(labels[15] + 'T00:00:00Z') }),
+      ]);
+
+      const variation = await service.getPeriodVariation('user-1', '1M');
+
+      expect(variation.total.value).toBe(5025);
+      expect(variation.total.variation).toBe(25);
+    });
+
     it('keeps the idle cash of a PEA outside the financial wealth', async () => {
       const labels = await captureVariationLabels();
       envelopeRepository.findByUserId.mockResolvedValue([env({ id: 'env-1', glyph: 'pea', value: 440 })]);

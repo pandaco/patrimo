@@ -21,6 +21,8 @@ export interface EtfDto {
   alloc: EtfAllocationDto;
   /** Geography/sector/currency breakdown, cached from Yahoo. Absent until first computed. */
   exposure?: EtfExposureBreakdownDto;
+  /** Dernière valeur liquidative saisie à la main ; absente pour un support coté. */
+  valuation?: { date: string; price: number };
 }
 
 /** One Yahoo Finance candidate returned by `GET /etfs/lookup?query=…`. */
@@ -57,6 +59,10 @@ export interface CreateEtfDto {
   distrib: string;
   pea: boolean;
   alloc: EtfAllocationDto;
+  /** Support sans cotation (FCPR, private equity…) : valeur liquidative saisie à la main. */
+  manualPrice?: number;
+  /** Date ISO de cette valeur ; aujourd'hui si absente. */
+  manualPriceDate?: string;
 }
 
 export interface EtfMetadataDto {

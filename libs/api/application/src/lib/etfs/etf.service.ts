@@ -32,7 +32,18 @@ export class EtfService {
 
   async list(): Promise<EtfDto[]> {
     const rows = await this.etfs.findAll();
-    return rows.map(toDto);
+    return Promise.all(rows.map(etf => this.withValuation(etf)));
+  }
+
+  private async withValuation(etf: Etf): Promise<EtfDto> {
+    const last = (await this.prices.getValuations(etf.isin)).at(-1);
+    return { ...toDto(etf), ...(last ? { valuation: last } : {}) };
+  }
+
+  private async saveManualPrice(isin: string, input: { manualPrice?: number; manualPriceDate?: string }): Promise<void> {
+    if (input.manualPrice === undefined) return;
+    const date = input.manualPriceDate ?? new Date().toISOString().slice(0, 10);
+    await this.prices.saveValuation(isin, date, input.manualPrice);
   }
 
   /** Yahoo free-text search (ISIN, ticker or name) feeding the add-ETF dialog. */
@@ -67,11 +78,14 @@ export class EtfService {
       throw new ConflictException(`ETF ${input.isin} already exists (${existing.ticker})`);
     }
 
-    const quote = await this.prices.getQuote(input.isin, input.ticker);
-    if (quote.price == null) {
-      throw new BadRequestException(
-        `Yahoo Finance returned no price for ${input.ticker} (${input.isin}) — check the ticker`,
-      );
+    // Un support non coté apporte sa propre valeur : rien à vérifier chez Yahoo.
+    if (input.manualPrice === undefined) {
+      const quote = await this.prices.getQuote(input.isin, input.ticker);
+      if (quote.price == null) {
+        throw new BadRequestException(
+          `Yahoo Finance returned no price for ${input.ticker} (${input.isin}) — check the ticker`,
+        );
+      }
     }
 
     const created = await this.etfs.upsert({
@@ -87,7 +101,8 @@ export class EtfService {
       pea: input.pea,
       alloc: input.alloc,
     });
-    return toDto(created);
+    await this.saveManualPrice(created.isin, input);
+    return this.withValuation(created);
   }
 
   async update(isin: string, input: UpdateEtfDtoBody): Promise<EtfDto> {
@@ -106,7 +121,8 @@ export class EtfService {
       pea:       input.pea      ?? existing.pea,
       alloc:     input.alloc    ?? existing.alloc,
     });
-    return toDto(updated);
+    await this.saveManualPrice(updated.isin, input);
+    return this.withValuation(updated);
   }
 
   /** Remove a catalog entry — refused while any of the user's transactions reference it. */

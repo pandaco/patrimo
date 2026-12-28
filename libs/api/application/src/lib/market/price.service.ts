@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import type { InstrumentValuationRepository } from '@patrimo/api-domain';
+import { INSTRUMENT_VALUATION_REPOSITORY } from '@patrimo/infrastructure';
 import { PriceCacheService, Quote } from './price-cache.service';
 import { HistoricalPoint, SymbolCandidate, YahooPriceProvider } from './yahoo-price.provider';
 import { toYahooSymbol } from './yahoo-symbol';
@@ -18,9 +20,26 @@ export class PriceService {
     private readonly cache:    PriceCacheService,
     private readonly provider: YahooPriceProvider,
     private readonly justEtf:  JustEtfProvider,
+    @Inject(INSTRUMENT_VALUATION_REPOSITORY) private readonly valuations: InstrumentValuationRepository,
   ) {}
 
+  /** Cours d'un support valorisé à la main, ou `null` s'il est coté. Sans variation du jour. */
+  private async manualQuote(isin: string): Promise<Quote | null> {
+    const last = (await this.valuations.findByIsin(isin)).at(-1);
+    return last ? { price: last.price, prevClose: last.price } : null;
+  }
+
+  async saveValuation(isin: string, date: string, price: number): Promise<void> {
+    await this.valuations.save(isin, { date, price });
+  }
+
+  async getValuations(isin: string) {
+    return this.valuations.findByIsin(isin);
+  }
+
   async getQuote(isin: string, ticker: string): Promise<Quote> {
+    const manual = await this.manualQuote(isin);
+    if (manual) return manual;
     const symbol = toYahooSymbol(isin, ticker);
     const hit   = await this.cache.getQuote(symbol);
     const quote = hit ?? await this.refresh(symbol);
@@ -41,7 +60,7 @@ export class PriceService {
 
   /** Bypass the cache, fetch a fresh quote from Yahoo and overwrite the cached entry. */
   async refreshQuote(isin: string, ticker: string): Promise<Quote> {
-    return this.refresh(toYahooSymbol(isin, ticker));
+    return (await this.manualQuote(isin)) ?? this.refresh(toYahooSymbol(isin, ticker));
   }
 
   async getMetadata(isin: string, ticker: string): Promise<Record<string, unknown> | null> {
@@ -79,6 +98,10 @@ export class PriceService {
 
   /** Close history for the last `days` days. Cached in Redis 24 h. */
   async getHistorical(isin: string, ticker: string, days: number, interval: '1d' | '1wk' = '1d'): Promise<HistoricalPoint[]> {
+    // Toutes les valeurs saisies, même antérieures à la fenêtre : les séries
+    // reportent la dernière connue.
+    const manual = await this.valuations.findByIsin(isin);
+    if (manual.length > 0) return manual.map(({ date, price }) => ({ date, close: price }));
     const symbol = toYahooSymbol(isin, ticker);
     const hit = await this.cache.getHistory(symbol, days, interval);
     if (hit) return hit;

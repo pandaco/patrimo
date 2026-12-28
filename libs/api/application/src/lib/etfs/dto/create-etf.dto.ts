@@ -1,5 +1,6 @@
 import {
   IsBoolean,
+  IsDateString,
   IsIn,
   IsNumber,
   IsOptional,
@@ -56,4 +57,13 @@ export class CreateEtfDtoBody implements CreateEtfDto {
 
   @IsIn(['Core', 'Satellite', 'Obligations', 'Matières premières'])
   alloc!: EtfAllocationDto;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0.000001)
+  manualPrice?: number;
+
+  @IsOptional()
+  @IsDateString({ strict: true })
+  manualPriceDate?: string;
 }
