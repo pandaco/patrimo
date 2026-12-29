@@ -21,7 +21,7 @@
   </div>
 
   @if (query().trim().length > 0 && query().trim().length < 2) {
-    <div class="search-hint">Tape au moins 2 caractères…</div>
+    <div class="search-hint">Au moins 2 caractères…</div>
   } @else if (query().trim().length >= 2 && results().length === 0) {
     <div class="search-hint">Aucun résultat pour « {{ query().trim() }} »</div>
   } @else if (results().length > 0) {

@@ -21,7 +21,7 @@ const MARGIN = 2;
         <label>Rendement par an <span><input type="number" min="0" max="15" step="0.5" inputmode="decimal" [ngModel]="rate()" (ngModelChange)="rate.set($event)" /> %</span></label>
       </div>
       @if (result(); as r) {
-        <p class="answer">Tu aurais environ <b data-testid="future-value">{{ money.euro(r.value) }}</b></p>
+        <p class="answer">Environ <b data-testid="future-value">{{ money.euro(r.value) }}</b></p>
         <p class="muted">Entre {{ money.euro(r.low) }} et {{ money.euro(r.high) }}, si le rendement est de {{ r.lowRate }} ou de {{ r.highRate }} % par an.</p>
         <ul>
           @for (step of r.steps; track step.year) {
@@ -32,7 +32,7 @@ const MARGIN = 2;
             </li>
           }
         </ul>
-        <p class="legend muted"><span class="key paid" aria-hidden="true"></span>Ce que tu as aujourd’hui et verseras <span class="key gain" aria-hidden="true"></span>Ce que ça rapporterait</p>
+        <p class="legend muted"><span class="key paid" aria-hidden="true"></span>Argent d’aujourd’hui et versements à venir <span class="key gain" aria-hidden="true"></span>Ce que ça rapporterait</p>
       }
     </section>
   `,

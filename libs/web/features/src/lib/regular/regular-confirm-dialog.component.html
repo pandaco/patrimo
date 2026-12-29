@@ -3,7 +3,7 @@
     <h2 id="confirm-regular-title">Opérations à confirmer</h2>
     <button type="button" class="btn icon ghost" (click)="close()" aria-label="Fermer"><app-ico name="close" /></button>
   </header>
-  <p class="hint">Compare avec ton courtier, corrige au besoin. Décoche ce qui n’a pas eu lieu.</p>
+  <p class="hint">Comparer avec le courtier, corriger au besoin. Décocher ce qui n’a pas eu lieu.</p>
 
   <ul>
     @for (row of rows(); track row.occurrence.id; let index = $index) {
@@ -24,7 +24,7 @@
             } @else {
               <label>{{ row.occurrence.series.type === 'INTEREST' ? 'Montant reçu (€)' : 'Montant (€)' }}
                 <input type="number" inputmode="decimal" min="0" step="any" [name]="'amount-' + index" data-testid="regular-amount" [ngModel]="row.amount" (ngModelChange)="change(row, { amount: $event })" />
-                @if (row.occurrence.series.type === 'INTEREST') { <small>Vide : je te le redemanderai.</small> }
+                @if (row.occurrence.series.type === 'INTEREST') { <small>Vide : redemandé plus tard.</small> }
               </label>
             }
             @if (row.occurrence.series.type === 'BUY') {

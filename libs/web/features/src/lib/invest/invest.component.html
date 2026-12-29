@@ -4,20 +4,20 @@
   @if (loading()) {
     <p class="muted">Chargement…</p>
   } @else if (accounts().length === 0) {
-    <section class="card"><p>Ajoute d’abord un PEA, une assurance vie ou un compte-titres.</p></section>
+    <section class="card"><p>Ajouter d’abord un PEA, une assurance vie ou un compte-titres.</p></section>
   } @else if (asking()) {
     <app-split-wizard [accounts]="accounts()" [funds]="funds()" [saved]="targets()" [firstTime]="firstTime()" [initialAmount]="amount() || month.target()"
       [saving]="saving()" [cancellable]="targets().length > 0" (completed)="save($event)" (cancelled)="editing.set(false)" />
   } @else {
     <section class="card ask">
-      <label>Je veux investir
+      <label>Montant à investir
         <span class="input"><input type="number" inputmode="decimal" min="0" step="50" placeholder="0" [ngModel]="amount()" (ngModelChange)="setAmount($event)" data-testid="invest-amount" /> €</span>
       </label>
-      <button type="button" class="btn" (click)="editing.set(true)" data-testid="invest-edit">Changer ma répartition</button>
+      <button type="button" class="btn" (click)="editing.set(true)" data-testid="invest-edit">Changer la répartition</button>
       @if (month.target() > 0 && month.placed() + month.upcoming() >= 1) {
         <p class="muted" data-testid="invest-month">
           @if (month.left() >= 1 || month.upcoming() >= 1) {
-            Sur les {{ money.euro(month.target()) }} prévus ce mois-ci : {{ money.euro(month.placed()) }} déjà placés@if (month.upcoming() >= 1) {, {{ money.euro(month.upcoming()) }} réservés à tes opérations régulières}.
+            Sur les {{ money.euro(month.target()) }} prévus ce mois-ci : {{ money.euro(month.placed()) }} déjà placés@if (month.upcoming() >= 1) {, {{ money.euro(month.upcoming()) }} réservés aux opérations régulières}.
           } @else { <b>C’est fait pour ce mois-ci</b> : {{ money.euro(month.placed()) }} placés, pour {{ money.euro(month.target()) }} prévus. }
         </p>
         @if (!amount()) {
@@ -29,12 +29,12 @@
     @for (item of againstSplit(); track item.key) {
       <section class="notice against" data-testid="invest-against-split">
         <p>
-          <b>Ton achat mensuel t’éloigne de ta répartition.</b>
+          <b>L’achat mensuel s’éloigne de la répartition choisie.</b>
           {{ fundName(item.isin) }} pèse {{ money.share(item.share) }} du compte {{ labelOf(item.accountId) }}, pour {{ money.share(item.target) }} visés.
           @if (item.late; as late) { Le plus en retard : {{ fundName(late.isin) }}, {{ money.share(late.share) }} pour {{ money.share(late.target) }}. }
         </p>
         <div>
-          <button type="button" class="btn" (click)="editing.set(true)">Changer ma répartition</button>
+          <button type="button" class="btn" (click)="editing.set(true)">Changer la répartition</button>
           <button type="button" class="btn ghost" (click)="keep(item)">Garder ainsi</button>
         </div>
       </section>
@@ -43,7 +43,7 @@
     @if (proposals().length > 1) {
       <section class="proposals" data-testid="invest-proposals">
         <h2>Deux propositions
-          <ui-info text="Rattraper : d’abord le compte en retard. Partager : selon tes pourcentages." />
+          <ui-info text="Rattraper : d’abord le compte en retard. Partager : selon les pourcentages choisis." />
         </h2>
         <div class="choices" role="group" aria-label="Choisir une proposition">
           @for (item of proposals(); track item.approach) {
@@ -71,7 +71,7 @@
               </div>
               <div class="buy"><b>{{ money.cents(step.deposit) }}</b></div>
               @if (done().has(step.depositKey)) { <p class="noted">Noté</p> }
-              @else { <button type="button" class="btn" (click)="recordDeposit(step.depositKey, step.id, step.deposit)">J’ai versé</button> }
+              @else { <button type="button" class="btn" (click)="recordDeposit(step.depositKey, step.id, step.deposit)">Versement fait</button> }
             </li>
           }
           @for (order of step.orders; track order.isin) {
@@ -90,7 +90,7 @@
                   <small>{{ money.cents(order.cost) }}</small>
                 </div>
                 @if (done().has(order.key)) { <p class="noted">Noté</p> }
-                @else { <button type="button" class="btn" (click)="recordOrder(order.key, step.id, order)" [attr.aria-label]="'J’ai acheté ' + order.name">J’ai acheté</button> }
+                @else { <button type="button" class="btn" (click)="recordOrder(order.key, step.id, order)" [attr.aria-label]="'Achat fait : ' + order.name">Achat fait</button> }
               } @else {
                 <p class="none">{{ !order.allowed ? 'Pas possible dans un PEA' : order.price <= 0 ? 'Cours inconnu' : 'Rien à acheter' }}</p>
               }
@@ -101,7 +101,7 @@
           <p class="muted">Achats {{ money.cents(step.spent) }}, frais estimés {{ money.cents(step.fees) }}@if (step.left >= 1) {, reste {{ money.cents(step.left) }} : un PEA n’achète que des parts entières}.</p>
         }
         @if (step.room !== null) {
-          <p class="notice" role="note">Il ne te reste que {{ money.euro(step.room) }} à verser sur ce compte avant le plafond.</p>
+          <p class="notice" role="note">Plus que {{ money.euro(step.room) }} à verser sur ce compte avant le plafond.</p>
         }
       </section>
     }
@@ -110,7 +110,7 @@
       <p class="muted" data-testid="invest-waiting">Rien pour {{ labelOf(item.id) }} cette fois : {{ rate(item.share) }} aujourd’hui, {{ rate(item.target) }} visés.</p>
     }
     @if (steps().length > 0) {
-      <p class="muted">{{ finished() ? 'Tout est noté. À la prochaine fois !' : 'Patrimo applique ta répartition, ce n’est pas un conseil. Les ordres se passent chez ton courtier : reviens ensuite les noter ici.' }}</p>
+      <p class="muted">{{ finished() ? 'Tout est noté. À la prochaine fois !' : 'Patrimo applique la répartition choisie, ce n’est pas un conseil. Les ordres se passent chez le courtier, puis se notent ici.' }}</p>
     }
   }
 </div>

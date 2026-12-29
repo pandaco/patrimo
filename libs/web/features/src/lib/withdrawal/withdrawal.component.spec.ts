@@ -54,7 +54,7 @@ describe('WithdrawalComponent', () => {
   });
 
   it('warns that a withdrawal closes a young PEA, then shows the pro rata after five years', () => {
-    expect(text('withdrawal-result')).toContain('un retrait ferme ton PEA');
+    expect(text('withdrawal-result')).toContain('un retrait ferme le PEA');
     // Tout sort : 20 000 € de gains à 31,4 %.
     expect(text('withdrawal-net')).toBe('93720.00 €');
 

@@ -39,7 +39,7 @@
   }
 
   @for (account of unfunded(); track account.id) {
-    <p class="notice" role="note" data-testid="unfunded">{{ account.label }} : il manque {{ formatEuro(account.missing) }} de versements pour couvrir tes achats.</p>
+    <p class="notice" role="note" data-testid="unfunded">{{ account.label }} : il manque {{ formatEuro(account.missing) }} de versements pour couvrir les achats.</p>
   }
 
   <section class="card">
@@ -60,7 +60,7 @@
               <td class="account">@if (env) { <span><ui-env-glyph [env]="env" [size]="22" />{{ env.label }}</span> }</td>
               <td class="amount" [class.gain]="isIncome(transaction.type)">{{ isIncome(transaction.type) ? '+' : '' }}{{ formatEuro(transaction.amount) }}</td>
               <td class="actions">
-                @if (transaction.transferId) { <span class="transfer" title="Virement entre deux de tes comptes : le supprimer retire les deux lignes.">⇄</span> }
+                @if (transaction.transferId) { <span class="transfer" title="Virement entre deux comptes : le supprimer retire les deux lignes.">⇄</span> }
                 @else { <button type="button" class="btn icon ghost" (click)="openEditTx(transaction)" aria-label="Modifier l'opération" title="Modifier"><app-ico name="edit" /></button> }
                 <button type="button" class="btn icon ghost danger" (click)="deleteTx(transaction)" aria-label="Supprimer l'opération" title="Supprimer"><app-ico name="close" /></button>
               </td>

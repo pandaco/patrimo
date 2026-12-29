@@ -23,14 +23,14 @@
   @if (account(); as envelope) {
     <app-contributions class="contributions" [glyph]="envelope.glyph" [contributions]="envelope.contributions" data-testid="contributions" />
 
-    <h3>Si tu retires tout @if (envelope.position.net === null && envelope.position.note && !envelope.position.missing) { <ui-info [text]="envelope.position.note" /> }</h3>
+    <h3>En cas de retrait total @if (envelope.position.net === null && envelope.position.note && !envelope.position.missing) { <ui-info [text]="envelope.position.note" /> }</h3>
     @if (envelope.position.missing) {
       <p class="notice">{{ envelope.position.note }}</p>
       <button type="button" class="btn primary" (click)="edit.emit()">Compléter</button>
     } @else {
       <dl>
         @if (envelope.position.net !== null) {
-          <div><dt>Il te reste</dt><dd><button app-explained class="figure" (click)="explain.tax(envelope)">{{ euro(envelope.position.net) }}</button></dd></div>
+          <div><dt>Reste après impôt</dt><dd><button app-explained class="figure" (click)="explain.tax(envelope)">{{ euro(envelope.position.net) }}</button></dd></div>
           <div><dt>Impôt estimé</dt><dd><button app-explained class="figure" (click)="explain.tax(envelope)" data-testid="holding-panel-tax">{{ euro(envelope.position.tax ?? 0) }}</button></dd></div>
         }
         @if (nextDate(); as date) {
@@ -39,8 +39,8 @@
           <div><dt>Retrait</dt><dd>{{ envelope.position.availability }}</dd></div>
         }
       </dl>
-      @if (closesPlan()) { <p class="notice" role="note">Avant cette date, un retrait ferme ton PEA.</p> }
-      @if (envelope.position.inconsistent) { <p class="notice" role="note">La valeur est loin de ce que tu as versé : vérifie le compte.</p> }
+      @if (closesPlan()) { <p class="notice" role="note">Avant cette date, un retrait ferme le PEA.</p> }
+      @if (envelope.position.inconsistent) { <p class="notice" role="note">La valeur est loin du total versé : compte à vérifier.</p> }
       @if (canSimulate()) {
         <a class="btn simulate" routerLink="/withdrawal" [queryParams]="{ account: envelope.id }" data-testid="holding-panel-withdrawal">Simuler un retrait</a>
       }

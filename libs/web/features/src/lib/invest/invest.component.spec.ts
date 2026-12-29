@@ -122,7 +122,7 @@ describe('InvestComponent', () => {
     });
 
     it('keeps the amount while its own operations are being noted', async () => {
-      press('J’ai versé');
+      press('Versement fait');
       closed.next('saved');
       await show(noted('pea', 'BUY', 150));
       expect(amount()).toBe('200');
@@ -135,7 +135,7 @@ describe('InvestComponent', () => {
   });
 
   it('opens the usual entry form, already filled, and keeps the proposal once something is noted', () => {
-    press('J’ai versé');
+    press('Versement fait');
     expect(open.mock.calls[0][1].data).toMatchObject({ choice: 'cash', envelopeId: 'pea' });
     // Le versement est enregistré : la valeur du compte change avant que la fenêtre se ferme.
     lines.set([line('pea', 'ESE', 900), line('pea', 'EM', 100), line('pea', null, 150), line('av', null, 500)]);
@@ -144,12 +144,12 @@ describe('InvestComponent', () => {
     expect(all('[data-testid="invest-plan"] h2')).toEqual(['PEA 190 €', 'Assurance vie 10 €']);
     expect(all('.noted')).toEqual(['Noté']);
 
-    press('J’ai acheté');
+    press('Achat fait');
     expect(open.mock.calls[1][1].data).toEqual({ choice: 'buy', envelopeId: 'pea', etfIsin: 'EM', quantity: 19 });
   });
 
   it('starts over with fresh values when the amount changes', () => {
-    press('J’ai versé');
+    press('Versement fait');
     closed.next('saved');
     fixture.componentInstance['setAmount'](300);
     fixture.detectChanges();
@@ -175,7 +175,7 @@ describe('InvestComponent', () => {
   });
 
   it('marks the payment as noted too when the purchase came with it', () => {
-    button('J’ai acheté').click();
+    button('Achat fait').click();
     closed.next('saved-with-deposit');
     fixture.detectChanges();
     expect(root().querySelector('[data-testid="invest-deposit"] .noted')).not.toBeNull();

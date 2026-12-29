@@ -26,13 +26,13 @@ export function withdrawalSteps(account: WithdrawalAccount, withdrawal: Withdraw
   const lost = account.value < account.contributed;
   const steps: CalculationStep[] = [
     { label: 'Valeur du compte', detail: estimated ? 'estimée, sans nouveau versement' : undefined, amount: money.cents(account.value) },
-    { label: 'Tes versements', amount: withSign(-account.contributed, money.cents) },
+    { label: 'Versements', amount: withSign(-account.contributed, money.cents) },
     lost
       ? { label: 'Moins-value dans le compte', detail: 'rien à imposer', amount: withSign(account.value - account.contributed, money.cents), kind: 'sum' }
       : { label: 'Plus-value dans le compte', detail: `${share(gainShare)} de sa valeur`, amount: money.cents(account.value * gainShare), kind: 'sum' },
   ];
   if (gross < account.value && !lost) {
-    steps.push({ label: 'Plus-value dans ton retrait', detail: `${share(gainShare)} × ${money.euro(gross)}`, amount: money.cents(gain), kind: 'sum' });
+    steps.push({ label: 'Plus-value dans le retrait', detail: `${share(gainShare)} × ${money.euro(gross)}`, amount: money.cents(gain), kind: 'sum' });
   }
   if (allowanceUsed > 0) {
     steps.push({
@@ -62,7 +62,7 @@ export function accountTaxCalculation(
     ? [
       { label: 'Valeur du compte', amount: money.cents(account.value) },
       ...(securities.cash >= 0.01 ? [{ label: 'Espèces', detail: 'pas imposées', amount: withSign(-securities.cash, money.cents) }] : []),
-      { label: 'Ce que t’ont coûté tes fonds', detail: 'frais compris', amount: withSign(-securities.cost, money.cents) },
+      { label: 'Prix payé pour les fonds', detail: 'frais compris', amount: withSign(-securities.cost, money.cents) },
       securities.gain < 0
         ? { label: 'Moins-value', detail: 'rien à imposer', amount: withSign(securities.gain, money.cents), kind: 'sum' as const }
         : { label: 'Plus-value', amount: money.cents(securities.gain), kind: 'sum' as const },
@@ -77,10 +77,10 @@ export function accountTaxCalculation(
       ];
 
   return {
-    title: 'Si tu retirais tout aujourd’hui', subtitle: account.label,
+    title: 'En cas de retrait total aujourd’hui', subtitle: account.label,
     blocks: [{ steps: [
       ...steps.map(step => (step.kind === 'total' ? { ...step, kind: 'sum' as const } : step)),
-      { label: 'Il te reste', detail: `${money.cents(account.value)} − ${money.cents(tax)}`, amount: money.cents(net), kind: 'total' },
+      { label: 'Reste après impôt', detail: `${money.cents(account.value)} − ${money.cents(tax)}`, amount: money.cents(net), kind: 'total' },
     ] }],
     note: [note, 'C’est une estimation.'].filter(Boolean).join(' '),
   };
@@ -90,13 +90,13 @@ export function accountTaxCalculation(
 export function yearlyTaxCalculation(year: number, estimate: TaxEstimate, money: Money): Calculation {
   const base = estimate.taxableRealizedYtd;
   return {
-    title: `Ton impôt sur ${year}`, subtitle: 'Ventes de ton compte-titres',
+    title: `Impôt sur ${year}`, subtitle: 'Ventes du compte-titres',
     blocks: [{ steps: [
-      { label: 'Plus-value sur tes ventes', detail: 'prix de vente moins prix d’achat, frais compris', amount: money.cents(base), kind: 'sum' },
+      { label: 'Plus-value sur les ventes', detail: 'prix de vente moins prix d’achat, frais compris', amount: money.cents(base), kind: 'sum' },
       taxStep({ kind: 'income', rate: INCOME_TAX_RATE, base, amount: estimate.incomeTax }, money),
       taxStep({ kind: 'social', rate: socialRate('cto', year), base, amount: estimate.socialTax }, money),
       { label: 'Impôt à prévoir', amount: money.cents(estimate.pfuTotal), kind: 'total' },
     ] }],
-    note: 'Une vente dans un PEA ou une assurance vie n’est pas imposée tant que tu ne retires pas. Intérêts et dividendes non compris : vérifie avec le relevé fiscal de ta banque.',
+    note: 'Une vente dans un PEA ou une assurance vie n’est pas imposée avant un retrait. Intérêts et dividendes non compris : à vérifier avec le relevé fiscal de la banque.',
   };
 }

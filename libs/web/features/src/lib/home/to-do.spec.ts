@@ -40,7 +40,7 @@ describe('toDoList', () => {
 
     it('counts the regular operations still to come, whose money already has a use', () => {
       expect(list({ month: month(750, 100, 476) })[0]).toMatchObject({
-        text: '174 € encore à investir ce mois-ci', detail: '100 € déjà placés et 476 € réservés à tes opérations régulières, sur les 750 € prévus.',
+        text: '174 € encore à investir ce mois-ci', detail: '100 € déjà placés et 476 € réservés aux opérations régulières, sur les 750 € prévus.',
       });
     });
 
@@ -81,8 +81,8 @@ describe('toDoList', () => {
   describe('tax deadlines', () => {
     it('says how long to wait before a withdrawal costs less', () => {
       const [pea] = list({ accounts: [account({ id: 'pea', label: 'PEA', glyph: 'pea', openedAt: '2021-08-01' })] });
-      expect(pea).toMatchObject({ id: 'milestone-pea', detail: 'Le 1er août 2026, un retrait ne fermera plus ton plan.' });
-      expect(pea.text).toMatch(/^PEA : attends encore \d+ jours pour retirer$/);
+      expect(pea).toMatchObject({ id: 'milestone-pea', detail: 'Le 1er août 2026, un retrait ne fermera plus le plan.' });
+      expect(pea.text).toMatch(/^PEA : encore \d+ jours à attendre avant un retrait$/);
     });
 
     it('speaks of the allowance at the end of the year, only when it would serve', () => {
@@ -103,7 +103,7 @@ describe('toDoList', () => {
 
     it('asks for the tax return in spring', () => {
       const cto = account({ id: 'cto', glyph: 'cto' });
-      expect(list({ accounts: [cto] }, new Date(2026, 4, 2))[0]).toMatchObject({ text: 'Déclare tes revenus de 2025', action: 'done' });
+      expect(list({ accounts: [cto] }, new Date(2026, 4, 2))[0]).toMatchObject({ text: 'Revenus de 2025 à déclarer', action: 'done' });
       expect(ids({ accounts: [cto] })).toEqual([]);
     });
   });

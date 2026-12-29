@@ -112,10 +112,10 @@ export class RegularConfirmDialogComponent {
     for (const row of rows) {
       const { series } = row.occurrence;
       const name = this.regular.title(series);
-      if (!row.date || row.date > this.today) return `${name} : choisis une date passée ou celle d’aujourd’hui.`;
-      if (series.type === 'BUY' && !((row.price ?? 0) > 0)) return `${name} : indique le prix d’une part.`;
-      if (!(this.cost(row) > 0) && series.type === 'BUY') return `${name} : indique la quantité ou le montant.`;
-      if (series.type !== 'BUY' && !((row.amount ?? 0) > 0)) return `${name} : indique le montant.`;
+      if (!row.date || row.date > this.today) return `${name} : choisir une date passée ou celle d’aujourd’hui.`;
+      if (series.type === 'BUY' && !((row.price ?? 0) > 0)) return `${name} : indiquer le prix d’une part.`;
+      if (!(this.cost(row) > 0) && series.type === 'BUY') return `${name} : indiquer la quantité ou le montant.`;
+      if (series.type !== 'BUY' && !((row.amount ?? 0) > 0)) return `${name} : indiquer le montant.`;
     }
     return null;
   }
@@ -124,7 +124,7 @@ export class RegularConfirmDialogComponent {
     if (this.submitting()) return;
     const waiting = this.rows().filter(row => row.included && isWaiting(row));
     const included = this.rows().filter(row => row.included && !isWaiting(row));
-    const problem = included.length === 0 && waiting.length > 0 ? 'Indique le montant des intérêts.' : this.problem(included);
+    const problem = included.length === 0 && waiting.length > 0 ? 'Indiquer le montant des intérêts.' : this.problem(included);
     this.error.set(problem);
     if (problem) return;
 
@@ -148,7 +148,7 @@ export class RegularConfirmDialogComponent {
       this.toast.success(waiting.length > 0 ? `${message} Les intérêts restent à confirmer.` : message);
       this.close();
     } catch {
-      this.error.set('L’enregistrement s’est arrêté. Ce qui reste ici n’est pas encore noté : réessaie.');
+      this.error.set('L’enregistrement s’est arrêté. Ce qui reste ici n’est pas encore noté : réessayer.');
     } finally {
       this.submitting.set(false);
     }

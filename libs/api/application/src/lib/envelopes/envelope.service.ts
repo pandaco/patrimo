@@ -173,7 +173,7 @@ export class EnvelopeService {
     // Le code est unique par utilisateur : on le dit clairement plutôt que de renvoyer une erreur 500.
     const existing = await this.envelopes.findByUserId(userId);
     if (existing.some(envelope => envelope.code === input.code)) {
-      throw new ConflictException(`Un compte « ${input.code} » existe déjà : choisis un autre code.`);
+      throw new ConflictException(`Un compte « ${input.code} » existe déjà : choisir un autre code.`);
     }
     const created = await this.envelopes.create({
       userId,

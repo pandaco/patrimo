@@ -5,7 +5,7 @@
   @let current = step();
   @switch (current.kind) {
     @case ('accounts') {
-      <h2 #heading tabindex="-1">Sur quels comptes veux-tu investir ?</h2>
+      <h2 #heading tabindex="-1">Sur quels comptes investir ?</h2>
       <ul class="accounts">
         @for (item of accounts(); track item.id) {
           <li>
@@ -36,7 +36,7 @@
       </select>
     }
     @case ('amount') {
-      <h2 #heading tabindex="-1">Combien veux-tu investir cette fois ?</h2>
+      <h2 #heading tabindex="-1">Combien investir cette fois ?</h2>
       <label class="amount"><span class="sr-only">Montant</span>
         <input type="number" inputmode="decimal" min="0" step="any" data-testid="wizard-amount" [ngModel]="amount()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="amount.set($event)" /> €
       </label>

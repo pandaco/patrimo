@@ -27,13 +27,13 @@ describe('periodGain', () => {
 
   it('lays out the value, the start, the payments and the gain of an account', () => {
     expect(read(periodGain(asked([fund, pocket]), money, now))).toEqual([
-      'Valeur aujourd’hui 1612.34 €', 'Valeur au 1er janvier − 1300.00 €', 'Tes versements − 200.00 €', 'Ta plus-value + 112.34 €',
+      'Valeur aujourd’hui 1612.34 €', 'Valeur au 1er janvier − 1300.00 €', 'Versements − 200.00 €', 'Plus-value + 112.34 €',
     ]);
   });
 
   it('speaks of purchases and dividends for a fund alone', () => {
     expect(read(periodGain(asked([fund], false), money, now))).toEqual([
-      'Valeur aujourd’hui 1600.34 €', 'Valeur au 1er janvier − 1000.00 €', 'Tes achats − 500.00 €', 'Dividendes reçus + 12.00 €', 'Ta plus-value + 112.34 €',
+      'Valeur aujourd’hui 1600.34 €', 'Valeur au 1er janvier − 1000.00 €', 'Achats − 500.00 €', 'Dividendes reçus + 12.00 €', 'Plus-value + 112.34 €',
     ]);
   });
 
@@ -45,15 +45,15 @@ describe('periodGain', () => {
   it('names sales and withdrawals, and a loss', () => {
     const sold = line({ value: 300, openingValue: 1000, gain: -50, capital: [1000, 350] });
     expect(read(periodGain(asked([sold], false), money, now))).toEqual([
-      'Valeur aujourd’hui 300.00 €', 'Valeur au 1er janvier − 1000.00 €', 'Tes ventes + 650.00 €', 'Ta moins-value − 50.00 €',
+      'Valeur aujourd’hui 300.00 €', 'Valeur au 1er janvier − 1000.00 €', 'Ventes + 650.00 €', 'Moins-value − 50.00 €',
     ]);
-    expect(periodGain(asked([sold]), money, now)?.title).toBe('D’où vient ta moins-value ?');
-    expect(read(periodGain(asked([sold]), money, now))).toContain('Tes retraits + 650.00 €');
+    expect(periodGain(asked([sold]), money, now)?.title).toBe('D’où vient la moins-value ?');
+    expect(read(periodGain(asked([sold]), money, now))).toContain('Retraits + 650.00 €');
   });
 
   it('shows what the percentage is measured on', () => {
     expect(read(periodGain(asked([fund, pocket]), money, now), 1)).toEqual([
-      'Ta plus-value + 112.34 €', 'Argent placé en moyenne ÷ 1500.00 €', 'Résultat +7.5 %',
+      'Plus-value + 112.34 €', 'Argent placé en moyenne ÷ 1500.00 €', 'Résultat +7.5 %',
     ]);
     expect(periodGain(asked([cash({ value: 100, openingValue: 90, gain: 10 })], false), money, now)?.blocks).toHaveLength(1);
   });
@@ -69,7 +69,7 @@ describe('periodGain', () => {
 describe('since the opening and since the purchase', () => {
   it('adds back what was withdrawn', () => {
     expect(read(gainSinceOpening('PEA', 900, { paidIn: 1000, withdrawn: 300, source: 'deposits' }, money))).toEqual([
-      'Valeur aujourd’hui 900.00 €', 'Tes retraits + 300.00 €', 'Tes versements − 1000.00 €', 'Ta plus-value + 200.00 €',
+      'Valeur aujourd’hui 900.00 €', 'Retraits + 300.00 €', 'Versements − 1000.00 €', 'Plus-value + 200.00 €',
     ]);
   });
 
@@ -82,7 +82,7 @@ describe('since the opening and since the purchase', () => {
 
   it('adds up the funds, the best first', () => {
     expect(read(gainsSincePurchase('Actions', [{ label: 'Europe', gain: -20 }, { label: 'S&P 500', gain: 250 }], money))).toEqual([
-      'S&P 500 + 250.00 €', 'Europe − 20.00 €', 'Ta plus-value + 230.00 €',
+      'S&P 500 + 250.00 €', 'Europe − 20.00 €', 'Plus-value + 230.00 €',
     ]);
   });
 });

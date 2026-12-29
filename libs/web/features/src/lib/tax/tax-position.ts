@@ -105,15 +105,15 @@ function availabilityOf(account: TaxAccount, now: Date): string {
   switch (account.glyph) {
     case 'livret':
     case 'cto':
-      return 'Quand tu veux';
+      return 'À tout moment';
     case 'av':
       return !tax?.milestone || tax.milestone.reached
-        ? 'Quand tu veux'
-        : `Quand tu veux · mieux après le ${formatDate(tax.milestone.date)}`;
+        ? 'À tout moment'
+        : `À tout moment · mieux après le ${formatDate(tax.milestone.date)}`;
     case 'pea':
     case 'peapme':
       return !tax?.milestone || tax.milestone.reached
-        ? 'Quand tu veux, sans fermer le plan'
+        ? 'À tout moment, sans fermer le plan'
         : `Après le ${formatDate(tax.milestone.date)} (avant : le plan ferme)`;
     case 'per':
       return 'À la retraite';
@@ -141,7 +141,7 @@ export function taxPosition(
   const result = (gain: number | null, tax: number, note: string | null): TaxPosition =>
     ({ ...base, gain, tax, net: value - tax, note, missing: null, inconsistent });
 
-  if (!(value > 0)) return unknown('Saisis la valeur actuelle ou tes opérations.', 'value');
+  if (!(value > 0)) return unknown('Valeur actuelle ou opérations à saisir.', 'value');
   if (glyph === 'livret') {
     return result(contributed === null ? null : value - contributed, 0, null);
   }
@@ -150,10 +150,10 @@ export function taxPosition(
   if (glyph === 'cto') {
     const securities = securitiesTax(account, contributed, now);
     return securities
-      ? result(securities.gain, securities.parts.reduce((sum, part) => sum + part.amount, 0), 'Seule la plus-value de tes fonds est imposée.')
-      : unknown('Saisis le total versé ou tes opérations.', 'contributions');
+      ? result(securities.gain, securities.parts.reduce((sum, part) => sum + part.amount, 0), 'Seule la plus-value des fonds est imposée.')
+      : unknown('Total versé ou opérations à saisir.', 'contributions');
   }
-  if (contributed === null) return unknown('Saisis le total versé ou tes opérations.', 'contributions');
+  if (contributed === null) return unknown('Total versé ou opérations à saisir.', 'contributions');
   const gain = value - contributed;
 
   const basis = withdrawalAccount(account, operations, household, now) as WithdrawalAccount;

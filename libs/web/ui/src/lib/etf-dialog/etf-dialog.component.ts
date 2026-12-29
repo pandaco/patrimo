@@ -71,8 +71,8 @@ export class EtfDialogComponent {
   protected readonly results = signal<EtfLookupResultDto[] | null>(null);
   /** Un code inconnu se retrouve par le nom, un nom inconnu par le code. */
   protected readonly nothingFound = computed(() => (ISIN_PATTERN.test(this.query().trim().toUpperCase())
-    ? 'Ce code n’est pas reconnu. Essaie avec le nom du fonds.'
-    : 'Aucun fonds trouvé. Essaie avec son code ISIN : il est sur la page du fonds, chez ton courtier.'));
+    ? 'Ce code n’est pas reconnu. Essayer avec le nom du fonds.'
+    : 'Aucun fonds trouvé. Essayer avec son code ISIN : il est sur la page du fonds, chez le courtier.'));
   protected readonly found = signal<EtfLookupResultDto | null>(null);
 
   protected async search(): Promise<void> {
@@ -165,10 +165,10 @@ export class EtfDialogComponent {
 
   private problem(): string | null {
     const ter = this.ter() ?? 0;
-    if (!this.name().trim()) return 'Indique le nom du fonds.';
-    if (!this.editing && !this.isinValid()) return 'Indique le code ISIN : deux lettres puis dix caractères, comme FR0011550185.';
-    if (this.unquoted() && !((this.manualPrice() ?? 0) > 0)) return 'Indique la valeur d’une part.';
-    if (!this.unquoted() && !this.ticker().trim()) return 'Indique le code de cotation, dans « Plus d’options ».';
+    if (!this.name().trim()) return 'Indiquer le nom du fonds.';
+    if (!this.editing && !this.isinValid()) return 'Indiquer le code ISIN : deux lettres puis dix caractères, comme FR0011550185.';
+    if (this.unquoted() && !((this.manualPrice() ?? 0) > 0)) return 'Indiquer la valeur d’une part.';
+    if (!this.unquoted() && !this.ticker().trim()) return 'Indiquer le code de cotation, dans « Plus d’options ».';
     return ter < 0 || ter > MAXIMUM_FEES ? `Les frais se comptent en % par an, entre 0 et ${MAXIMUM_FEES}.` : null;
   }
 
@@ -218,8 +218,8 @@ export class EtfDialogComponent {
 
   private explain(error: unknown): string {
     const status = error instanceof HttpErrorResponse ? error.status : 0;
-    if (status === 409) return 'Ce fonds est déjà dans ta liste.';
-    if (status === 400) return 'Aucun cours trouvé pour ce fonds. Vérifie son code, ou reviens en arrière et choisis « Il n’a pas de cours ».';
-    return 'L’enregistrement a échoué. Réessaie.';
+    if (status === 409) return 'Ce fonds est déjà dans la liste.';
+    if (status === 400) return 'Aucun cours trouvé pour ce fonds. Vérifier son code, ou revenir en arrière et choisir « Il n’a pas de cours ».';
+    return 'L’enregistrement a échoué. Réessayer.';
   }
 }

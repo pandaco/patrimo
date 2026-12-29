@@ -43,10 +43,10 @@
         <tbody>
           <tr><th scope="row">Plus-values imposables cette année</th><td>{{ money.signed(tax().taxableRealizedYtd) }}</td></tr>
           <tr><th scope="row">Impôt à prévoir</th><td>{{ money.euro(tax().pfuTotal) }}</td></tr>
-          <tr><th scope="row">{{ tax().deferredRealizedYtd < 0 ? 'Moins-values sur tes ventes en PEA et assurance vie, sans effet sur l’impôt' : 'Plus-values non imposées tant que tu ne retires pas (PEA, assurance vie)' }}</th><td>{{ money.signed(tax().deferredRealizedYtd) }}</td></tr>
+          <tr><th scope="row">{{ tax().deferredRealizedYtd < 0 ? 'Moins-values sur les ventes en PEA et assurance vie, sans effet sur l’impôt' : 'Plus-values non imposées avant un retrait (PEA, assurance vie)' }}</th><td>{{ money.signed(tax().deferredRealizedYtd) }}</td></tr>
         </tbody>
       </table>
-      <p>À vérifier avec le relevé fiscal de ta banque.</p>
+      <p>À vérifier avec le relevé fiscal de la banque.</p>
     </section>
 
     <section class="card">

@@ -2,15 +2,15 @@
   @switch (state()) {
     @case ('empty') {
       <section class="card start" data-testid="home-empty">
-        <h1>Commence par un compte</h1>
-        <p>PEA, assurance vie, livret… Ajoute-le, puis saisis ce que tu y as.</p>
+        <h1>Un premier compte pour commencer</h1>
+        <p>PEA, assurance vie, livret… Ajouter le compte, puis saisir ce qu’il contient.</p>
         <button type="button" class="btn primary" (click)="addAccount()" data-testid="home-add-account">Ajouter un compte</button>
       </section>
     }
     @case ('error') {
       <section class="card start" role="alert">
-        <h1>Ton patrimoine n’a pas pu être chargé</h1>
-        <p>Vérifie que le serveur est lancé, puis réessaie.</p>
+        <h1>Le patrimoine n’a pas pu être chargé</h1>
+        <p>Vérifier que le serveur est lancé, puis réessayer.</p>
         <button type="button" class="btn primary" (click)="retry()">Réessayer</button>
       </section>
     }
@@ -20,7 +20,7 @@
         <div class="left">
           <section class="hero" [class.refreshing]="loading()" [attr.aria-busy]="loading()">
             @if (loading()) { <ui-progress-line /> }
-            <h1>Mon patrimoine</h1>
+            <h1>Patrimoine</h1>
             <p class="total" data-testid="home-total">{{ euro(total().value) }}</p>
             @if (origin().length > 0) {
               <p class="origin" data-testid="home-origin">
@@ -28,17 +28,17 @@
               </p>
             }
 
-            <h2>{{ (total().gain ?? 0) < -0.5 ? 'Ta moins-value' : 'Ta plus-value' }}</h2>
+            <h2>{{ (total().gain ?? 0) < -0.5 ? 'Moins-value' : 'Plus-value' }}</h2>
             <p class="result" aria-live="polite">
               @if (total().gain; as gain) {
-                <button app-explained class="pill" [class]="tone(gain)" (click)="explain.period('Tout ton patrimoine', lines(), true)" data-testid="home-gain">
+                <button app-explained class="pill" [class]="tone(gain)" (click)="explain.period('Tout le patrimoine', lines(), true)" data-testid="home-gain">
                   {{ signed(gain) }}@if (total().percent !== null) {&ngsp;· {{ percent(total().percent!) }}}
                 </button>
               } @else {
                 <span class="pill flat" data-testid="home-gain">{{ euro(0) }}</span>
               }
               <span class="caption">{{ caption() }}</span>
-              <ui-info text="Ce que tes placements ont rapporté, sans compter tes versements." />
+              <ui-info text="Ce que les placements ont rapporté, sans compter les versements." />
             </p>
             <app-gain-curve [labels]="labels()" [series]="total().series" [format]="signed" />
           </section>
@@ -71,11 +71,11 @@
                   } @else {
                     <th scope="col" class="extra paid">
                       Versé
-                      <ui-info text="Ce que tu as versé, et le plafond du compte. Pour un livret, c’est le solde qui compte." />
+                      <ui-info text="Le total versé, et le plafond du compte. Pour un livret, c’est le solde qui compte." />
                     </th>
                     <th scope="col" class="extra">
                       Après impôt
-                      <ui-info text="Ce qu’il te resterait si tu retirais tout aujourd’hui." />
+                      <ui-info text="Ce qu’il resterait en cas de retrait total aujourd’hui." />
                     </th>
                   }
                 </tr>

@@ -47,7 +47,7 @@ export class StrategyVersionService {
     const prefs = await this.preferences.findByUserId(userId);
     if (!prefs?.allocationTargets) {
       throw new BadRequestException(
-        'Aucune allocation cible définie : configurez vos cibles avant d’enregistrer une version.',
+        'Aucune allocation cible définie : les cibles sont à définir avant d’enregistrer une version.',
       );
     }
 

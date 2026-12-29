@@ -101,7 +101,7 @@ test.describe('Patrimo E2E Tests', () => {
       await route.continue();
     });
     await page.goto(DEV_LOGIN_URL);
-    await expect(page.getByTestId('home-loading')).toContainText('Je récupère tes comptes');
+    await expect(page.getByTestId('home-loading')).toContainText('Récupération des comptes');
     release();
     await expect(page.getByTestId('home-loading')).toBeHidden();
   });
@@ -120,7 +120,7 @@ test.describe('Patrimo E2E Tests', () => {
     await page.getByTestId('home-holdings').getByRole('button', { name: label }).click();
     const panel = page.getByTestId('holding-panel');
     await expect(panel.getByTestId('contributions')).toContainText(/5\s000\s€ placés sur 12\s000\s€/);
-    await expect(panel.getByTestId('contributions')).toContainText(/Tu peux encore verser 7\s000\s€/);
+    await expect(panel.getByTestId('contributions')).toContainText(/Encore 7\s000\s€ avant le plafond/);
     await expect(panel.getByTestId('gain-since-opening')).toContainText(/\+200\s€ depuis l’ouverture/);
   });
 
@@ -236,7 +236,7 @@ test.describe('Patrimo E2E Tests', () => {
     const question = wizard.getByRole('heading');
     const next = page.getByTestId('wizard-next');
 
-    await expect(question).toHaveText('Sur quels comptes veux-tu investir ?');
+    await expect(question).toHaveText('Sur quels comptes investir ?');
     for (const account of await wizard.getByRole('listitem').all()) {
       await account.getByRole('checkbox').setChecked((await account.innerText()).includes(unique));
     }
@@ -261,7 +261,7 @@ test.describe('Patrimo E2E Tests', () => {
     await expect(wizard.getByRole('spinbutton', { name: 'BNP S&P 500' })).toHaveValue('70');
     await next.click();
 
-    await expect(question).toHaveText('Combien veux-tu investir cette fois ?');
+    await expect(question).toHaveText('Combien investir cette fois ?');
     await page.getByTestId('wizard-amount').fill('1000');
     await next.click();
 
@@ -412,12 +412,12 @@ test.describe('Patrimo E2E Tests', () => {
     await page.goto(`/dashboard?account=${account}`);
     await page.getByTestId('gain-since-opening').getByRole('button').click();
     const calculation = page.getByTestId('calculation');
-    await expect(calculation).toContainText(/Valeur aujourd’hui\s*1\s200,00\s€.*Tes versements.*−\s1\s000,00\s€.*Ta plus-value.*\+\s200,00\s€/s);
+    await expect(calculation).toContainText(/Valeur aujourd’hui\s*1\s200,00\s€.*Versements.*−\s1\s000,00\s€.*Plus-value.*\+\s200,00\s€/s);
     await page.keyboard.press('Escape');
     await expect(calculation).toBeHidden();
 
     await page.getByTestId('holding-panel-tax').click();
-    await expect(calculation).toContainText(/Impôt à déduire\s*25,60\s€.*Il te reste.*1\s174,40\s€/s);
+    await expect(calculation).toContainText(/Impôt à déduire\s*25,60\s€.*Reste après impôt.*1\s174,40\s€/s);
     await calculation.getByRole('button', { name: 'Fermer' }).click();
     await expect(calculation).toBeHidden();
 
@@ -425,9 +425,9 @@ test.describe('Patrimo E2E Tests', () => {
     const questions = page.getByTestId('analysis-page').getByRole('heading', { level: 2 }).getByRole('button');
     await expect(questions).toHaveCount(5);
     await expect(questions.first()).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByTestId('crash')).not.toContainText('Il te resterait en tout');
+    await expect(page.getByTestId('crash')).not.toContainText('Il resterait en tout');
     await page.getByRole('button', { name: /Et si la bourse chutait/ }).click();
-    await expect(page.getByTestId('crash')).toContainText('Il te resterait en tout');
+    await expect(page.getByTestId('crash')).toContainText('Il resterait en tout');
   });
 
   test('should add a fund from its code alone', async ({ page }) => {

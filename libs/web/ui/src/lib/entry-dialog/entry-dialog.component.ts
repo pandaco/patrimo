@@ -29,10 +29,10 @@ export interface EntryDialogData {
 }
 
 const CHOICES: { id: EntryChoice; label: string; types: TransactionType[] }[] = [
-  { id: 'buy',    label: 'J’ai acheté', types: ['BUY'] },
-  { id: 'sell',   label: 'J’ai vendu', types: ['SELL'] },
-  { id: 'income', label: 'J’ai reçu', types: ['INTEREST', 'DIVIDEND'] },
-  { id: 'cash',   label: 'J’ai versé ou retiré', types: ['DEPOSIT', 'WITHDRAWAL'] },
+  { id: 'buy',    label: 'Achat', types: ['BUY'] },
+  { id: 'sell',   label: 'Vente', types: ['SELL'] },
+  { id: 'income', label: 'Intérêts ou dividende', types: ['INTEREST', 'DIVIDEND'] },
+  { id: 'cash',   label: 'Versement ou retrait', types: ['DEPOSIT', 'WITHDRAWAL'] },
   { id: 'value',  label: 'Mettre à jour une valeur', types: [] },
 ];
 
@@ -149,7 +149,7 @@ export class EntryDialogComponent {
   protected readonly priceHelp = computed(() => {
     if (this.typedPrice() !== undefined || !this.support()) return null;
     if (this.dayPrice.isLoading()) return 'Recherche du cours…';
-    if (this.price() === null) return 'Cours inconnu ce jour-là : saisis le prix payé.';
+    if (this.price() === null) return 'Cours inconnu ce jour-là : prix payé à saisir.';
     return this.date() === this.today ? null : 'Cours de clôture de ce jour-là, à corriger au besoin.';
   });
 
@@ -313,32 +313,32 @@ export class EntryDialogComponent {
       this.newValue.set(null);
     } catch (error) {
       const message = error instanceof HttpErrorResponse ? error.error?.message : null;
-      this.error.set(typeof message === 'string' ? message : 'L’enregistrement a échoué. Réessaie.');
+      this.error.set(typeof message === 'string' ? message : 'L’enregistrement a échoué. Réessayer.');
     } finally {
       this.submitting.set(false);
     }
   }
 
   private problem(): string | null {
-    if (!this.date() || this.date() > this.today) return 'Choisis une date passée ou celle d’aujourd’hui.';
+    if (!this.date() || this.date() > this.today) return 'Choisir une date passée ou celle d’aujourd’hui.';
     if (this.choice() === 'value') {
       const target = this.target();
       if (!target) return 'Aucune valeur à mettre à jour.';
-      if (this.newValue() === null) return 'Indique la nouvelle valeur.';
+      if (this.newValue() === null) return 'Indiquer la nouvelle valeur.';
       if (!this.plan()) {
-        return target.kind === 'unit' ? 'La valeur doit être positive.' : 'La valeur baisse : saisis plutôt un retrait.';
+        return target.kind === 'unit' ? 'La valeur doit être positive.' : 'La valeur baisse : saisir plutôt un retrait.';
       }
       return null;
     }
-    if (!this.account()) return 'Choisis un compte.';
+    if (!this.account()) return 'Choisir un compte.';
     if (this.choice() === 'income' && this.income() === 'DIVIDEND' && !this.support()) return 'Ce compte ne contient aucun fonds.';
-    if (!this.isTrade()) return (this.amount() ?? 0) > 0 ? null : 'Indique le montant.';
-    if (!this.support()) return this.choice() === 'sell' ? 'Ce compte ne contient rien à vendre.' : 'Choisis un fonds.';
-    if (!((this.quantity() ?? 0) > 0)) return 'Indique la quantité.';
-    if (!((this.price() ?? 0) > 0)) return 'Indique le prix.';
+    if (!this.isTrade()) return (this.amount() ?? 0) > 0 ? null : 'Indiquer le montant.';
+    if (!this.support()) return this.choice() === 'sell' ? 'Ce compte ne contient rien à vendre.' : 'Choisir un fonds.';
+    if (!((this.quantity() ?? 0) > 0)) return 'Indiquer la quantité.';
+    if (!((this.price() ?? 0) > 0)) return 'Indiquer le prix.';
     if ((this.fees() ?? 0) < 0 || (this.taxes() ?? 0) < 0) return 'Les frais et les taxes ne peuvent pas être négatifs.';
     if (this.choice() === 'sell' && (this.quantity() ?? 0) > this.available() + 1e-8) {
-      return `Tu en détiens ${formatQuantity(this.available())} au maximum.`;
+      return `Quantité détenue : ${formatQuantity(this.available())}, pas plus.`;
     }
     return null;
   }

@@ -30,6 +30,8 @@ Every route-level page in `libs/web/features`. A page exists because it answers 
 
 A plus-value, a percentage or a tax underlined with dots opens its calculation, line by line (`features/shared/calculation`). The builders are pure functions: `home/gain-calculation.ts` and `tax/tax-calculation.ts`. They lay out figures already on screen and never compute another value. Amounts are rounded to the cent first, so the addition redone by hand is exact.
 
+Texts on screen address nobody: no « tu », « vous » or « je », and no possessive that goes with them. An instruction is an infinitive (« Saisir le prix »), a button names the operation (« Achat », not « J’ai acheté »). `apps/web/src/app/neutral-wording.spec.ts` fails when one comes back.
+
 A `<ui-info>` bubble explains a word, in one or two short sentences. It never holds a figure's calculation.
 
 ## Former addresses

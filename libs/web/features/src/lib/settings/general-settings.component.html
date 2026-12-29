@@ -1,7 +1,7 @@
 <form class="card" (ngSubmit)="save()">
   <div class="field-row">
     <div class="field">
-      <label for="pref-monthly">Ce que tu veux investir par mois (€)</label>
+      <label for="pref-monthly">Montant à investir par mois (€)</label>
       <input id="pref-monthly" name="monthly" type="number" min="0" step="50" [ngModel]="monthlyTarget()" (ngModelChange)="monthlyTarget.set($event)" />
     </div>
     <div class="field">
@@ -9,7 +9,7 @@
       <input id="pref-horizon" name="horizon" type="number" min="0" max="100" [ngModel]="horizonYears()" (ngModelChange)="horizonYears.set($event)" />
     </div>
     <div class="field">
-      <label for="pref-benchmark">Indice de comparaison <ui-info text="Ce à quoi Analyse compare tes fonds." /></label>
+      <label for="pref-benchmark">Indice de comparaison <ui-info text="Ce à quoi Analyse compare les fonds détenus." /></label>
       <select id="pref-benchmark" name="benchmark" [ngModel]="benchmarkIsin()" (ngModelChange)="benchmarkIsin.set($event)">
         @for (fund of benchmarks(); track fund.isin) { <option [value]="fund.isin">{{ fund.label }}</option> }
       </select>
@@ -30,7 +30,7 @@
 <section class="card refresh">
   <div>
     <h2>Cours des fonds</h2>
-    <p>Mis à jour chaque jour. Si un montant paraît faux, relance l’actualisation : tes saisies ne changent pas.</p>
+    <p>Mis à jour chaque jour. Si un montant paraît faux, relancer l’actualisation : les saisies ne changent pas.</p>
   </div>
   <button type="button" class="btn" [disabled]="refreshing()" (click)="refresh()" data-testid="refresh-prices">{{ refreshing() ? 'Actualisation…' : 'Actualiser' }}</button>
 </section>

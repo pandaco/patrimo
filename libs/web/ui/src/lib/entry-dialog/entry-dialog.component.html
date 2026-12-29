@@ -6,7 +6,7 @@
   </header>
 
   @if (accounts().length === 0) {
-    <p class="hint">Il te faut d’abord un compte : PEA, assurance vie, livret…</p>
+    <p class="hint">Un compte est nécessaire d’abord : PEA, assurance vie, livret…</p>
     <button type="button" class="btn primary" (click)="addAccount()">Ajouter un compte</button>
   } @else {
     <div class="choices" [class.four]="editing" role="group" aria-label="Que s’est-il passé ?">
@@ -25,7 +25,7 @@
     <div class="form">
       @if (choice() === 'value') {
         @if (targets().length === 0) {
-          <p class="hint wide">Tout ce que tu détiens a un cours : rien à saisir à la main.</p>
+          <p class="hint wide">Tous les placements ont un cours : rien à saisir à la main.</p>
         } @else {
           <label class="wide">Quoi
             <select name="target" [ngModel]="targetId()" (ngModelChange)="targetId.set($event)">
@@ -105,7 +105,7 @@
       @if (choice() === 'cash' && !editing && others().length > 0) {
         <label class="wide">{{ direction() === 'DEPOSIT' ? 'D’où vient l’argent ?' : 'Où va l’argent ?' }}
           <select name="other" data-testid="entry-other" [ngModel]="other()?.id ?? ''" (ngModelChange)="setOther($event)">
-            <option value="">Ma banque</option>
+            <option value="">Compte bancaire</option>
             @for (item of others(); track item.id) { <option [value]="item.id">{{ item.label }}</option> }
           </select>
         </label>
@@ -119,7 +119,7 @@
         @if (ceiling(); as limit) {
           @if ((amount() ?? 0) > limit.remaining) {
             <p class="warning wide" role="status" data-testid="entry-ceiling">
-              Ce versement dépasse le plafond : il te reste {{ euro(limit.remaining) }}.
+              Ce versement dépasse le plafond : il reste {{ euro(limit.remaining) }}.
             </p>
           } @else {
             <p class="hint wide" data-testid="entry-ceiling">Encore {{ euro(limit.remaining) }} avant le plafond.</p>
@@ -140,7 +140,7 @@
         @if (funding() && others().length > 0) {
           <label>D’où vient l’argent ?
             <select name="funding-other" [ngModel]="other()?.id ?? ''" (ngModelChange)="setOther($event)">
-              <option value="">Ma banque</option>
+              <option value="">Compte bancaire</option>
               @for (item of others(); track item.id) { <option [value]="item.id">{{ item.label }}</option> }
             </select>
           </label>

@@ -14,7 +14,7 @@ const SLOW_AFTER_MS = 4000;
       <span class="total" aria-hidden="true"></span>
       <ui-loader [text]="slow()
         ? 'Encore quelques secondes, les cours mettent du temps à arriver…'
-        : 'Je récupère tes comptes et les derniers cours…'" />
+        : 'Récupération des comptes et des derniers cours…'" />
     </section>
     <section class="card" aria-hidden="true">
       @for (row of rows; track row) {

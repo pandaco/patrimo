@@ -86,7 +86,7 @@ export class OperationWriterService {
         if (Object.keys(balances).length > 0) await this.envelopes.update(id, balances);
       }
     } catch {
-      this.toast.error('L’opération est enregistrée, mais pas le nouveau solde du compte. Vérifie-le.');
+      this.toast.error('L’opération est enregistrée, mais pas le nouveau solde du compte. Solde à vérifier.');
     }
   }
 }

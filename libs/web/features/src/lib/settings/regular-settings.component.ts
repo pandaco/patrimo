@@ -9,7 +9,7 @@ import { RegularOperationsService } from '../regular/regular-operations.service'
   template: `
     @if (series().length > 0) {
       <section class="card" data-testid="regular-settings">
-        <h2>Chaque mois, prépare-moi…</h2>
+        <h2>À préparer chaque mois</h2>
         <ul>
           @for (item of series(); track item.key) {
             <li>
@@ -20,7 +20,7 @@ import { RegularOperationsService } from '../regular/regular-operations.service'
             </li>
           }
         </ul>
-        <p>Rien n’est enregistré sans ton accord : tu confirmes depuis « À faire ».</p>
+        <p>Rien n’est enregistré sans confirmation dans « À faire ».</p>
       </section>
     }
   `,
@@ -39,7 +39,7 @@ export class RegularSettingsComponent {
     try {
       await this.regular.choose({ [key]: prepared });
     } catch {
-      this.toast.error('Le changement n’a pas pu être enregistré. Réessaie.');
+      this.toast.error('Le changement n’a pas pu être enregistré. Réessayer.');
     }
   }
 }

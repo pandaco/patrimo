@@ -6,7 +6,7 @@ const none: AccountContributions = { payments: null, ceiling: null, gain: null }
 
 describe('contributionRule', () => {
   it('gives each type of account its own rule', () => {
-    expect(contributionRule('pea', none)).toContain('pas ta plus-value');
+    expect(contributionRule('pea', none)).toContain('pas la plus-value');
     expect(contributionRule('livret', none)).toContain('peuvent dépasser le plafond');
     expect(contributionRule('av', none)).toContain('150 000 €');
     expect(contributionRule('cto', none)).toContain('Pas de plafond');

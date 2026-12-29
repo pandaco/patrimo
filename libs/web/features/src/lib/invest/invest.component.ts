@@ -109,7 +109,7 @@ export class InvestComponent {
       this.editing.set(false);
       this.toast.success('Répartition enregistrée.');
     } catch {
-      this.toast.error('La répartition n’a pas pu être enregistrée. Réessaie.');
+      this.toast.error('La répartition n’a pas pu être enregistrée. Réessayer.');
     } finally {
       this.saving.set(false);
     }

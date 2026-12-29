@@ -57,7 +57,7 @@ export class UserMenuComponent {
       await this.etfs.forceRefresh();
       this.toast.success('Cours actualisés.');
     } catch {
-      this.toast.error('L’actualisation a échoué. Réessaie.');
+      this.toast.error('L’actualisation a échoué. Réessayer.');
     } finally {
       this.refreshing.set(false);
       this.open.set(false);

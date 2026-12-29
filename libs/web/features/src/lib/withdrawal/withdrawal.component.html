@@ -4,13 +4,13 @@
   @if (loading()) {
     <p class="muted">Chargement…</p>
   } @else if (!account()) {
-    <section class="card"><p>Ajoute un PEA ou une assurance vie pour simuler un retrait.</p></section>
+    <section class="card"><p>Ajouter un PEA ou une assurance vie pour simuler un retrait.</p></section>
   } @else {
     <section class="card ask">
-      <label>Je veux retirer
+      <label>Montant à retirer
         <span class="input"><input type="number" inputmode="decimal" min="0" step="100" [ngModel]="amount()" (ngModelChange)="amount.set($event)" data-testid="withdrawal-amount" /> €</span>
       </label>
-      <label>de
+      <label>Depuis le compte
         <select [ngModel]="accountId()" (ngModelChange)="accountId.set($event)" data-testid="withdrawal-account">
           @for (item of accounts(); track item.id) { <option [value]="item.id">{{ item.label }}</option> }
         </select>
@@ -34,12 +34,12 @@
       <section class="card" data-testid="withdrawal-result">
         @if (r.closesPlan) {
           <div class="notice" role="note">
-            <p>Avant le {{ milestoneDate() }}, un retrait ferme ton PEA : tout sort, et l’impôt porte sur toute la plus-value.
+            <p>Avant le {{ milestoneDate() }}, un retrait ferme le PEA : tout sort, et l’impôt porte sur toute la plus-value.
               <ui-info text="Sauf licenciement, invalidité, retraite anticipée ou création d’entreprise." /></p>
             <button type="button" class="btn" (click)="showLater(true)">Voir après cette date</button>
           </div>
         }
-        <p class="answer">Tu reçois <b data-testid="withdrawal-net">{{ money.cents(r.net) }}</b></p>
+        <p class="answer">Montant reçu <b data-testid="withdrawal-net">{{ money.cents(r.net) }}</b></p>
         <p class="muted">
           {{ money.cents(r.gross) }} retirés, @if (r.tax > 0) { {{ money.cents(r.tax) }} d’impôt, soit {{ share(r.taxShare / 100) }} du retrait. } @else { sans impôt. }
           @if (r.limited) { Le compte ne contient pas plus. }
@@ -50,9 +50,9 @@
           @if (r.bar.tax > 0) { <span class="tax" [style.flex-grow]="r.bar.tax"></span> }
         </div>
         <p class="legend muted">
-          <span><i class="contributions" aria-hidden="true"></i>Ton argent versé</span>
-          <span><i class="gain" aria-hidden="true"></i>Ta plus-value</span>
-          <span><i class="tax" aria-hidden="true"></i>L’impôt</span>
+          <span><i class="contributions" aria-hidden="true"></i>Argent versé</span>
+          <span><i class="gain" aria-hidden="true"></i>Plus-value</span>
+          <span><i class="tax" aria-hidden="true"></i>Impôt</span>
         </p>
         @if (lifeInsurance() && milestoneDate() && !later()) {
           <div class="notice" role="note">
@@ -63,15 +63,15 @@
       </section>
 
       <section class="card" data-testid="withdrawal-steps">
-        <h2>Le calcul <ui-info text="Seule la part de plus-value de ton retrait est imposée, jamais l’argent que tu as versé." /></h2>
+        <h2>Le calcul <ui-info text="Seule la part de plus-value du retrait est imposée, jamais l’argent versé." /></h2>
         <app-calculation-steps [steps]="r.steps" />
       </section>
 
       @if (allowance(); as a) {
         <section class="card" data-testid="withdrawal-allowance">
           <header>
-            <h2>Ton abattement, chaque année
-              <ui-info text="La part de plus-value sans impôt sur le revenu, chaque année. Commune à tes assurances vie, elle ne se reporte pas." />
+            <h2>L’abattement, chaque année
+              <ui-info text="La part de plus-value sans impôt sur le revenu, chaque année. Commune à toutes les assurances vie, elle ne se reporte pas." />
             </h2>
             <label class="household">Impôts déclarés
               <select [ngModel]="household()" (ngModelChange)="setHousehold($event)">
@@ -83,14 +83,14 @@
           <p>Ce retrait en utilise <b>{{ money.euro(a.used) }}</b> sur {{ money.euro(a.total) }}.</p>
           <div class="meter" aria-hidden="true"><span [style.width.%]="a.progress"></span></div>
           <p>
-            @if (a.whole) { Tu pourrais tout retirer la même année sans impôt sur le revenu. }
-            @else { Tu peux retirer jusqu’à <b data-testid="withdrawal-limit">{{ money.euro(a.limit) }}</b> par an sans impôt sur le revenu. }
+            @if (a.whole) { Tout peut être retiré la même année sans impôt sur le revenu. }
+            @else { Jusqu’à <b data-testid="withdrawal-limit">{{ money.euro(a.limit) }}</b> par an à retirer sans impôt sur le revenu. }
           </p>
-          @if (a.used > 0) { <p class="muted">L’assureur retient d’abord 7,5 % sur toute la plus-value. Le trop-payé t’est rendu après ta déclaration de revenus.</p> }
+          @if (a.used > 0) { <p class="muted">L’assureur retient d’abord 7,5 % sur toute la plus-value. Le trop-payé est rendu après la déclaration de revenus.</p> }
           @if (a.spread.length > 0) {
             <table>
               <caption>En plusieurs fois, l’abattement ressert</caption>
-              <thead><tr><th scope="col">Réparti sur</th><th scope="col">Chaque année</th><th scope="col">Impôt total</th><th scope="col">Tu reçois</th></tr></thead>
+              <thead><tr><th scope="col">Réparti sur</th><th scope="col">Chaque année</th><th scope="col">Impôt total</th><th scope="col">Montant reçu</th></tr></thead>
               <tbody>
                 @for (row of a.spread; track row.years) {
                   <tr><th scope="row">{{ row.years }} an{{ row.years > 1 ? 's' : '' }}</th><td>{{ money.euro(row.perYear) }}</td><td>{{ money.euro(row.tax) }}</td><td><b>{{ money.euro(row.net) }}</b></td></tr>
@@ -100,14 +100,14 @@
           }
         </section>
       }
-      <p class="muted">Estimation avec les règles de 2026. Ta banque ou ton assureur fait le calcul exact.</p>
+      <p class="muted">Estimation avec les règles de 2026. La banque ou l’assureur fait le calcul exact.</p>
     } @else if (amount()) {
       <section class="card">
-        <p>Il manque la valeur de ce compte ou le total que tu y as versé.</p>
+        <p>Il manque la valeur de ce compte ou le total versé.</p>
         <a class="btn" routerLink="/dashboard" [queryParams]="{ account: accountId() }">Ouvrir le compte</a>
       </section>
     } @else {
-      <p class="muted">Indique un montant.</p>
+      <p class="muted">Indiquer un montant.</p>
     }
   }
 </div>

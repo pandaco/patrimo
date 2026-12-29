@@ -31,7 +31,7 @@ const LABELLED_PADDING = 28;
         @if (h.benchmarkTop !== null) { <span class="dot benchmark" [style.left.%]="h.left" [style.top.%]="h.benchmarkTop"></span> }
         <span class="tip" [style.left.%]="h.left" [class.start]="h.left < 20" [class.end]="h.left > 80">
           <small>{{ h.date }}</small>
-          <span>Tes fonds <b>{{ format()(h.mine) }}</b></span>
+          <span>Fonds détenus <b>{{ format()(h.mine) }}</b></span>
           @if (h.benchmark !== null) { <span>{{ benchmarkName() }} <b>{{ format()(h.benchmark) }}</b></span> }
         </span>
       }
@@ -93,7 +93,7 @@ export class ComparisonCurveComponent {
 
   protected readonly description = computed(() => {
     const benchmark = this.benchmark()?.at(-1);
-    return `Depuis le ${pointDate(this.labels(), 0)}, tes fonds : ${this.format()(this.mine().at(-1) ?? 0)}`
+    return `Depuis le ${pointDate(this.labels(), 0)}, fonds détenus : ${this.format()(this.mine().at(-1) ?? 0)}`
       + (benchmark === undefined ? '' : `, ${this.benchmarkName()} : ${this.format()(benchmark)}`);
   });
 

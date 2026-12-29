@@ -61,16 +61,16 @@ describe('AnalysisComponent', () => {
     const questions = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('h2 button'));
     expect(questions.map(question => question.getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false', 'false', 'false']);
     expect(answer('exposure')).toBe('États-Unis 73 %');
-    expect(answer('crash')).toBe('Comme en 2020, tu perdrais 20400 € sur 70000 €');
+    expect(answer('crash')).toBe('Comme en 2020, la perte serait de 20400 € sur 70000 €');
     expect(answer('savings')).toBe('0 € par mois en moyenne, sur 12 mois');
-    expect(answer('costs')).toBe(`Au moins 130 € de frais et 0 € d’impôt sur tes ventes, en ${new Date().getFullYear()}`);
+    expect(answer('costs')).toBe(`Au moins 130 € de frais et 0 € d’impôt sur les ventes, en ${new Date().getFullYear()}`);
   });
 
   it('unfolds and folds a question, whatever the others do', () => {
     expect(text('#crash-detail')).toBe('');
     unfold('crash');
-    expect(text('#crash-detail')).toContain('Il te resterait en tout');
-    expect(text('#market-detail')).toContain('Tes fonds');
+    expect(text('#crash-detail')).toContain('Il resterait en tout');
+    expect(text('#market-detail')).toContain('Fonds détenus');
     unfold('crash');
     expect(text('#crash-detail')).toBe('');
   });
@@ -85,7 +85,7 @@ describe('AnalysisComponent', () => {
     expect(show(paid(0, 9000), paid(1, 300), paid(2, 300))).toMatch(/^9600 € en 12 mois, dont 9000 € en [a-zéû]+$/);
     expect(show(paid(0, 400), paid(1, 400), paid(2, 400))).toBe('100 € par mois en moyenne, sur 12 mois');
     expect(show(paid(0, 1000), paid(1, -900)), 'more in one month than in all').toBe('8 € par mois en moyenne, sur 12 mois');
-    expect(show(paid(0, 400), paid(1, -1000))).toBe('Tu as retiré 600 € de plus que versé, en 12 mois');
+    expect(show(paid(0, 400), paid(1, -1000))).toBe('600 € de plus retirés que versés, en 12 mois');
   });
 
   it('answers whether the funds beat the market, in euros', () => {
@@ -99,7 +99,7 @@ describe('AnalysisComponent', () => {
     current.set({ ...comparison, benchmarkGain: null });
     fixture.detectChanges();
     expect(text('[data-testid="market-verdict"]')).toBe('L’indice n’a pas de cours sur toute la période.');
-    expect(text('.legend')).toBe('Tes fonds +2500 €');
+    expect(text('.legend')).toBe('Fonds détenus +2500 €');
   });
 
   it('shows the countries as shares of the whole', () => {
@@ -109,7 +109,7 @@ describe('AnalysisComponent', () => {
 
   it('applies a past crash to the stocks only', () => {
     unfold('crash');
-    expect(text('#crash-detail dl')).toContain('Tes actions aujourd’hui60000 €');
+    expect(text('#crash-detail dl')).toContain('Actions aujourd’hui60000 €');
     expect(text('#crash-detail dl')).toContain('49600 €');
   });
 

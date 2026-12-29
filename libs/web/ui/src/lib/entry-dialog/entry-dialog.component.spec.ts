@@ -173,7 +173,7 @@ describe('EntryDialogComponent', () => {
       await open();
       await type('entry-date', '2026-06-15');
       expect(byId<HTMLInputElement>('entry-price').value).toBe('');
-      expect(byId('entry-price-help').textContent).toContain('saisis le prix payé');
+      expect(byId('entry-price-help').textContent).toContain('prix payé à saisir');
     });
   });
 
@@ -209,7 +209,7 @@ describe('EntryDialogComponent', () => {
   it('notes both sides of a transfer in one go, and moves both hand-entered balances', async () => {
     await open({ choice: 'cash', envelopeId: 'pea' });
     const other = byId<HTMLSelectElement>('entry-other');
-    expect(Array.from(other.options).map(option => option.textContent)).toEqual(['Ma banque', 'Linxea']);
+    expect(Array.from(other.options).map(option => option.textContent)).toEqual(['Compte bancaire', 'Linxea']);
     other.value = 'av';
     other.dispatchEvent(new Event('change'));
     await type('entry-amount', '100');

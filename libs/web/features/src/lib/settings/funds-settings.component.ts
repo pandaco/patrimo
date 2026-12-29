@@ -6,7 +6,7 @@ import { ASSET_TYPE_LABELS, AssetIconComponent, ConfirmService, EtfDialogCompone
 
 const DIALOG = { panelClass: 'transaction-dialog-panel', maxWidth: 'min(580px, calc(100vw - 24px))', width: '100%' };
 
-/** Les fonds connus de Patrimo : ceux que tu détiens d'abord. */
+/** Les fonds connus de Patrimo : les fonds détenus d'abord. */
 @Component({
   selector: 'app-funds-settings',
   standalone: true,
@@ -67,7 +67,7 @@ export class FundsSettingsComponent {
       this.toast.success('Fonds supprimé.');
     } catch (error) {
       const used = error instanceof HttpErrorResponse && error.status === 409;
-      this.toast.error(used ? 'Ce fonds a des opérations : supprime-les d’abord.' : 'Le fonds n’a pas pu être supprimé. Réessaie.');
+      this.toast.error(used ? 'Ce fonds a des opérations : les supprimer d’abord.' : 'Le fonds n’a pas pu être supprimé. Réessayer.');
     }
   }
 }

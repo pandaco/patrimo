@@ -85,7 +85,7 @@ export class EnvelopeDialogComponent {
     const glyph  = this.glyph().trim();
 
     if (!label || !broker) {
-      this.error.set('Indique le nom du compte et la banque.');
+      this.error.set('Indiquer le nom du compte et la banque.');
       return;
     }
     const code = this.code || codeFor(label, this.envelopeService.all().map(envelope => envelope.code));
@@ -132,7 +132,7 @@ export class EnvelopeDialogComponent {
       this.toast.success('Compte supprimé.');
       this.dialogRef.close('deleted');
     } catch {
-      this.error.set('Le compte n’a pas pu être supprimé. Réessaie.');
+      this.error.set('Le compte n’a pas pu être supprimé. Réessayer.');
       this.submitting.set(false);
     }
   }

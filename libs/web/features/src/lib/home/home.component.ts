@@ -50,7 +50,7 @@ function storedGrouping(): Grouping {
   }
 }
 
-/** Accueil : combien j'ai, d'où ça vient, ce que ça a rapporté sur la période, et ce qu'il reste à faire. */
+/** Accueil : le total, d'où il vient, ce que ça a rapporté sur la période, et ce qu'il reste à faire. */
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -246,7 +246,7 @@ export class HomeComponent {
 
   protected later(item: ToDo): void {
     this.postponed.postpone(item.id, LATER_DAYS);
-    this.toast.success('D’accord, je te le redis dans une semaine.');
+    this.toast.success('Rappel dans une semaine.');
   }
 
   protected readonly euro = this.money.euro;

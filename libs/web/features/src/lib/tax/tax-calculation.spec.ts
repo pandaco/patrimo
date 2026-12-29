@@ -10,7 +10,7 @@ const account = (overrides: Partial<TaxAccount>): TaxAccount => ({
 });
 const deposit = (amount: number): TaxOperation[] => [{ type: 'DEPOSIT', amount, fees: 0, taxes: 0 }];
 const write = (calculation: Calculation | null) => calculation?.blocks[0].steps.map(step => `${step.label} ${step.amount}`) ?? [];
-/** Sans la dernière ligne, « Il te reste ». */
+/** Sans la dernière ligne, « Reste après impôt ». */
 const read = (calculation: Calculation | null) => write(calculation).slice(0, -1);
 const left = (calculation: Calculation | null) => write(calculation).at(-1);
 
@@ -18,27 +18,27 @@ describe('accountTaxCalculation', () => {
   it('goes from the value of a young PEA to its tax, then to what is left', () => {
     const calculation = accountTaxCalculation(account({}), deposit(10_000), 'single', money, now);
     expect(read(calculation)).toEqual([
-      'Valeur du compte 12000.00 €', 'Tes versements − 10000.00 €', 'Plus-value dans le compte 2000.00 €',
+      'Valeur du compte 12000.00 €', 'Versements − 10000.00 €', 'Plus-value dans le compte 2000.00 €',
       'Impôt sur le revenu 256.00 €', 'Prélèvements sociaux 372.00 €', 'Impôt à déduire 628.00 €',
     ]);
     expect(calculation?.blocks[0].steps[4].detail).toMatch(/18,6\s% × 2000\.00 €/);
-    expect(left(calculation)).toBe('Il te reste 11372.00 €');
+    expect(left(calculation)).toBe('Reste après impôt 11372.00 €');
   });
 
   it('leaves the cash of a securities account out of the tax', () => {
     const calculation = accountTaxCalculation(account({ glyph: 'cto', value: 5000, cash: 500, invested: 4000 }), [], 'single', money, now);
     expect(read(calculation)).toEqual([
-      'Valeur du compte 5000.00 €', 'Espèces − 500.00 €', 'Ce que t’ont coûté tes fonds − 4000.00 €', 'Plus-value 500.00 €',
+      'Valeur du compte 5000.00 €', 'Espèces − 500.00 €', 'Prix payé pour les fonds − 4000.00 €', 'Plus-value 500.00 €',
       'Impôt sur le revenu 64.00 €', 'Prélèvements sociaux 93.00 €', 'Impôt à déduire 157.00 €',
     ]);
-    expect(left(calculation)).toBe('Il te reste 4843.00 €');
+    expect(left(calculation)).toBe('Reste après impôt 4843.00 €');
   });
 
   it('takes no tax on a loss', () => {
     const calculation = accountTaxCalculation(account({ glyph: 'cto', value: 3500, invested: 4000 }), [], 'single', money, now);
     expect(read(calculation).slice(-2)).toEqual(['Moins-value − 500.00 €', 'Impôt à déduire 0.00 €']);
     expect(read(accountTaxCalculation(account({ value: 9000 }), deposit(10_000), 'single', money, now)).slice(1)).toEqual([
-      'Tes versements − 10000.00 €', 'Moins-value dans le compte − 1000.00 €', 'Impôt à déduire 0.00 €',
+      'Versements − 10000.00 €', 'Moins-value dans le compte − 1000.00 €', 'Impôt à déduire 0.00 €',
     ]);
   });
 
@@ -60,7 +60,7 @@ describe('yearlyTaxCalculation', () => {
   it('applies both rates of the year to the sales', () => {
     const estimate = { taxableRealizedYtd: 1000, deferredRealizedYtd: 0, incomeTax: 128, socialTax: 186, pfuTotal: 314, peaStatuses: [] };
     expect(write(yearlyTaxCalculation(2026, estimate, money))).toEqual([
-      'Plus-value sur tes ventes 1000.00 €', 'Impôt sur le revenu 128.00 €', 'Prélèvements sociaux 186.00 €', 'Impôt à prévoir 314.00 €',
+      'Plus-value sur les ventes 1000.00 €', 'Impôt sur le revenu 128.00 €', 'Prélèvements sociaux 186.00 €', 'Impôt à prévoir 314.00 €',
     ]);
   });
 });

@@ -14,9 +14,10 @@ type Money = Pick<MoneyService, 'cents' | 'euro' | 'percent'>;
 const CENT = 0.01;
 const cents = (amount: number) => Math.round(amount * 100) / 100;
 const nameOf = (gain: number) => (gain < 0 ? 'moins-value' : 'plus-value');
+const labelOf = (gain: number) => (gain < 0 ? 'Moins-value' : 'Plus-value');
 
 export interface PeriodGain {
-  /** « Tout ton patrimoine », le compte, le type d'actif ou le fonds. */
+  /** « Tout le patrimoine », le compte, le type d'actif ou le fonds. */
   label: string;
   /** « depuis le 1er janv. » */
   caption: string;
@@ -31,8 +32,8 @@ function movement(amount: number, { lines, wholeAccounts }: PeriodGain, money: M
   const [entered, left] = !wholeAccounts && lines.every(line => line.assetType === 'cash')
     ? [['Entrées', 'sorties déduites'], ['Sorties', 'entrées déduites']]
     : wholeAccounts || lines.every(line => line.isin === null)
-      ? [['Tes versements', 'retraits déduits'], ['Tes retraits', 'versements déduits']]
-      : [['Tes achats', 'ventes déduites'], ['Tes ventes', 'achats déduits']];
+      ? [['Versements', 'retraits déduits'], ['Retraits', 'versements déduits']]
+      : [['Achats', 'ventes déduites'], ['Ventes', 'achats déduits']];
   const [label, detail] = amount < 0 ? left : entered;
   return { label, detail, amount: withSign(-amount, money.cents) };
 }
@@ -58,19 +59,19 @@ export function periodGain(asked: PeriodGain, money: Money, now = new Date()): C
   if (opening >= CENT) steps.push({ label: `Valeur au ${dayInYear(openedOn, now)}`, amount: withSign(-opening, money.cents) });
   if (Math.abs(moved) >= CENT) steps.push(movement(moved, asked, money));
   if (dividends >= CENT) steps.push({ label: 'Dividendes reçus', amount: withSign(dividends, money.cents) });
-  steps.push({ label: `Ta ${nameOf(gain)}`, amount: withSign(gain, money.cents), kind: 'total' });
+  steps.push({ label: labelOf(gain), amount: withSign(gain, money.cents), kind: 'total' });
 
   const blocks: CalculationBlock[] = [{ steps }];
   const average = averageCapital(lines.filter(line => line.gain !== null));
   if (average !== null && total.percent !== null) {
     blocks.push({ title: 'En pourcentage', steps: [
-      { label: `Ta ${nameOf(gain)}`, amount: withSign(gain, money.cents) },
+      { label: labelOf(gain), amount: withSign(gain, money.cents) },
       { label: 'Argent placé en moyenne', detail: 'sans les espèces ; l’argent arrivé hier compte très peu', amount: `÷ ${money.cents(average)}` },
       { label: 'Résultat', amount: money.percent(total.percent), kind: 'total' },
     ] });
   }
   return {
-    title: `D’où vient ta ${nameOf(gain)} ?`, subtitle: `${label}, ${caption}`, blocks,
+    title: `D’où vient la ${nameOf(gain)} ?`, subtitle: `${label}, ${caption}`, blocks,
     note: total.unmeasured >= 1
       ? `${money.euro(total.unmeasured)} saisis à la main n’ont pas d’historique : leur évolution n’est pas comptée.`
       : undefined,
@@ -82,12 +83,12 @@ export function gainSinceOpening(label: string, accountValue: number, payments: 
   const [value, paidIn, withdrawn] = [accountValue, payments.paidIn, payments.withdrawn].map(cents);
   const gain = cents(value + withdrawn - paidIn);
   return {
-    title: `D’où vient ta ${nameOf(gain)} ?`, subtitle: `${label}, depuis l’ouverture`,
+    title: `D’où vient la ${nameOf(gain)} ?`, subtitle: `${label}, depuis l’ouverture`,
     blocks: [{ steps: [
       { label: 'Valeur aujourd’hui', amount: money.cents(value) },
-      ...(withdrawn >= CENT ? [{ label: 'Tes retraits', amount: withSign(withdrawn, money.cents) }] : []),
-      { label: 'Tes versements', detail: payments.source === 'declared' ? 'total que tu as indiqué' : undefined, amount: withSign(-paidIn, money.cents) },
-      { label: `Ta ${nameOf(gain)}`, amount: withSign(gain, money.cents), kind: 'total' },
+      ...(withdrawn >= CENT ? [{ label: 'Retraits', amount: withSign(withdrawn, money.cents) }] : []),
+      { label: 'Versements', detail: payments.source === 'declared' ? 'total indiqué à la main' : undefined, amount: withSign(-paidIn, money.cents) },
+      { label: labelOf(gain), amount: withSign(gain, money.cents), kind: 'total' },
     ] }],
   };
 }
@@ -100,11 +101,11 @@ export function gainSincePurchase(fund: HeldFund, writeQuantity: (quantity: numb
   const cost = cents(value - gain);
   const parts = `${writeQuantity(fund.quantity)} part${fund.quantity >= 2 ? 's' : ''}`;
   return {
-    title: `D’où vient ta ${nameOf(gain)} ?`, subtitle: `${fund.label}, depuis l’achat`,
+    title: `D’où vient la ${nameOf(gain)} ?`, subtitle: `${fund.label}, depuis l’achat`,
     blocks: [{ steps: [
       { label: 'Valeur aujourd’hui', detail: `${parts} à ${money.cents(value / fund.quantity)}`, amount: money.cents(value) },
-      { label: 'Ce que tu as payé', detail: `${parts} à ${money.cents(cost / fund.quantity)} en moyenne, frais compris`, amount: withSign(-cost, money.cents) },
-      { label: `Ta ${nameOf(gain)}`, detail: cost > 0 ? `${money.percent((gain / cost) * 100)} du prix payé` : undefined, amount: withSign(gain, money.cents), kind: 'total' },
+      { label: 'Prix payé', detail: `${parts} à ${money.cents(cost / fund.quantity)} en moyenne, frais compris`, amount: withSign(-cost, money.cents) },
+      { label: labelOf(gain), detail: cost > 0 ? `${money.percent((gain / cost) * 100)} du prix payé` : undefined, amount: withSign(gain, money.cents), kind: 'total' },
     ] }],
   };
 }
@@ -114,10 +115,10 @@ export function gainsSincePurchase(label: string, funds: readonly { label: strin
   const gains = funds.map(fund => ({ ...fund, gain: cents(fund.gain) })).sort((a, b) => b.gain - a.gain);
   const total = cents(gains.reduce((sum, fund) => sum + fund.gain, 0));
   return {
-    title: `D’où vient ta ${nameOf(total)} ?`, subtitle: `${label}, depuis l’achat`,
+    title: `D’où vient la ${nameOf(total)} ?`, subtitle: `${label}, depuis l’achat`,
     blocks: [{ steps: [
       ...gains.map(fund => ({ label: fund.label, detail: fund.detail, amount: withSign(fund.gain, money.cents) })),
-      { label: `Ta ${nameOf(total)}`, amount: withSign(total, money.cents), kind: 'total' as const },
+      { label: labelOf(total), amount: withSign(total, money.cents), kind: 'total' as const },
     ] }],
   };
 }

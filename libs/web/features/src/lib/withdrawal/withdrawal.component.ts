@@ -19,7 +19,7 @@ const DEFAULT_AMOUNT = 2000;
 /** Hypothèse de départ pour un retrait plus tard, modifiable à l'écran. */
 const DEFAULT_GROWTH = { pea: 5, lifeInsurance: 3 };
 
-/** Combien je reçois si je retire de l'argent d'un PEA ou d'une assurance vie, et comment l'impôt se calcule. */
+/** Le montant reçu après un retrait d'un PEA ou d'une assurance vie, et comment l'impôt se calcule. */
 @Component({
   selector: 'app-withdrawal',
   standalone: true,

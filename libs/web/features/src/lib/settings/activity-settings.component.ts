@@ -28,7 +28,7 @@ const WHEN = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', 
   standalone: true,
   template: `
     <section class="card" data-testid="activity">
-      <h2>Tes dernières modifications</h2>
+      <h2>Dernières modifications</h2>
       <ul>
         @for (entry of entries(); track entry.id) { <li><span>{{ entry.label }}</span><time>{{ entry.when }}</time></li> }
         @empty { <li>{{ loading() ? 'Chargement…' : 'Rien pour le moment.' }}</li> }

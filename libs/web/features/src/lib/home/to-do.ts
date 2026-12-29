@@ -80,13 +80,13 @@ function missingInformation({ accounts }: ToDoContext): ToDo[] {
     const { missing, inconsistent } = account.position;
     const line = { icon: 'edit' as const, action: 'edit' as const, accountId: account.id };
     if (missing === 'value') {
-      return [{ ...line, id: `missing-${account.id}`, text: `${account.label} : il manque sa valeur`, detail: 'Il ne compte pas encore dans ton total.', button: 'Compléter' }];
+      return [{ ...line, id: `missing-${account.id}`, text: `${account.label} : il manque sa valeur`, detail: 'Il ne compte pas encore dans le total.', button: 'Compléter' }];
     }
     if (missing) {
       return [{ ...line, id: `missing-${account.id}`, text: `${account.label} : il manque le total versé`, detail: 'Sans lui, l’impôt ne peut pas être estimé.', button: 'Compléter' }];
     }
     return inconsistent
-      ? [{ ...line, id: `inconsistent-${account.id}`, text: `${account.label} : un montant semble faux`, detail: 'Sa valeur est loin de ce que tu as versé.', button: 'Vérifier' }]
+      ? [{ ...line, id: `inconsistent-${account.id}`, text: `${account.label} : un montant semble faux`, detail: 'Sa valeur est loin du total versé.', button: 'Vérifier' }]
       : [];
   });
 }
@@ -108,8 +108,8 @@ function regularOperations({ regular: { due, unanswered } }: ToDoContext): ToDo[
     toDo.push({
       ...line, id: `choose-${unanswered.map(item => item.key).join()}`, action: 'choose', button: 'Choisir',
       ...(unanswered.length === 1
-        ? { text: `${unanswered[0].title} : ça revient chaque mois`, detail: 'Je te la prépare ? Tu n’auras plus qu’à confirmer.' }
-        : { text: `${unanswered.length} opérations reviennent chaque mois`, detail: 'Je te les prépare ? Tu n’auras plus qu’à confirmer.' }),
+        ? { text: `${unanswered[0].title} : ça revient chaque mois`, detail: 'Patrimo peut la préparer : il ne resterait qu’à confirmer.' }
+        : { text: `${unanswered.length} opérations reviennent chaque mois`, detail: 'Patrimo peut les préparer : il ne resterait qu’à confirmer.' }),
     });
   }
   return toDo;
@@ -119,7 +119,7 @@ function monthlyInvestment({ month: { target, placed, upcoming, left }, wanted, 
   if (!wanted.month || target <= 0 || left <= target * NEGLIGIBLE_REST) return [];
   const already = [
     ...(placed >= 1 ? [`${euro(placed)} déjà placés`] : []),
-    ...(upcoming >= 1 ? [`${euro(upcoming)} réservés à tes opérations régulières`] : []),
+    ...(upcoming >= 1 ? [`${euro(upcoming)} réservés aux opérations régulières`] : []),
   ];
   return [{
     id: `invest-${now.getFullYear()}-${now.getMonth() + 1}`,
@@ -145,8 +145,8 @@ function taxDeadlines({ accounts, lines, taxableSales, wanted, euro }: ToDoConte
     const days = `${milestone.daysLeft} jour${milestone.daysLeft > 1 ? 's' : ''}`;
     toDo.push({
       ...line, id: `milestone-${account.id}`,
-      text: `${account.label} : attends encore ${days} pour retirer`,
-      detail: `Le ${formatDate(milestone.date)}, ${isPea(account.glyph) ? 'un retrait ne fermera plus ton plan' : 'l’impôt sur tes retraits baisse'}.`,
+      text: `${account.label} : encore ${days} à attendre avant un retrait`,
+      detail: `Le ${formatDate(milestone.date)}, ${isPea(account.glyph) ? 'un retrait ne fermera plus le plan' : 'l’impôt sur les retraits baisse'}.`,
       button: 'Voir le compte', action: 'account', accountId: account.id,
     });
   }
@@ -157,7 +157,7 @@ function taxDeadlines({ accounts, lines, taxableSales, wanted, euro }: ToDoConte
     if (matured) {
       toDo.push({
         ...line, id: `allowance-${year}`,
-        text: `${matured.label} : ton abattement ${year} se perd le 31 décembre`,
+        text: `${matured.label} : l’abattement ${year} se perd le 31 décembre`,
         detail: 'Chaque année, 4 600 € de plus-value (9 200 € en couple) sortent sans impôt sur le revenu.',
         button: 'Simuler un retrait', action: 'withdrawal', accountId: matured.id,
       });
@@ -178,8 +178,8 @@ function taxDeadlines({ accounts, lines, taxableSales, wanted, euro }: ToDoConte
   if (month >= 4 && month <= 6 && accounts.some(account => account.glyph === 'cto')) {
     toDo.push({
       ...line, id: `declaration-${year}`,
-      text: `Déclare tes revenus de ${year - 1}`,
-      detail: 'Reprends l’imprimé fiscal de ton courtier. Un compte tenu à l’étranger se déclare aussi (formulaire 3916).',
+      text: `Revenus de ${year - 1} à déclarer`,
+      detail: 'Les montants sont sur l’imprimé fiscal du courtier. Un compte tenu à l’étranger se déclare aussi (formulaire 3916).',
       button: 'C’est fait', action: 'done', accountId: null,
     });
   }
@@ -196,7 +196,7 @@ function nearCeilings({ accounts, wanted, euro }: ToDoContext): ToDo[] {
     return [{
       id: `ceiling-${account.id}`, icon: 'wealth' as const,
       text: `${account.label} : bientôt au plafond`,
-      detail: `Tu peux encore y verser ${euro(ceiling.remaining)}.`,
+      detail: `Encore ${euro(ceiling.remaining)} avant le plafond.`,
       button: 'Voir le compte', action: 'account' as const, accountId: account.id,
     }];
   });
@@ -210,12 +210,12 @@ function outdatedValues({ accounts, lines, operations, valuationDates }: ToDoCon
     if (line.assetType === 'euro-fund' && line.isin === null) {
       const date = euroFundDate(account, operations);
       return date && ageInDays(date, now) > EURO_FUND_DAYS
-        ? [{ ...toDo, id: `euro-fund-${line.id}`, text: `${account.label} : ajoute les intérêts de l’année`, detail: `Dernière mise à jour ${monthsAgo(date, now)}.` }]
+        ? [{ ...toDo, id: `euro-fund-${line.id}`, text: `${account.label} : intérêts de l’année à ajouter`, detail: `Dernière mise à jour ${monthsAgo(date, now)}.` }]
         : [];
     }
     const date = line.assetType === 'private-equity' && line.isin ? valuationDates.get(line.isin) : undefined;
     return date && ageInDays(date, now) > PRIVATE_EQUITY_DAYS
-      ? [{ ...toDo, id: `private-equity-${line.id}`, text: `${line.label} : sa valeur date`, detail: `Saisie ${monthsAgo(date, now)}. Reprends celle que publie ton assureur.` }]
+      ? [{ ...toDo, id: `private-equity-${line.id}`, text: `${line.label} : sa valeur date`, detail: `Saisie ${monthsAgo(date, now)}. L’assureur publie la valeur à jour.` }]
       : [];
   });
 }

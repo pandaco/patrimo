@@ -113,6 +113,6 @@ describe('EtfDialogComponent', () => {
     await click('fund-search');
     create.mockRejectedValue(new HttpErrorResponse({ status: 409 }));
     await click('fund-save');
-    expect(problem()).toBe('Ce fonds est déjà dans ta liste.');
+    expect(problem()).toBe('Ce fonds est déjà dans la liste.');
   });
 });

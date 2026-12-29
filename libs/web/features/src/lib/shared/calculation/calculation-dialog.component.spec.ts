@@ -9,13 +9,13 @@ describe('CalculationService', () => {
 
   it('opens the calculation, line by line, with its note', () => {
     TestBed.inject(CalculationService).show({
-      title: 'D’où vient ta plus-value ?', subtitle: 'PEA', note: 'C’est une estimation.',
-      blocks: [{ title: 'L’addition', steps: [{ label: 'Valeur', detail: '10 parts', amount: '100 €' }, { label: 'Ta plus-value', amount: '+ 20 €', kind: 'total' }] }],
+      title: 'D’où vient la plus-value ?', subtitle: 'PEA', note: 'C’est une estimation.',
+      blocks: [{ title: 'L’addition', steps: [{ label: 'Valeur', detail: '10 parts', amount: '100 €' }, { label: 'Plus-value', amount: '+ 20 €', kind: 'total' }] }],
     });
     TestBed.tick();
-    expect(text()).toContain('D’où vient ta plus-value ?');
+    expect(text()).toContain('D’où vient la plus-value ?');
     expect(text()).toContain('Valeur 10 parts100 €');
-    expect(text()).toContain('Ta plus-value + 20 €');
+    expect(text()).toContain('Plus-value + 20 €');
     expect(text()).toContain('C’est une estimation.');
   });
 

@@ -6,7 +6,7 @@ import { MoneyService } from '../shared/money.service';
 import { RegularSeries } from './regular-operations';
 import { RegularOperationsService } from './regular-operations.service';
 
-/** « Ça revient chaque mois. Je te la prépare ? » : posée une seule fois par opération. */
+/** « Ça revient chaque mois. Patrimo peut la préparer. » : posée une seule fois par opération. */
 @Component({
   selector: 'app-regular-choice-dialog',
   standalone: true,
@@ -17,7 +17,7 @@ import { RegularOperationsService } from './regular-operations.service';
         <h2 id="regular-title">Ça revient chaque mois</h2>
         <button type="button" class="btn icon ghost" (click)="close()" aria-label="Fermer"><app-ico name="close" /></button>
       </header>
-      <p class="hint">Je te les prépare ? Tu n’auras plus qu’à confirmer. Décoche celles que tu préfères saisir toi-même.</p>
+      <p class="hint">Patrimo peut les préparer : il ne resterait qu’à confirmer. Décocher celles à saisir à la main.</p>
       <ul>
         @for (series of all; track series.key) {
           <li>
@@ -29,7 +29,7 @@ import { RegularOperationsService } from './regular-operations.service';
         }
       </ul>
       <footer>
-        <span class="hint">Tu peux changer d’avis dans Réglages.</span>
+        <span class="hint">Modifiable à tout moment dans Réglages.</span>
         <button type="button" class="btn primary" [disabled]="saving()" (click)="save()" data-testid="regular-choice-save">Valider</button>
       </footer>
     </div>
@@ -72,7 +72,7 @@ export class RegularChoiceDialogComponent {
       this.toast.success(this.chosen().size > 0 ? 'C’est noté. Elles apparaîtront dans « À faire » le jour venu.' : 'C’est noté.');
       this.close();
     } catch {
-      this.toast.error('Ton choix n’a pas pu être enregistré. Réessaie.');
+      this.toast.error('Le choix n’a pas pu être enregistré. Réessayer.');
     } finally {
       this.saving.set(false);
     }

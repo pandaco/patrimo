@@ -47,13 +47,13 @@
       @if (asksIsin()) {
         <label class="wide">Code ISIN
           <input name="isin" type="text" maxlength="12" autocapitalize="characters" placeholder="FR0011550185" data-testid="fund-isin" [ngModel]="isin()" (ngModelChange)="setIsin($event)" />
-          <small>Douze caractères, sur la page du fonds chez ton courtier.</small>
+          <small>Douze caractères, sur la page du fonds chez le courtier.</small>
         </label>
       }
       @if (unquoted()) {
         <label>Valeur d’une part (€)
           <input name="manualPrice" type="number" inputmode="decimal" min="0" step="any" data-testid="fund-manual-price" [ngModel]="manualPrice()" (ngModelChange)="manualPrice.set($event)" />
-          <small>Celle de ton relevé.</small>
+          <small>Celle du relevé.</small>
         </label>
         <label>En date du
           <input name="manualPriceDate" type="date" [max]="today" [ngModel]="manualPriceDate()" (ngModelChange)="manualPriceDate.set($event)" />
@@ -61,7 +61,7 @@
         </label>
       }
       <label>
-        <span>Frais par an (%) <ui-info text="Déjà compris dans son cours. Laisse vide si tu ne les connais pas." /></span>
+        <span>Frais par an (%) <ui-info text="Déjà compris dans son cours. Laisser vide s’ils sont inconnus." /></span>
         <input name="ter" type="number" inputmode="decimal" min="0" max="5" step="any" placeholder="0,20" data-testid="fund-fees" [ngModel]="ter()" (ngModelChange)="ter.set($event)" />
       </label>
       <label class="check">
@@ -86,7 +86,7 @@
         @if (!unquoted()) {
           <label>Code de cotation
             <input name="ticker" type="text" maxlength="20" placeholder="ESE, ou SXR8.DE" data-testid="fund-ticker" [ngModel]="ticker()" (ngModelChange)="ticker.set($event)" />
-            <small>Hors Paris, ajoute .DE, .AS, .L ou .MI.</small>
+            <small>Hors Paris, ajouter .DE, .AS, .L ou .MI.</small>
           </label>
         }
         <label>Devise
@@ -97,7 +97,7 @@
         <label>Dividendes
           <select name="distrib" [ngModel]="distrib()" (ngModelChange)="distrib.set($event)">
             <option value="Capitalisant">Réinvestis dans le fonds</option>
-            <option value="Distribuant">Versés sur ton compte</option>
+            <option value="Distribuant">Versés sur le compte</option>
           </select>
         </label>
         <label>Indice suivi

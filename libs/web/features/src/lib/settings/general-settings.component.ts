@@ -50,7 +50,7 @@ export class GeneralSettingsComponent {
       });
       this.toast.success('Réglages enregistrés.');
     } catch {
-      this.toast.error('Les réglages n’ont pas pu être enregistrés. Réessaie.');
+      this.toast.error('Les réglages n’ont pas pu être enregistrés. Réessayer.');
     } finally {
       this.saving.set(false);
     }
@@ -66,7 +66,7 @@ export class GeneralSettingsComponent {
       this.etfs.reload();
       this.toast.success('Cours actualisés.');
     } catch {
-      this.toast.error('L’actualisation a échoué. Réessaie.');
+      this.toast.error('L’actualisation a échoué. Réessayer.');
     } finally {
       this.refreshing.set(false);
     }

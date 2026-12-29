@@ -1,7 +1,7 @@
 <div class="page" data-testid="goals-page">
   <div class="page-head row" style="justify-content:space-between;align-items:flex-start">
     <div>
-      <h1 class="page-title">Objectifs <ui-info text="La date est estimée à ton rythme d’épargne, sans compter de rendement." /></h1>
+      <h1 class="page-title">Objectifs <ui-info text="La date est estimée au rythme d’épargne indiqué, sans compter de rendement." /></h1>
     </div>
     <button class="btn primary" (click)="openNew()" data-testid="goal-add">+ Nouvel objectif</button>
   </div>
@@ -51,7 +51,7 @@
       @if (loading()) {
         <p class="muted">Chargement…</p>
       } @else {
-        <p>Un apport, un voyage, une réserve ? Donne un montant et une date, Patrimo suit où tu en es.</p>
+        <p>Un apport, un voyage, une réserve ? Avec un montant et une date, Patrimo suit l’avancement.</p>
       }
     </div>
   }
@@ -83,7 +83,7 @@
           } @else if (card.progress.reachMonth) {
             À {{ formatEuro(card.goal.monthlyContribution) }} par mois, atteint vers <b>{{ monthLabel(card.progress.reachMonth) }}</b>.
           } @else {
-            Indique ce que tu mets de côté chaque mois pour obtenir une date estimée.
+            Indiquer la somme mise de côté chaque mois pour obtenir une date estimée.
           }
           @if (card.goal.targetDate && card.progress.status !== 'reached' && card.progress.requiredMonthly !== null) {
             Pour tenir l'échéance, il faudrait <b>{{ formatEuro(card.progress.requiredMonthly) }}</b> par mois.

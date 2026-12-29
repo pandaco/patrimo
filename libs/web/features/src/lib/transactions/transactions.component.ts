@@ -219,7 +219,7 @@ export class TransactionsComponent {
       await this.transactionService.remove(transaction.id);
       this.toasts.success('Opération supprimée.');
     } catch {
-      this.toasts.error('L’opération n’a pas pu être supprimée. Réessaie.');
+      this.toasts.error('L’opération n’a pas pu être supprimée. Réessayer.');
     }
   }
 
@@ -266,7 +266,7 @@ export class TransactionsComponent {
       this.toasts.success(`${count} opération${count > 1 ? 's' : ''} importée${count > 1 ? 's' : ''}${skipNote}.`);
     } catch (err) {
       console.error('Import failed', err);
-      this.toasts.error('Erreur lors de l\'import CSV. Vérifie le format.');
+      this.toasts.error('Erreur lors de l\'import CSV. Format à vérifier.');
     } finally {
       this.importing.set(false);
       el.value = '';

@@ -64,7 +64,7 @@ export class AnalysisComponent {
   });
   protected readonly invested = computed(() => this.overview.lines().some(line => line.isin !== null));
 
-  // --- Où est ton argent
+  // --- Où est l'argent
   protected readonly kind = signal<ExposureKind>('country');
   protected readonly exposureRows = computed(() =>
     exposureRows(this.kind() === 'country' ? this.exposure.geography() : this.exposure.sector(), this.kind()));
@@ -88,7 +88,7 @@ export class AnalysisComponent {
     return { ...crash, stocks, loss, total, left: total - loss };
   });
 
-  // --- Ce que tu mets de côté
+  // --- L'argent mis de côté
   protected readonly months = computed(() => {
     const months = computeMonthlyCashflow(this.transactions.all(), 12);
     const highest = Math.max(1, ...months.map(month => Math.abs(month.net)));
@@ -130,12 +130,12 @@ export class AnalysisComponent {
     const { finalWithoutFees, finalWithFees, lostGrowth } = this.longTermFees();
     const { euro } = this.money;
     this.calculations.show({
-      title: `Les frais de tes fonds sur ${FEE_YEARS} ans`,
+      title: `Les frais des fonds sur ${FEE_YEARS} ans`,
       subtitle: `En versant ${euro(this.preferences.current().monthlyTarget)} par mois, avec ${FEE_RETURN} % de rendement par an`,
       blocks: [{ steps: [
-        { label: 'Tes fonds sans frais', amount: euro(finalWithoutFees) },
-        { label: 'Tes fonds avec leurs frais d’aujourd’hui', amount: `− ${euro(finalWithFees)}` },
-        { label: 'Ce que les frais te coûteraient', amount: euro(lostGrowth), kind: 'total' },
+        { label: 'Fonds sans frais', amount: euro(finalWithoutFees) },
+        { label: 'Fonds avec leurs frais d’aujourd’hui', amount: `− ${euro(finalWithFees)}` },
+        { label: 'Ce que les frais coûteraient', amount: euro(lostGrowth), kind: 'total' },
       ] }],
       note: 'C’est une hypothèse. Les frais coûtent plus que leur montant : l’argent prélevé ne rapporte plus rien.',
     });

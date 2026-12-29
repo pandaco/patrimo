@@ -3,7 +3,7 @@ import { AlertType } from '@patrimo/contracts';
 import { ReminderRuleService, ToastService } from '@patrimo/data-access';
 
 const REMINDERS: readonly { type: AlertType; label: string }[] = [
-  { type: 'MONTHLY_INVESTMENT', label: 'Ce qu’il me reste à investir ce mois-ci' },
+  { type: 'MONTHLY_INVESTMENT', label: 'Le montant encore à investir ce mois-ci' },
   { type: 'TAX_DEADLINE', label: 'Une date d’impôt qui approche' },
   { type: 'CEILING_NEAR', label: 'Un plafond bientôt atteint' },
 ];
@@ -14,7 +14,7 @@ const REMINDERS: readonly { type: AlertType; label: string }[] = [
   standalone: true,
   template: `
     <section class="card" data-testid="reminder-settings">
-      <h2>Dans « À faire », rappelle-moi…</h2>
+      <h2>Rappels dans « À faire »</h2>
       <ul>
         @for (reminder of reminders(); track reminder.type) {
           <li>
@@ -31,7 +31,7 @@ const REMINDERS: readonly { type: AlertType; label: string }[] = [
           </li>
         }
       </ul>
-      <p>Une information manquante s’affiche toujours : elle fausse tes montants.</p>
+      <p>Une information manquante s’affiche toujours : elle fausse les montants.</p>
     </section>
   `,
   styleUrl: './switches.scss',
@@ -48,7 +48,7 @@ export class ReminderSettingsComponent {
     try {
       await this.service.change(type, patch);
     } catch {
-      this.toast.error('Le changement n’a pas pu être enregistré. Réessaie.');
+      this.toast.error('Le changement n’a pas pu être enregistré. Réessayer.');
     }
   }
 }

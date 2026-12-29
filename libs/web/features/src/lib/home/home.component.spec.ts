@@ -99,13 +99,13 @@ describe('HomeComponent', () => {
   it('explains the total: the start, what was paid in, the gain', () => {
     // 1 550 € au départ, 103 € gagnés : 347 € ont été versés.
     expect(text('[data-testid="home-origin"]')).toMatch(/^1550 € au 1er janvier.*\+ 347 € versés ?\+ 103 € de plus-value$/);
-    expect(text('.hero h2')).toBe('Ta plus-value');
+    expect(text('.hero h2')).toBe('Plus-value');
   });
 
   it('names a loss for what it is', () => {
     held.set({ ...overview, lines: [line({ isin: 'ESE', value: 900, openingValue: 1000, gain: -100, capital: [1000, 1000], series: [0, -100] })] });
     fixture.detectChanges();
-    expect(text('.hero h2')).toBe('Ta moins-value');
+    expect(text('.hero h2')).toBe('Moins-value');
     expect(text('[data-testid="home-origin"]')).toContain('− 100 € de moins-value');
   });
 
@@ -163,7 +163,7 @@ describe('HomeComponent', () => {
     expect(text('[data-testid="holding-panel"] .period')).toBe('+103 € · +11,4 % depuis le 1er janv.');
     expect(text('[data-testid="gain-since-opening"]')).toBe('+300 € depuis l’ouverture');
     expect(text('[data-testid="contributions"]')).toContain('900 € versés sur 150000 €');
-    expect(text('[data-testid="contributions"]')).toContain('Tu peux encore verser 149100 €');
+    expect(text('[data-testid="contributions"]')).toContain('Encore 149100 € avant le plafond');
     // Le gain depuis l'ouverture remplace celui depuis l'achat : un seul chiffre pour « jusqu'à présent ».
     expect(root().querySelector('[data-testid="holding-panel"] .since')).toBeNull();
   });
@@ -225,7 +225,7 @@ describe('HomeComponent', () => {
       held.set(null);
       loading.set(true);
       fixture.detectChanges();
-      expect(text('[data-testid="home-loading"] [role="status"]')).toContain('Je récupère tes comptes');
+      expect(text('[data-testid="home-loading"] [role="status"]')).toContain('Récupération des comptes');
 
       vi.advanceTimersByTime(4000);
       fixture.detectChanges();
@@ -266,8 +266,8 @@ describe('HomeComponent', () => {
 
     it('the gain of the period, for everything then for one account, without opening its detail', () => {
       click('[data-testid="home-gain"]');
-      expect(shown()).toEqual(['D’où vient ta plus-value ?', 'Tout ton patrimoine, depuis le 1er janv.',
-        'Valeur aujourd’hui 2000 €', 'Valeur au 1er janvier − 1550 €', 'Tes versements − 347 €', 'Ta plus-value + 103 €']);
+      expect(shown()).toEqual(['D’où vient la plus-value ?', 'Tout le patrimoine, depuis le 1er janv.',
+        'Valeur aujourd’hui 2000 €', 'Valeur au 1er janvier − 1550 €', 'Versements − 347 €', 'Plus-value + 103 €']);
       press('Par compte');
       click('tbody td button');
       expect(shown()).toContain('PEA Fortuneo, depuis le 1er janv.');
@@ -279,12 +279,12 @@ describe('HomeComponent', () => {
       click('tbody .name');
       fixture.detectChanges();
       click('[data-testid="gain-since-opening"] button');
-      expect(shown()).toEqual(['D’où vient ta plus-value ?', 'PEA Fortuneo, depuis l’ouverture',
-        'Valeur aujourd’hui 1200 €', 'Tes versements − 900 €', 'Ta plus-value + 300 €']);
+      expect(shown()).toEqual(['D’où vient la plus-value ?', 'PEA Fortuneo, depuis l’ouverture',
+        'Valeur aujourd’hui 1200 €', 'Versements − 900 €', 'Plus-value + 300 €']);
       click('[data-testid="holding-panel-tax"]');
-      expect(shown().slice(0, 2)).toEqual(['Si tu retirais tout aujourd’hui', 'PEA Fortuneo']);
+      expect(shown().slice(0, 2)).toEqual(['En cas de retrait total aujourd’hui', 'PEA Fortuneo']);
       expect(shown().at(-2)).toMatch(/^Impôt à déduire 5\d €$/);
-      expect(shown().at(-1)).toMatch(/^Il te reste 11\d\d €$/);
+      expect(shown().at(-1)).toMatch(/^Reste après impôt 11\d\d €$/);
     });
 
     it('the gain since the purchase, from the shares held', () => {
@@ -293,8 +293,8 @@ describe('HomeComponent', () => {
       click('tbody .name');
       fixture.detectChanges();
       click('.since button');
-      expect(shown()).toEqual(['D’où vient ta plus-value ?', 'BNP S&P 500, depuis l’achat',
-        'Valeur aujourd’hui 1000 €', 'Ce que tu as payé − 750 €', 'Ta plus-value + 250 €']);
+      expect(shown()).toEqual(['D’où vient la plus-value ?', 'BNP S&P 500, depuis l’achat',
+        'Valeur aujourd’hui 1000 €', 'Prix payé − 750 €', 'Plus-value + 250 €']);
     });
   });
 

@@ -47,7 +47,7 @@ describe('SplitWizardComponent', () => {
 
   it('asks one question at a time, from the accounts to the amount', async () => {
     open();
-    expect(question()).toBe('Sur quels comptes veux-tu investir ?');
+    expect(question()).toBe('Sur quels comptes investir ?');
     uncheck(2);
     go();
     expect(question()).toBe('Quelle part pour chaque compte ?');
@@ -62,7 +62,7 @@ describe('SplitWizardComponent', () => {
     expect(question()).toContain('Que mettre dans Assurance vie ?');
     expect(root().textContent).toContain('Fonds euros');
     go();
-    expect(question()).toBe('Combien veux-tu investir cette fois ?');
+    expect(question()).toBe('Combien investir cette fois ?');
     expect(next().textContent).toContain('Voir les propositions');
     go();
     expect(answers).toEqual([{ amount: 750, accounts: [
@@ -106,7 +106,7 @@ describe('SplitWizardComponent', () => {
     go();
     expect(question()).toContain('Que mettre dans PEA ?');
     go();
-    expect(question()).toBe('Combien veux-tu investir cette fois ?');
+    expect(question()).toBe('Combien investir cette fois ?');
     go();
     expect(answers[0].accounts).toEqual([{ accountId: 'pea', share: 100, funds: { ESE: 75, EM: 25 } }]);
   });
