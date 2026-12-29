@@ -13,8 +13,7 @@ import { AuthService } from '@patrimo/data-access';
           <div class="brand-mark" style="margin:0 auto 20px" aria-hidden="true">P</div>
           <h1 class="page-title" style="font-size:32px;margin-bottom:8px">Patrimo</h1>
           <p class="muted" style="margin-bottom:28px">
-            Le tableau de bord patrimonial pour suivre tous tes comptes
-            (PEA, CTO, AV…), tes ETF et ton cash en un seul endroit.
+            Tous les comptes, les placements et les espèces au même endroit.
           </p>
         </div>
 
@@ -34,7 +33,7 @@ import { AuthService } from '@patrimo/data-access';
           Continuer avec Google
         </button>
         <p class="muted tiny" style="margin-top:12px;text-align:center">
-          Connexion sécurisée OAuth2 · Aucun mot de passe
+          Aucun mot de passe à créer
         </p>
 
         <div class="divider-soft" style="margin:28px 0 20px"></div>
@@ -46,38 +45,34 @@ import { AuthService } from '@patrimo/data-access';
           <li style="display:flex;gap:14px;align-items:flex-start">
             <span class="step-num">1</span>
             <div>
-              <div style="font-size:13.5px;font-weight:500;color:var(--ink)">Déclare tes comptes</div>
+              <div style="font-size:13.5px;font-weight:500;color:var(--ink)">Ajouter les comptes</div>
               <div class="muted tiny" style="margin-top:2px">
-                Saisis tes comptes (PEA, CTO, AV, Livret A…) — nom du courtier
-                et solde de départ. Tu peux modifier à tout moment.
+                PEA, assurance vie, compte-titres, livret… avec la banque et la date d’ouverture.
               </div>
             </div>
           </li>
           <li style="display:flex;gap:14px;align-items:flex-start">
             <span class="step-num">2</span>
             <div>
-              <div style="font-size:13.5px;font-weight:500;color:var(--ink)">Importe ou saisis tes opérations</div>
+              <div style="font-size:13.5px;font-weight:500;color:var(--ink)">Noter les opérations</div>
               <div class="muted tiny" style="margin-top:2px">
-                CSV depuis ton broker ou saisie manuelle. Achats, ventes, dividendes,
-                versements — chaque opération nourrit le calcul automatique.
+                Achats, ventes, versements, intérêts : à la main ou depuis un fichier.
               </div>
             </div>
           </li>
           <li style="display:flex;gap:14px;align-items:flex-start">
             <span class="step-num">3</span>
             <div>
-              <div style="font-size:13.5px;font-weight:500;color:var(--ink)">Pilote en un coup d'œil</div>
+              <div style="font-size:13.5px;font-weight:500;color:var(--ink)">Suivre le résultat</div>
               <div class="muted tiny" style="margin-top:2px">
-                Performance vs benchmark, drift d'allocation, alertes de rééquilibrage,
-                PV réalisée YTD pour la fiscalité… tout y passe.
+                La plus-value sur la période choisie, l’impôt estimé et ce qu’il reste à faire.
               </div>
             </div>
           </li>
         </ol>
 
         <p class="muted tiny" style="margin-top:24px;text-align:center">
-          Patrimo est un outil de suivi personnel — pas un conseil
-          en investissement.
+          Patrimo est un outil de suivi personnel, pas un conseil en investissement.
         </p>
       </div>
     </div>
@@ -111,7 +106,7 @@ export class LoginComponent {
     if (!error) return null;
     switch (error) {
       case 'oauth_failed':
-        return 'La connexion Google a échoué (code expiré ou réutilisé). Réessaye.';
+        return 'La connexion Google a échoué (code expiré ou réutilisé). Réessayer.';
       default:
         return 'Une erreur est survenue lors de la connexion.';
     }

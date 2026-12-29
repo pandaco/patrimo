@@ -59,9 +59,9 @@ test.describe('Patrimo E2E Tests', () => {
     // The "Comment ça marche" block lives below the Google CTA and contains 3 steps.
     await expect(page.locator('h3', { hasText: 'Comment ça marche' })).toBeVisible();
     await expect(page.locator('.step-num')).toHaveCount(3);
-    await expect(page.locator('li', { hasText: 'Déclare tes comptes' })).toBeVisible();
-    await expect(page.locator('li', { hasText: 'Importe ou saisis tes opérations' })).toBeVisible();
-    await expect(page.locator('li', { hasText: 'Pilote en un coup d\'œil' })).toBeVisible();
+    await expect(page.locator('li', { hasText: 'Ajouter les comptes' })).toBeVisible();
+    await expect(page.locator('li', { hasText: 'Noter les opérations' })).toBeVisible();
+    await expect(page.locator('li', { hasText: 'Suivre le résultat' })).toBeVisible();
 
     // Disclaimer is always present.
     await expect(page.getByText(/pas un conseil en investissement/i)).toBeVisible();
