@@ -6,6 +6,11 @@ Versions follow three rules:
 - **Minor**: something new, while existing figures keep their meaning.
 - **Patch**: a mistake repaired.
 
+## 2.0.1 (2026-12-29)
+
+- Texts on screen address nobody any more: no « tu », « vous » or « je ». Instructions are infinitives, and buttons name the operation.
+- The sign-in page says what the application does today, in plain words.
+
 ## 2.0.0 (2026-12-28)
 
 ### Changed figures
