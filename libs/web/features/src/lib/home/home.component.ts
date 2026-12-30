@@ -30,6 +30,7 @@ import { HomeLoadingComponent } from './home-loading.component';
 import { ToDo, toDoList } from './to-do';
 import { ToDoListComponent } from './to-do-list.component';
 import { totalOrigin } from './total-origin';
+import { lastPriceDay, priceDateNotices } from './price-dates';
 import { WealthGroup, groupByAccount, groupByType, summarise } from './wealth-groups';
 
 type Grouping = 'type' | 'account';
@@ -95,6 +96,9 @@ export class HomeComponent {
   protected readonly labels = computed(() => this.overview()?.labels ?? []);
   protected readonly lines = this.overviewService.lines;
   protected readonly total = computed(() => summarise(this.lines()));
+  /** Les fonds dont le prix ne colle pas à la période : dit sous le total. */
+  protected readonly priceNotices = computed(() => priceDateNotices(this.lines(), this.labels()[0] ?? ''));
+  protected readonly lastPriceDay = lastPriceDay;
 
   /** Ce qu'il y avait, ce qui a été versé, ce que ça a rapporté : l'addition qui mène au total. */
   protected readonly origin = computed(() => {
@@ -257,7 +261,7 @@ export class HomeComponent {
   protected readonly tone = this.money.tone;
 
   protected unmeasuredHelp(value: number): string {
-    return `Sans ${this.euro(value)} saisis à la main : ils n’ont pas d’historique.`;
+    return `Sans ${this.euro(value)} dont l’évolution n’est pas connue, faute d’historique.`;
   }
   /** Les intérêts d'un compte espèces sont un gain, même sans pourcentage. */
   protected hasGain(group: WealthGroup): boolean {

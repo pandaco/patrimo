@@ -40,6 +40,7 @@
               <span class="caption">{{ caption() }}</span>
               <ui-info text="Ce que les placements ont rapporté, sans compter les versements." />
             </p>
+            @for (notice of priceNotices(); track notice) { <p class="price-date" data-testid="home-price-date">{{ notice }}</p> }
             <app-gain-curve [labels]="labels()" [series]="total().series" [format]="signed" />
           </section>
 
@@ -100,6 +101,7 @@
                           <span class="strong">{{ signed(row.group.gain!) }}</span>
                           @if (row.group.percent !== null) { <span class="rate"> {{ percent(row.group.percent) }}</span> }
                         </button>
+                        @if (lastPriceDay(row.group.lines); as day) { <small class="price-date">{{ day }}</small> }
                         @if (row.group.unmeasured >= 1) {
                           <ui-info [text]="unmeasuredHelp(row.group.unmeasured)" (click)="$event.stopPropagation()" />
                         }

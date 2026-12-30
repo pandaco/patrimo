@@ -13,6 +13,7 @@
       <button app-explained class="figure" [class]="tone(group().gain)" (click)="explain.period(group().label, group().lines, account() !== null)">{{ signed(group().gain!) }}@if (group().percent !== null) { · {{ percent(group().percent!) }} }</button> {{ caption() }}
     </p>
   }
+  @for (notice of priceNotices(); track notice) { <p class="notice" data-testid="panel-price-date">{{ notice }}</p> }
   @if (gainSinceOpening(); as gain) {
     <p class="period" data-testid="gain-since-opening"><button app-explained class="figure" [class]="tone(gain)" (click)="explain.sinceOpening(account()!, account()!.contributions.payments!)">{{ signed(gain) }}</button> depuis l’ouverture</p>
   }

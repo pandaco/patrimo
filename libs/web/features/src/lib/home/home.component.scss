@@ -48,6 +48,11 @@ tbody tr { cursor: pointer; }
 tbody th, tbody td { border-top: 1px solid var(--rule-soft); }
 tr.on > * { background: var(--brand-soft); }
 
+/* La date d'un prix ancien, à côté du chiffre qu'elle nuance. */
+.price-date { margin: 2px 0 0; font-size: 13px; color: var(--ink-3); }
+td .price-date { display: block; }
+.hero .price-date { color: var(--brand-glow); }
+
 .name {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 0;
   border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
