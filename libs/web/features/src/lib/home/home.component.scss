@@ -35,7 +35,7 @@
 
 .holdings { padding: 16px 12px 8px; }
 .switch {
-  display: inline-grid; grid-template-columns: 130px 130px; gap: 4px;
+  display: inline-grid; grid-template-columns: repeat(3, minmax(130px, auto)); gap: 4px;
   margin: 0 8px 8px; padding: 4px; border-radius: 12px; background: var(--paper);
 }
 
@@ -85,7 +85,7 @@ td .price-date { display: block; }
 @media (max-width: 600px) {
   .hero { padding: 16px 16px 10px; --curve-height: 130px; }
   .total { font-size: 34px; }
-  .switch { display: grid; grid-template-columns: 1fr 1fr; button { min-height: 44px; } }
+  .switch { display: grid; grid-template-columns: repeat(3, 1fr); button { min-height: 44px; } }
   .extra { display: none; }
   .when { display: none; }
   .rate { display: block; margin: 0; font-size: 13px; }

@@ -153,6 +153,16 @@ describe('HomeComponent', () => {
     expect(localStorage.getItem('patrimo:grouping')).toBe('account');
   });
 
+  it('adds up the accounts of each bank over the period', () => {
+    envelopes.set([{ ...pea, broker: 'Fortuneo' }, { ...gold, broker: 'Fortuneo' }]);
+    fixture.detectChanges();
+    press('Par établissement');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain('Fortuneo');
+    expect(rows()[0]).toContain('2000 € | +103 €');
+    expect(localStorage.getItem('patrimo:grouping')).toBe('bank');
+  });
+
   it('dates the price of a fund that has none for today', () => {
     held.update(current => current && { ...current, lines: current.lines.map(line =>
       line.isin ? { ...line, priceDates: { closing: '2025-06-10' } } : line) });

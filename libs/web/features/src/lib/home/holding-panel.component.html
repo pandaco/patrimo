@@ -10,7 +10,7 @@
   <p class="value">{{ euro(group().value) }}</p>
   @if (group().gain !== null && group().series.length > 0) {
     <p class="period">
-      <button app-explained class="figure" [class]="tone(group().gain)" (click)="explain.period(group().label, group().lines, account() !== null)">{{ signed(group().gain!) }}@if (group().percent !== null) { · {{ percent(group().percent!) }} }</button> {{ caption() }}
+      <button app-explained class="figure" [class]="tone(group().gain)" (click)="explain.period(group().label, group().lines, assetType() === null)">{{ signed(group().gain!) }}@if (group().percent !== null) { · {{ percent(group().percent!) }} }</button> {{ caption() }}
     </p>
   }
   @for (notice of priceNotices(); track notice) { <p class="notice" data-testid="panel-price-date">{{ notice }}</p> }

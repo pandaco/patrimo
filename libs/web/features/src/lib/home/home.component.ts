@@ -31,9 +31,9 @@ import { ToDo, toDoList } from './to-do';
 import { ToDoListComponent } from './to-do-list.component';
 import { totalOrigin } from './total-origin';
 import { lastPriceDay, priceDateNotices } from './price-dates';
-import { WealthGroup, groupByAccount, groupByType, summarise } from './wealth-groups';
+import { WealthGroup, groupByAccount, groupByBank, groupByType, summarise } from './wealth-groups';
 
-type Grouping = 'type' | 'account';
+type Grouping = 'type' | 'account' | 'bank';
 
 const GROUPING_KEY = 'patrimo:grouping';
 /** Au-delà, « À faire » deviendrait une liste qu'on ne lit plus. */
@@ -45,7 +45,8 @@ const DIALOG = { panelClass: 'transaction-dialog-panel', maxWidth: 'min(580px, c
 
 function storedGrouping(): Grouping {
   try {
-    return localStorage.getItem(GROUPING_KEY) === 'account' ? 'account' : 'type';
+    const stored = localStorage.getItem(GROUPING_KEY);
+    return stored === 'account' || stored === 'bank' ? stored : 'type';
   } catch {
     return 'type';
   }
@@ -132,14 +133,18 @@ export class HomeComponent {
 
   protected readonly rows = computed(() => {
     const grouping = this.grouping();
-    const groups: WealthGroup[] = grouping === 'type'
-      ? groupByType(this.lines())
+    const groups: WealthGroup[] = grouping === 'type' ? groupByType(this.lines())
+      : grouping === 'bank' ? groupByBank(this.lines(), this.envelopes.all())
       : groupByAccount(this.lines(), this.envelopes.all());
     const accounts = new Map(this.accounts().map(account => [account.id, account]));
     return groups.map(group => ({
       group,
       assetType: grouping === 'type' ? group.id as AssetTypeDto : null,
-      account: accounts.get(group.id) ?? null,
+      account: grouping === 'account' ? accounts.get(group.id) ?? null : null,
+      /** Les comptes d'un établissement, sous son nom. */
+      bankAccounts: grouping === 'bank'
+        ? [...new Set(group.lines.map(line => accounts.get(line.envelopeId)?.label))].join(', ')
+        : null,
     }));
   });
 
