@@ -23,6 +23,8 @@ export interface WithdrawalAccount {
   value: number;
   /** Versements encore dans le compte. */
   contributed: number;
+  /** D'où vient ce montant, pour l'écrire dans le calcul. `value` : celle qui a servi à partager les retraits passés. */
+  origin?: { source: 'declared' } | { source: 'deposits' | 'purchases'; paidIn: number; withdrawn: number; value: number };
   /** 5 ans passés pour un PEA, 8 ans pour une assurance vie. */
   matured: boolean;
   /** Année du retrait, pour le taux des prélèvements sociaux. */

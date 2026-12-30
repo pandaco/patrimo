@@ -135,7 +135,7 @@
       <div class="funding" data-testid="entry-funding">
         <label class="check">
           <input name="funding" type="checkbox" [ngModel]="funding()" (ngModelChange)="setFunding($event)" />
-          <span>Il manque {{ euro(gap.amount) }} sur ce compte. <b>Noter aussi ce versement</b></span>
+          <span>{{ date() < today ? 'Il manquait' : 'Il manque' }} {{ euro(gap.amount) }} sur ce compte{{ date() < today ? ' à cette date' : '' }}. <b>Noter aussi ce versement</b></span>
         </label>
         @if (funding() && others().length > 0) {
           <label>D’où vient l’argent ?

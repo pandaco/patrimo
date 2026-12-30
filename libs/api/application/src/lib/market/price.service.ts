@@ -6,13 +6,20 @@ import { HistoricalPoint, IntradayInterval, IntradayPoint, SymbolCandidate, Yaho
 import { toYahooHistorySymbol, toYahooSymbol } from './yahoo-symbol';
 
 import { JustEtfProvider } from './justetf.provider';
+import { OpenFigiProvider } from './openfigi.provider';
 
 export interface SymbolSearchResult extends SymbolCandidate {
   currency: string | null;
   price:    number | null;
   /** Expense ratio in percent when Yahoo discloses it (mostly US-listed funds). */
   ter:      number | null;
+  /** Fonds reconnu par son ISIN mais sans cours chez Yahoo : sa valeur se saisit à la main. */
+  unquoted?: boolean;
 }
+
+const ISIN = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
+/** Places essayées chez Yahoo pour un code qu'il ne reconnaît pas. */
+const MAXIMUM_LISTINGS = 4;
 
 /** Assez court pour suivre la séance, assez long pour ne pas solliciter Yahoo à chaque clic. */
 const INTRADAY_TTL_SECONDS = 5 * 60;
@@ -23,6 +30,7 @@ export class PriceService {
     private readonly cache:    PriceCacheService,
     private readonly provider: YahooPriceProvider,
     private readonly justEtf:  JustEtfProvider,
+    private readonly openFigi: OpenFigiProvider,
     @Inject(INSTRUMENT_VALUATION_REPOSITORY) private readonly valuations: InstrumentValuationRepository,
   ) {}
 
@@ -135,6 +143,8 @@ export class PriceService {
    */
   async searchSymbols(query: string): Promise<SymbolSearchResult[]> {
     const candidates = await this.provider.searchSymbols(query);
+    const isin = query.trim().toUpperCase();
+    if (candidates.length === 0 && ISIN.test(isin)) return this.searchByIsin(isin);
     const isFrenchIsin = /^FR[A-Z0-9]{10}$/i.test(query.trim());
     const ranked = [...candidates]
       .sort((a, b) => {
@@ -156,6 +166,19 @@ export class PriceService {
         ...(await this.provider.fetchSearchDetail(candidate.symbol)),
       })),
     );
+  }
+
+  private async searchByIsin(isin: string): Promise<SymbolSearchResult[]> {
+    const fund = await this.openFigi.findByIsin(isin);
+    if (!fund) return [];
+    const listings = await Promise.all(fund.symbols.slice(0, MAXIMUM_LISTINGS).map(async symbol => ({
+      symbol, name: fund.name, exchange: '', type: '',
+      ...(await this.provider.fetchSearchDetail(symbol)),
+    })));
+    // Seule une place dont Yahoo donne le cours permet de suivre le fonds tout seul.
+    const quoted = listings.filter(listing => listing.price !== null);
+    return quoted.length > 0 ? quoted
+      : [{ symbol: '', name: fund.name, exchange: '', type: '', currency: null, price: null, ter: null, unquoted: true }];
   }
 
   private async refresh(symbol: string): Promise<Quote> {

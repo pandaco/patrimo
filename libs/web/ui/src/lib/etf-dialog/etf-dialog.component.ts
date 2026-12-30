@@ -74,6 +74,7 @@ export class EtfDialogComponent {
     ? 'Ce code n’est pas reconnu. Essayer avec le nom du fonds.'
     : 'Aucun fonds trouvé. Essayer avec son code ISIN : il est sur la page du fonds, chez le courtier.'));
   protected readonly found = signal<EtfLookupResultDto | null>(null);
+  protected readonly recognised = signal(false);
 
   protected async search(): Promise<void> {
     const query = this.query().trim();
@@ -95,6 +96,14 @@ export class EtfDialogComponent {
 
   protected async pick(result: EtfLookupResultDto): Promise<void> {
     const query = this.query().trim().toUpperCase();
+    if (result.unquoted) {
+      // Reconnu par son code mais sans cours : le nom et le code sont repris, la valeur se saisit.
+      this.recognised.set(true);
+      this.name.set(result.name);
+      this.isin.set(query);
+      this.step.set('unquoted');
+      return;
+    }
     this.found.set(result);
     this.ticker.set(result.symbol);
     this.name.set(result.name);
@@ -126,6 +135,7 @@ export class EtfDialogComponent {
   /** Revenir à la recherche oublie le fonds d'avant : le suivant n'hérite ni de son nom, ni de ses frais. */
   protected restart(): void {
     this.found.set(null);
+    this.recognised.set(false);
     for (const field of [this.isin, this.ticker, this.name, this.repli, this.issuer, this.index]) field.set('');
     this.ter.set(null);
     this.error.set(null);

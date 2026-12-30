@@ -2,7 +2,7 @@
 
 Application web de suivi de patrimoine personnel : enveloppes (PEA, AV, CTO, livrets, cash), ETFs, transactions, positions live, allocation cible, rappels « À faire », performance vs benchmark.
 
-> Stack : **Angular 21.2** (standalone, zoneless, signals, `httpResource`, OnPush) · **NestJS 11** (hexagonal, TypeORM 0.3, Passport Google OAuth2 BFF) · **PostgreSQL 18.4** · **Redis 8.6** · **Yahoo Finance v3** (+ fallback JustETF pour l'exposition géo/secteur). Monorepo **Nx 22.7**.
+> Stack : **Angular 21.2** (standalone, zoneless, signals, `httpResource`, OnPush) · **NestJS 11** (hexagonal, TypeORM 0.3, Passport Google OAuth2 BFF) · **PostgreSQL 18.4** · **Redis 8.6** · **Yahoo Finance v3** (+ fallback JustETF pour l'exposition géo/secteur, OpenFIGI pour un ISIN inconnu de Yahoo). Monorepo **Nx 22.7**.
 
 ---
 

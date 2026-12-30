@@ -20,13 +20,24 @@ function taxStep({ kind, rate, base, amount }: TaxPart, money: Money): Calculati
   };
 }
 
+/** Pourquoi le montant des versements n'est pas forcément la somme qui a été versée. */
+function contributionsDetail({ origin }: WithdrawalAccount, money: Money): string | undefined {
+  if (!origin) return undefined;
+  if (origin.source === 'declared') return 'total indiqué à la main';
+  const { source, paidIn, withdrawn, value } = origin;
+  const known = source === 'purchases' ? 'd’après les achats, faute de versement noté' : 'somme des versements notés';
+  if (!(withdrawn > 0)) return known;
+  const paid = source === 'purchases' ? `${money.cents(paidIn)} d’achats` : `${money.cents(paidIn)} versés`;
+  return `${paid} × ${money.cents(value)} ÷ (${money.cents(value)} + ${money.cents(withdrawn)} déjà retirés) : chaque retrait passé en a emporté une part`;
+}
+
 /** Un retrait de PEA ou d'assurance vie, de la valeur du compte à l'impôt. `estimated` : à une date à venir. */
 export function withdrawalSteps(account: WithdrawalAccount, withdrawal: Withdrawal, money: Money, estimated = false): CalculationStep[] {
   const { gross, gain, gainShare, allowanceUsed, parts, tax } = withdrawal;
   const lost = account.value < account.contributed;
   const steps: CalculationStep[] = [
     { label: 'Valeur du compte', detail: estimated ? 'estimée, sans nouveau versement' : undefined, amount: money.cents(account.value) },
-    { label: 'Versements', amount: withSign(-account.contributed, money.cents) },
+    { label: 'Versements', detail: contributionsDetail(account, money), amount: withSign(-account.contributed, money.cents) },
     lost
       ? { label: 'Moins-value dans le compte', detail: 'rien à imposer', amount: withSign(account.value - account.contributed, money.cents), kind: 'sum' }
       : { label: 'Plus-value dans le compte', detail: `${share(gainShare)} de sa valeur`, amount: money.cents(account.value * gainShare), kind: 'sum' },

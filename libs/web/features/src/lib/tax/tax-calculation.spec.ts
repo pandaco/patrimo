@@ -25,6 +25,12 @@ describe('accountTaxCalculation', () => {
     expect(left(calculation)).toBe('Reste après impôt 11372.00 €');
   });
 
+  it('says why the payments shown are less than what was paid in, after a withdrawal', () => {
+    const operations = [...deposit(10_000), { type: 'WITHDRAWAL', amount: 3000, fees: 0, taxes: 0 }];
+    const detail = accountTaxCalculation(account({}), operations, 'single', money, now)?.blocks[0].steps[1].detail;
+    expect(detail).toBe('10000.00 € versés × 12000.00 € ÷ (12000.00 € + 3000.00 € déjà retirés) : chaque retrait passé en a emporté une part');
+  });
+
   it('leaves the cash of a securities account out of the tax', () => {
     const calculation = accountTaxCalculation(account({ glyph: 'cto', value: 5000, cash: 500, invested: 4000 }), [], 'single', money, now);
     expect(read(calculation)).toEqual([

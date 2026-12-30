@@ -3,6 +3,7 @@ import { PriceCacheService, Quote } from './price-cache.service';
 import { PriceService } from './price.service';
 import { YahooPriceProvider } from './yahoo-price.provider';
 import { JustEtfProvider } from './justetf.provider';
+import { OpenFigiProvider } from './openfigi.provider';
 import { INSTRUMENT_VALUATION_REPOSITORY } from '@patrimo/infrastructure';
 
 describe('PriceService', () => {
@@ -12,9 +13,12 @@ describe('PriceService', () => {
   let provider: jest.Mocked<YahooPriceProvider>;
   let justEtf: jest.Mocked<JustEtfProvider>;
 
+  let openFigi: { findByIsin: jest.Mock };
+
   beforeEach(async () => {
+    openFigi = { findByIsin: jest.fn() };
     cache = { get: jest.fn(), set: jest.fn(), getQuote: jest.fn(), setQuote: jest.fn(), invalidate: jest.fn(), getHistory: jest.fn(), setHistory: jest.fn() } as unknown as jest.Mocked<PriceCacheService>;
-    provider = { fetch: jest.fn(), fetchMetadata: jest.fn(), fetchHistorical: jest.fn(), fetchIntraday: jest.fn() } as unknown as jest.Mocked<YahooPriceProvider>;
+    provider = { fetch: jest.fn(), fetchMetadata: jest.fn(), fetchHistorical: jest.fn(), fetchIntraday: jest.fn(), searchSymbols: jest.fn(), fetchSearchDetail: jest.fn() } as unknown as jest.Mocked<YahooPriceProvider>;
     justEtf = { fetchExposure: jest.fn() } as unknown as jest.Mocked<JustEtfProvider>;
 
     valuations = { findByIsin: jest.fn().mockResolvedValue([]), save: jest.fn() };
@@ -25,11 +29,39 @@ describe('PriceService', () => {
         { provide: PriceCacheService,  useValue: cache    },
         { provide: YahooPriceProvider, useValue: provider },
         { provide: JustEtfProvider,    useValue: justEtf  },
+        { provide: OpenFigiProvider,   useValue: openFigi },
         { provide: INSTRUMENT_VALUATION_REPOSITORY, useValue: valuations },
       ],
     }).compile();
 
     service = mod.get(PriceService);
+  });
+
+  describe('an ISIN that Yahoo does not know', () => {
+    const isin = 'FR0000000001';
+    beforeEach(() => provider.searchSymbols.mockResolvedValue([]));
+
+    it('is found through OpenFIGI, keeping the listings Yahoo can price', async () => {
+      openFigi.findByIsin.mockResolvedValue({ name: 'FUND', symbols: ['AAA.PA', 'AAA.DE'] });
+      provider.fetchSearchDetail.mockImplementation(async symbol => ({ currency: 'EUR', price: symbol === 'AAA.DE' ? 10 : null, ter: null }));
+
+      expect(await service.searchSymbols(isin)).toEqual([
+        { symbol: 'AAA.DE', name: 'FUND', exchange: '', type: '', currency: 'EUR', price: 10, ter: null },
+      ]);
+    });
+
+    it('gives its name, to be valued by hand, when no listing has a price', async () => {
+      openFigi.findByIsin.mockResolvedValue({ name: 'FUND', symbols: [] });
+      expect(await service.searchSymbols(isin)).toEqual([expect.objectContaining({ symbol: '', name: 'FUND', unquoted: true })]);
+    });
+
+    it('stays not found when OpenFIGI does not know it either, and a name is never sent there', async () => {
+      openFigi.findByIsin.mockResolvedValue(null);
+      expect(await service.searchSymbols(isin)).toEqual([]);
+      openFigi.findByIsin.mockClear();
+      expect(await service.searchSymbols('some fund')).toEqual([]);
+      expect(openFigi.findByIsin).not.toHaveBeenCalled();
+    });
   });
 
   it('prices an unquoted fund from its manual valuations, never from Yahoo', async () => {
