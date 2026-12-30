@@ -1,0 +1,73 @@
+<div class="modal statements" role="dialog" aria-modal="true" aria-labelledby="statements-title" data-testid="statement-dialog">
+  <header>
+    <h2 id="statements-title">Mettre à jour les comptes</h2>
+    <button type="button" class="btn sm ghost" (click)="close()">Fermer</button>
+  </header>
+
+  <label class="drop">
+    <span>Choisir les fichiers téléchargés sur les sites des banques</span>
+    <input type="file" multiple accept=".csv,.zip,.pdf" [disabled]="busy()" (change)="pick($event)" />
+  </label>
+
+  @if (busy()) { <p role="status">Lecture en cours…</p> }
+  @if (error()) { <p class="warning" role="alert">{{ error() }}</p> }
+
+  @if (preview(); as result) {
+    @for (warning of result.warnings; track warning) { <p class="warning">{{ warning }}</p> }
+
+    @for (account of result.accounts; track account.key) {
+      <label class="choice">
+        <span>{{ account.label }}</span>
+        <select (change)="chooseAccount(account.key, $any($event.target).value)">
+          <option value="" [selected]="!account.envelopeId">Ne pas reprendre</option>
+          @for (envelope of envelopes(); track envelope.id) {
+            <option [value]="envelope.id" [selected]="account.envelopeId === envelope.id">{{ envelope.label }}</option>
+          }
+        </select>
+      </label>
+    }
+
+    @for (instrument of result.instruments; track instrument.key) {
+      <label class="choice">
+        <span>{{ instrument.name }}
+          <small>{{ instrument.isin ? 'Nouveau placement, créé à l’enregistrement' : 'Placement inconnu : saisir son code ISIN' }}</small>
+        </span>
+        <input type="text" maxlength="12" placeholder="Code ISIN" [value]="instrument.isin ?? ''" (change)="chooseInstrument(instrument.key, $any($event.target).value)" />
+      </label>
+    }
+
+    <p>{{ rows().length }} opération(s) à vérifier, {{ duplicates() }} déjà présente(s).</p>
+    <ul>
+      @for (row of rows(); track row.id) {
+        <li>
+          <label>
+            <input type="checkbox" [checked]="isChecked(row)" [disabled]="!row.ready" (change)="toggle(row.id)" />
+            <span>
+              <b>{{ labels[row.type].label }}</b> {{ row.instrumentName ?? row.isin ?? '' }}
+              <small>
+                {{ detail(row) }}
+              </small>
+              @if (row.status === 'possible') { <small class="doubt">Peut-être déjà saisie</small> }
+            </span>
+            <span class="amount">{{ euro(row.amount) }}</span>
+          </label>
+        </li>
+      }
+    </ul>
+    <footer>
+      <button type="button" class="btn primary" [disabled]="busy() || selectedCount() === 0" (click)="save()">
+        Ajouter {{ selectedCount() }} opération(s)
+      </button>
+    </footer>
+  } @else {
+    @for (bank of banks(); track bank.bank) {
+      <section>
+        <h3><a [href]="bank.url" target="_blank" rel="noopener noreferrer">{{ bank.name }}</a></h3>
+        <p>{{ bank.where }}</p>
+        @for (account of bank.accounts; track account.label) {
+          <small>{{ account.label }} : {{ account.last ? 'dernière opération le ' + formatDate(account.last) : 'aucune opération' }}</small>
+        }
+      </section>
+    }
+  }
+</div>

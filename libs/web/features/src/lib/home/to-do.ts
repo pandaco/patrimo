@@ -11,8 +11,8 @@ export interface ToDo {
   text: string;
   detail: string;
   button: string;
-  /** `confirm`, `choose` : opérations du mois · `edit` : compléter le compte · `value` : saisir une valeur · `account` : l'ouvrir · `done` : réglé ailleurs. */
-  action: 'confirm' | 'choose' | 'edit' | 'value' | 'account' | 'invest' | 'withdrawal' | 'done';
+  /** `confirm`, `choose` : opérations du mois · `edit` : compléter le compte · `value` : saisir une valeur · `account` : l'ouvrir · `statements` : déposer les fichiers des banques · `done` : réglé ailleurs. */
+  action: 'confirm' | 'choose' | 'edit' | 'value' | 'account' | 'statements' | 'invest' | 'withdrawal' | 'done';
   accountId: string | null;
 }
 
@@ -55,6 +55,9 @@ const EURO_FUND_DAYS = 365;
 const PRIVATE_EQUITY_DAYS = 183;
 /** Un PEA n'achète que des parts entières : un petit reste n'est pas un oubli. */
 const NEGLIGIBLE_REST = 0.05;
+const STATEMENT_DAYS = 31;
+/** Banques dont Patrimo sait lire les fichiers. */
+const READABLE_BANKS = /trade republic|fortuneo|linxea/i;
 /** En deçà, l'impôt à économiser ne vaut pas le geste. */
 const MINIMUM_TAXABLE_SALES = 100;
 
@@ -220,6 +223,25 @@ function outdatedValues({ accounts, lines, operations, valuationDates }: ToDoCon
   });
 }
 
+/** Un seul rappel pour tous les comptes, d'après la dernière opération de chacun. */
+function outdatedStatements({ accounts, operations }: ToDoContext, now: Date): ToDo[] {
+  const late = accounts.filter(account => {
+    if (!READABLE_BANKS.test(`${account.label} ${account.broker}`)) return false;
+    const last = operations.filter(operation => operation.envelope === account.id).map(operation => operation.date).sort().at(-1);
+    return last !== undefined && ageInDays(last, now) > STATEMENT_DAYS;
+  });
+  if (late.length === 0) return [];
+  return [{
+    id: `statements-${now.getFullYear()}-${now.getMonth() + 1}`,
+    icon: 'refresh',
+    text: late.length === 1 ? `${late[0].label} : à mettre à jour` : `${late.length} comptes à mettre à jour`,
+    detail: 'Aucune opération depuis plus d’un mois. Les fichiers de la banque suffisent.',
+    button: 'Mettre à jour',
+    action: 'statements',
+    accountId: null,
+  }];
+}
+
 /** Tout ce qui demande un geste, le plus gênant d'abord. L'écran n'en montre que les premières lignes. */
 export function toDoList(context: ToDoContext, now = new Date()): ToDo[] {
   return [
@@ -229,5 +251,6 @@ export function toDoList(context: ToDoContext, now = new Date()): ToDo[] {
     ...taxDeadlines(context, now),
     ...nearCeilings(context),
     ...outdatedValues(context, now),
+    ...outdatedStatements(context, now),
   ];
 }
