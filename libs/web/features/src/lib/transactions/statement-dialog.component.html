@@ -30,7 +30,9 @@
     @for (instrument of result.instruments; track instrument.key) {
       <label class="choice">
         <span>{{ instrument.name }}
-          <small>{{ instrument.isin ? 'Nouveau placement, créé à l’enregistrement' : 'Placement inconnu : saisir son code ISIN' }}</small>
+          <small>{{ !instrument.isin ? 'Placement inconnu : saisir son code ISIN'
+            : instrument.isin.startsWith('ZZ') ? 'Nouveau placement, sans code ISIN dans le relevé'
+            : 'Nouveau placement, créé à l’enregistrement' }}</small>
         </span>
         <input type="text" maxlength="12" placeholder="Code ISIN" [value]="instrument.isin ?? ''" (change)="chooseInstrument(instrument.key, $any($event.target).value)" />
       </label>
@@ -47,7 +49,7 @@
               <small>
                 {{ detail(row) }}
               </small>
-              @if (row.status === 'possible') { <small class="doubt">Peut-être déjà saisie</small> }
+              @if (row.status === 'possible') { <small class="doubt">{{ row.repeated ? 'Écrite deux fois dans le relevé' : 'Peut-être déjà saisie' }}</small> }
             </span>
             <span class="amount">{{ euro(row.amount) }}</span>
           </label>

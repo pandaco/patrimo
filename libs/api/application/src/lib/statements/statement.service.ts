@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import type {
   EnvelopeRepository, Etf, EtfRepository, EtfSeed, Transaction, TransactionRepository, TransactionSeed,
 } from '@patrimo/api-domain';
@@ -9,10 +10,11 @@ import { ENVELOPE_REPOSITORY, ETF_REPOSITORY, TRANSACTION_REPOSITORY } from '@pa
 import { PriceService } from '../market/price.service';
 import { parseTransactionCsv } from '../transactions/transaction-csv';
 import { Candidate, reconcile } from './reconcile';
+import { isAmundi, parseAmundi } from './amundi';
 import { isFortuneo, parseFortuneo } from './fortuneo';
 import { isLinxea, parseLinxea } from './linxea';
 import { emptyStatement, euros, ParsedStatement, StatementHolding, StatementLine } from './statement';
-import { readStatementFiles, StatementFile } from './statement-files';
+import { readStatementFiles, StatementFile, StatementText } from './statement-files';
 import { isTradeRepublic, parseTradeRepublic } from './trade-republic';
 
 const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
@@ -39,7 +41,8 @@ function parsePatrimoCsv(text: string): ParsedStatement {
   return result;
 }
 
-function parse(name: string, text: string): ParsedStatement {
+function parse({ name, text, cells }: StatementText): ParsedStatement {
+  if (cells && isAmundi(text)) return parseAmundi(cells);
   if (isTradeRepublic(text)) return parseTradeRepublic(text);
   if (isFortuneo(text)) return parseFortuneo(text);
   if (isLinxea(text)) return parseLinxea(text);
@@ -47,6 +50,11 @@ function parse(name: string, text: string): ParsedStatement {
   if (csv.lines.length === 0) throw new BadRequestException(`Fichier non reconnu : ${name}`);
   return csv;
 }
+
+/** Code de douze caractères tiré du nom ; « ZZ » n'est attribué à aucun pays. */
+const internalCode = (name: string): string =>
+  `ZZ${BigInt(`0x${createHash('sha256').update(name.toLowerCase()).digest('hex').slice(0, 12)}`)
+    .toString(36).toUpperCase().padStart(9, '0').slice(-9)}0`;
 
 interface Analysis {
   preview: StatementPreviewDto;
@@ -71,7 +79,7 @@ export class StatementService {
   private async analyse(userId: string, files: readonly StatementFile[], choices: StatementChoicesDto): Promise<Analysis> {
     const texts = await readStatementFiles(files);
     if (texts.length === 0) throw new BadRequestException('Aucun fichier à lire.');
-    const parsed = texts.map(({ name, text }) => parse(name, text));
+    const parsed = texts.map(parse);
     const [envelopes, catalog, existing] = await Promise.all([
       this.envelopes.findByUserId(userId),
       this.etfs.findAll(),
@@ -105,7 +113,8 @@ export class StatementService {
       if (!key) return null;
       const chosen = choices.instruments?.[key]?.trim().toUpperCase();
       if (chosen && ISIN.test(chosen)) return chosen;
-      return line.isin ?? byCode.get(key.toLowerCase()) ?? null;
+      // Les fonds d'épargne salariale n'ont pas de code ISIN dans le relevé : un code interne les désigne.
+      return line.isin ?? byCode.get(key.toLowerCase()) ?? (line.accountKey === 'amundi' ? internalCode(key) : null);
     };
 
     const lines = parsed.flatMap(statement => statement.lines);
@@ -136,7 +145,7 @@ export class StatementService {
         instruments.set(instrumentKey, { key: instrumentKey, name: line.instrumentName ?? instrumentKey, isin });
       }
       // Identifiant tiré du contenu : il reste le même quand les choix changent.
-      const content = [line.accountKey, line.date, line.type, instrumentKey ?? '', line.quantity, line.amount].join('|');
+      const content = [line.accountKey, line.date, line.type, instrumentKey ?? '', line.quantity, line.amount, line.availableOn ?? ''].join('|');
       const rank = seen.get(content) ?? 0;
       seen.set(content, rank + 1);
       return {
@@ -144,7 +153,7 @@ export class StatementService {
         id: `${content}|${rank}`,
         isin,
         instrumentKey,
-        status: reconciled[index].status,
+        status: line.repeated && reconciled[index].status === 'new' ? 'possible' : reconciled[index].status,
         ready: candidates[index].envelopeId !== null && (!instrumentKey || isin !== null),
       };
     });
@@ -206,7 +215,7 @@ export class StatementService {
     for (const operation of chosen) {
       if (!operation.isin || known.has(operation.isin)) continue;
       known.add(operation.isin);
-      await this.createInstrument(operation, holdings);
+      await this.createInstrument(operation, holdings, preview.operations);
       createdInstruments++;
     }
 
@@ -222,12 +231,18 @@ export class StatementService {
       taxes: operation.taxes,
       amount: operation.amount,
       transferId: null,
+      origin: operation.origin ?? null,
+      availableOn: operation.availableOn ? new Date(operation.availableOn) : null,
     }));
     if (seeds.length > 0) await this.transactions.createMany(seeds);
     return { count: seeds.length, createdInstruments };
   }
 
-  private async createInstrument(operation: StatementOperationDto, holdings: readonly StatementHolding[]): Promise<void> {
+  private async createInstrument(
+    operation: StatementOperationDto,
+    holdings: readonly StatementHolding[],
+    operations: readonly StatementOperationDto[],
+  ): Promise<void> {
     const isin = operation.isin as string;
     const name = (operation.instrumentName ?? isin).slice(0, 120);
     const privateEquity = /^FCPR\b/i.test(name);
@@ -240,7 +255,11 @@ export class StatementService {
     const { price } = await this.prices.getQuote(isin, isin);
     if (price !== null) return;
     const held = holdings.find(holding => holding.isin === isin && holding.unitValue !== null);
-    const value = held?.unitValue ?? operation.price;
-    if (value) await this.prices.saveValuation(isin, held?.date ?? operation.date, value);
+    // Sinon chaque prix daté du fichier, pour que la courbe suive aussi le passé.
+    const values = new Map(operations
+      .filter(row => row.isin === isin && row.price)
+      .map(row => [row.date, row.price as number]));
+    if (held?.unitValue) values.set(held.date, held.unitValue);
+    for (const [date, value] of values) await this.prices.saveValuation(isin, date, value);
   }
 }

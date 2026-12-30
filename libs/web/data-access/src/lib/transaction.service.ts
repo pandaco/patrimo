@@ -22,6 +22,8 @@ function fromDto(d: TransactionDto): Transaction {
     taxes: d.taxes,
     amount: d.amount,
     transferId: d.transferId,
+    origin: d.origin ?? null,
+    availableOn: d.availableOn ?? null,
   };
 }
 
