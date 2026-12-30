@@ -1,6 +1,6 @@
 import { paymentsOf } from '@patrimo/contracts';
 import { INCOME_TAX_RATE, envelopeTax, formatDate, socialRate } from './envelope-tax';
-import { Household, TaxPart, WithdrawalAccount, contributionsLeft, isLifeInsurance, isPea, simulateWithdrawal, taxOn } from './withdrawal';
+import { Household, TaxPart, WithdrawalAccount, contributionsLeft, isLifeInsurance, isPea, isPlan, simulateWithdrawal, taxOn } from './withdrawal';
 
 /**
  * Fiscalité appliquée à un compte : ce qui resterait après un retrait total aujourd'hui.
@@ -51,7 +51,7 @@ export function contributionsOf(
   const payments = paymentsOf(operations);
   if (!payments || payments.source === 'declared') return null;
   const { paidIn, withdrawn, source } = payments;
-  const amount = isPea(account.glyph) || isLifeInsurance(account.glyph)
+  const amount = isPea(account.glyph) || isLifeInsurance(account.glyph) || isPlan(account.glyph)
     ? contributionsLeft(paidIn, withdrawn, account.value)
     : paidIn - withdrawn;
   return amount > 0 ? { amount, source } : null;
@@ -115,6 +115,8 @@ function availabilityOf(account: TaxAccount, now: Date): string {
       return !tax?.milestone || tax.milestone.reached
         ? 'À tout moment, sans fermer le plan'
         : `Après le ${formatDate(tax.milestone.date)} (avant : le plan ferme)`;
+    case 'pee':
+      return '5 ans après chaque versement';
     case 'per':
       return 'À la retraite';
     default:
@@ -145,7 +147,7 @@ export function taxPosition(
   if (glyph === 'livret') {
     return result(contributed === null ? null : value - contributed, 0, null);
   }
-  if (!['pea', 'peapme', 'cto', 'av'].includes(glyph)) return unknown('Impôt non estimé pour ce type de compte.');
+  if (!['pea', 'peapme', 'cto', 'av', 'pee'].includes(glyph)) return unknown('Impôt non estimé pour ce type de compte.');
 
   if (glyph === 'cto') {
     const securities = securitiesTax(account, contributed, now);
@@ -159,6 +161,7 @@ export function taxPosition(
   const basis = withdrawalAccount(account, operations, household, now) as WithdrawalAccount;
   const { tax } = simulateWithdrawal(basis, value);
   if (isPea(glyph)) return result(gain, tax, null);
+  if (isPlan(glyph)) return result(gain, tax, 'Comme si tout était disponible : une partie peut être encore bloquée.');
   const socialNote = basis.socialDue
     ? 'Un peu surestimé : la part en fonds euros a déjà payé ses prélèvements sociaux.'
     : null;

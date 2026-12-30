@@ -55,6 +55,22 @@
     }
   }
 
+  @if (plan(); as plan) {
+    <h3>Disponibilité</h3>
+    <dl data-testid="plan-availability">
+      <div><dt>Disponible aujourd’hui</dt><dd>{{ euro(plan.available) }}</dd></div>
+      @for (step of plan.later; track step.date) {
+        <div><dt>À partir du {{ day(step.date) }}</dt><dd>{{ euro(step.value) }}</dd></div>
+      }
+    </dl>
+    <h3>Sommes placées <ui-info text="Retraits non déduits. Un transfert ne dit pas d’où venaient les sommes." /></h3>
+    <dl data-testid="plan-origins">
+      @for (origin of plan.paid; track origin.label) {
+        <div><dt>{{ origin.label }}</dt><dd>{{ euro(origin.amount) }}</dd></div>
+      }
+    </dl>
+  }
+
   @if (!singleBalance()) {
   <h3>Contenu</h3>
   <ul>

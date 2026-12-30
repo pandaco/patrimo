@@ -7,6 +7,7 @@ import { ExplainedComponent } from '../shared/calculation/explained.component';
 import { MoneyService } from '../shared/money.service';
 import { ContributionsComponent } from '../tax/contributions.component';
 import { envelopeTax, formatDate } from '../tax/envelope-tax';
+import { planAvailability } from '../tax/plan-availability';
 import { HouseholdService } from '../tax/household.service';
 import { TaxPosition } from '../tax/tax-position';
 import { Household, isLifeInsurance, isPea } from '../tax/withdrawal';
@@ -73,6 +74,19 @@ export class HoldingPanelComponent {
     const account = this.account();
     return account ? envelopeTax(account) : null;
   });
+  /** Épargne salariale : disponible aujourd'hui, et ce qui se libère ensuite. */
+  protected readonly plan = computed(() => {
+    const account = this.account();
+    if (account?.glyph !== 'pee') return null;
+    const operations = this.transactions.all().filter(operation => operation.envelope === account.id);
+    const priceOf = (isin: string): number => {
+      const line = this.group().lines.find(item => item.isin === isin && item.envelopeId === account.id);
+      const quantity = heldQuantity(operations, account.id, isin);
+      return line && quantity > 0 ? line.value / quantity : 0;
+    };
+    return planAvailability(operations, priceOf, new Date().toISOString().slice(0, 10));
+  });
+  protected readonly day = formatDate;
   protected readonly nextDate = computed(() => {
     const milestone = this.tax()?.milestone;
     return milestone && !milestone.reached ? formatDate(milestone.date) : null;
