@@ -47,7 +47,7 @@ patrimo/
 │   ├── api/
 │   │   ├── domain/           # Entités + ports (hexagonal, TS pur)
 │   │   ├── application/      # Use-cases + controllers + auth
-│   │   ├── infrastructure/   # Adapters TypeORM, OAuth, Redis, Yahoo/JustETF + migrations
+│   │   ├── infrastructure/   # Adapters TypeORM, OAuth, Redis, Yahoo/JustETF/OpenFIGI + migrations
 │   │   └── shared/
 │   ├── web/
 │   │   ├── ui/               # Composants atomiques (bar, info, loader, toast, …)

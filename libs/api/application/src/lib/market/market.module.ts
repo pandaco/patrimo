@@ -8,12 +8,11 @@ import { PriceService } from './price.service';
 import { PriceWarmerCron } from './price-warmer.cron';
 import { YahooPriceProvider } from './yahoo-price.provider';
 import { JustEtfProvider } from './justetf.provider';
-import { OpenFigiProvider } from './openfigi.provider';
 
 @Module({
   imports: [PersistenceModule, AuthModule],
   controllers: [ExchangeRateController],
-  providers: [PriceCacheService, YahooPriceProvider, JustEtfProvider, OpenFigiProvider, PriceService, PriceWarmerCron, ExchangeRateService],
+  providers: [PriceCacheService, YahooPriceProvider, JustEtfProvider, PriceService, PriceWarmerCron, ExchangeRateService],
   exports: [PriceService, ExchangeRateService],
 })
 export class MarketModule {}
