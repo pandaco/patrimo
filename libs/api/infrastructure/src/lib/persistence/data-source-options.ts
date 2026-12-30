@@ -35,6 +35,7 @@ import { AddEnvelopeDeclaredContributionList1785196800000 } from './migrations/1
 import { AddEtfAssetType1785283200000 } from './migrations/1785283200000-AddEtfAssetType';
 import { AddRegularOperations1785369600000 } from './migrations/1785369600000-AddRegularOperations';
 import { AddPaymentOrigin1798675200000 } from './migrations/1798675200000-AddPaymentOrigin';
+import { AddFiscalBasis1798678800000 } from './migrations/1798678800000-AddFiscalBasis';
 import { AddGoalList1785024000000 } from './migrations/1785024000000-AddGoalList';
 import { DropEtfWatchOnly1783987200000 } from './migrations/1783987200000-DropEtfWatchOnly';
 import { AlertReadUnique1784141530365 } from './migrations/1784141530365-alert_read_unique';
@@ -84,6 +85,7 @@ export const ORM_MIGRATIONS = [
   AddEtfAssetType1785283200000,
   AddRegularOperations1785369600000,
   AddPaymentOrigin1798675200000,
+  AddFiscalBasis1798678800000,
 ];
 
 export function buildDataSourceOptions(databaseUrl: string): DataSourceOptions {

@@ -1,5 +1,6 @@
 import { paymentsOf } from '@patrimo/contracts';
 import { INCOME_TAX_RATE, envelopeTax, formatDate, socialRate } from './envelope-tax';
+import { planBasis } from './plan-basis';
 import { Household, TaxPart, WithdrawalAccount, contributionsLeft, isLifeInsurance, isPea, isPlan, simulateWithdrawal, taxOn } from './withdrawal';
 
 /**
@@ -17,6 +18,8 @@ export interface TaxAccount {
   cash: number;
   invested: number;
   declaredContributions?: number | null;
+  fiscalBasis?: number | null;
+  fiscalBasisDate?: string | null;
 }
 
 export interface TaxOperation {
@@ -24,6 +27,9 @@ export interface TaxOperation {
   amount: number;
   fees: number;
   taxes: number;
+  date?: string;
+  etf?: string | null;
+  qty?: number;
 }
 
 export type ContributionSource = 'declared' | 'deposits' | 'purchases';
@@ -43,15 +49,23 @@ export interface TaxPosition {
   inconsistent?: boolean;
 }
 
+const referenceOf = ({ fiscalBasis, fiscalBasisDate }: Pick<TaxAccount, 'fiscalBasis' | 'fiscalBasisDate'>) =>
+  fiscalBasis != null && fiscalBasisDate ? { basis: fiscalBasis, date: fiscalBasisDate } : null;
+
 /** Versements encore sur le compte. Un retrait de PEA ou d'assurance vie n'en emporte qu'une part. */
 export function contributionsOf(
-  account: Pick<TaxAccount, 'glyph' | 'value'>,
+  account: Pick<TaxAccount, 'glyph' | 'value' | 'fiscalBasis' | 'fiscalBasisDate'>,
   operations: readonly TaxOperation[],
 ): { amount: number; source: 'deposits' | 'purchases' } | null {
+  // Un plan d'épargne salariale se calcule au prix d'achat moyen des parts, pas au prorata des versements.
+  if (isPlan(account.glyph)) {
+    const basis = planBasis(operations, referenceOf(account));
+    return basis === null ? null : { amount: basis, source: 'deposits' };
+  }
   const payments = paymentsOf(operations);
   if (!payments || payments.source === 'declared') return null;
   const { paidIn, withdrawn, source } = payments;
-  const amount = isPea(account.glyph) || isLifeInsurance(account.glyph) || isPlan(account.glyph)
+  const amount = isPea(account.glyph) || isLifeInsurance(account.glyph)
     ? contributionsLeft(paidIn, withdrawn, account.value)
     : paidIn - withdrawn;
   return amount > 0 ? { amount, source } : null;
@@ -161,7 +175,13 @@ export function taxPosition(
   const basis = withdrawalAccount(account, operations, household, now) as WithdrawalAccount;
   const { tax } = simulateWithdrawal(basis, value);
   if (isPea(glyph)) return result(gain, tax, null);
-  if (isPlan(glyph)) return result(gain, tax, 'Comme si tout était disponible : une partie peut être encore bloquée.');
+  if (isPlan(glyph)) {
+    const reference = referenceOf(account);
+    const origin = reference
+      ? `Prix d’achat repris du ${formatDate(reference.date)}, suivi des opérations depuis.`
+      : 'Prix d’achat moyen des parts, d’après les opérations.';
+    return result(gain, tax, `${origin} Une partie peut être encore bloquée.`);
+  }
   const socialNote = basis.socialDue
     ? 'Un peu surestimé : la part en fonds euros a déjà payé ses prélèvements sociaux.'
     : null;

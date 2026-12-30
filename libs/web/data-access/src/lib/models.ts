@@ -24,6 +24,8 @@ export interface Envelope {
   plafond: number | null;
   declaredContributions?: number | null;
   declaredValue?: number | null;
+  fiscalBasis?: number | null;
+  fiscalBasisDate?: string | null;
   /** Jour ISO de la dernière modification du compte. */
   updatedOn?: string;
 }
