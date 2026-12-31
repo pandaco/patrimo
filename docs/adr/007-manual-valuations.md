@@ -22,3 +22,4 @@ When no price at all is known for a position, the performance series values it a
 - The user types each new net asset value when the insurer publishes it.
 - Performance between two publications is flat, then moves in one step.
 - Valuations are shared like the instrument catalog (single-user application).
+- The overview gives the dates of the prices it used when they are more than ten days from a bound of the period (`WealthLineDto.priceDates`), so that the screen never passes them off as prices of the day. A held fund without any price has no gain (`null`), not a gain of zero.

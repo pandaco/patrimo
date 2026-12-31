@@ -35,7 +35,7 @@
 
 .holdings { padding: 16px 12px 8px; }
 .switch {
-  display: inline-grid; grid-template-columns: 130px 130px; gap: 4px;
+  display: inline-grid; grid-template-columns: repeat(3, minmax(130px, auto)); gap: 4px;
   margin: 0 8px 8px; padding: 4px; border-radius: 12px; background: var(--paper);
 }
 
@@ -47,6 +47,11 @@ tbody th, thead th:first-child { text-align: left; font-weight: 600; }
 tbody tr { cursor: pointer; }
 tbody th, tbody td { border-top: 1px solid var(--rule-soft); }
 tr.on > * { background: var(--brand-soft); }
+
+/* La date d'un prix ancien, à côté du chiffre qu'elle nuance. */
+.price-date { margin: 2px 0 0; font-size: 13px; color: var(--ink-3); }
+td .price-date { display: block; }
+.hero .price-date { color: var(--brand-glow); }
 
 .name {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 0;
@@ -80,7 +85,7 @@ tr.on > * { background: var(--brand-soft); }
 @media (max-width: 600px) {
   .hero { padding: 16px 16px 10px; --curve-height: 130px; }
   .total { font-size: 34px; }
-  .switch { display: grid; grid-template-columns: 1fr 1fr; button { min-height: 44px; } }
+  .switch { display: grid; grid-template-columns: repeat(3, 1fr); button { min-height: 44px; } }
   .extra { display: none; }
   .when { display: none; }
   .rate { display: block; margin: 0; font-size: 13px; }
