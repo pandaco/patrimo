@@ -109,6 +109,14 @@ export function envelopeTax(envelope: EnvelopeLike, now = new Date()): EnvelopeT
         taxation: `Plus-values et dividendes taxés à ${flat} l’année de leur réalisation.`,
         note: 'Aucun plafond. Les moins-values se reportent sur 10 ans.',
       };
+    case 'pee':
+      return {
+        ...base,
+        milestone: null,
+        withdrawal: 'Chaque versement est bloqué 5 ans, sauf cas de déblocage anticipé.',
+        taxation: `Plus-value exonérée d’impôt sur le revenu ; prélèvements sociaux ${percent(social)}. Des taux plus anciens peuvent s’appliquer aux gains d’avant 2018.`,
+        note: 'Participation, intéressement et abondement placés sur le plan ne sont pas imposés sur le revenu.',
+      };
     case 'per':
       return {
         ...base,

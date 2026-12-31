@@ -40,6 +40,7 @@
               <span class="caption">{{ caption() }}</span>
               <ui-info text="Ce que les placements ont rapporté, sans compter les versements." />
             </p>
+            @for (notice of priceNotices(); track notice) { <p class="price-date" data-testid="home-price-date">{{ notice }}</p> }
             <app-gain-curve [labels]="labels()" [series]="total().series" [format]="signed" />
           </section>
 
@@ -58,15 +59,16 @@
             <div class="switch" role="group" aria-label="Regroupement">
               <button type="button" [attr.aria-pressed]="grouping() === 'type'" (click)="setGrouping('type')">Par type</button>
               <button type="button" [attr.aria-pressed]="grouping() === 'account'" (click)="setGrouping('account')">Par compte</button>
+              <button type="button" [attr.aria-pressed]="grouping() === 'bank'" (click)="setGrouping('bank')">Par établissement</button>
             </div>
 
             <table data-testid="home-holdings">
               <thead>
                 <tr>
-                  <th scope="col"><span class="sr-only">{{ grouping() === 'type' ? 'Type' : 'Compte' }}</span></th>
+                  <th scope="col"><span class="sr-only">{{ grouping() === 'type' ? 'Type' : grouping() === 'bank' ? 'Établissement' : 'Compte' }}</span></th>
                   <th scope="col">Valeur</th>
                   <th scope="col">Plus-value <span class="when">{{ caption() }}</span></th>
-                  @if (grouping() === 'type') {
+                  @if (grouping() !== 'account') {
                     <th scope="col" class="extra">Part</th>
                   } @else {
                     <th scope="col" class="extra paid">
@@ -90,22 +92,24 @@
                         @else if (row.account; as account) { <ui-env-glyph [env]="account" [size]="38" /> }
                         <span>{{ row.group.label }}
                           @if (row.account; as account) { <small>{{ account.broker }}</small> }
+                          @if (row.bankAccounts) { <small>{{ row.bankAccounts }}</small> }
                         </span>
                       </button>
                     </th>
                     <td class="strong">{{ euro(row.group.value) }}</td>
                     <td [class]="tone(row.group.gain)">
                       @if (hasGain(row.group)) {
-                        <button app-explained (click)="explain.period(row.group.label, row.group.lines, row.account !== null); $event.stopPropagation()">
+                        <button app-explained (click)="explain.period(row.group.label, row.group.lines, grouping() !== 'type'); $event.stopPropagation()">
                           <span class="strong">{{ signed(row.group.gain!) }}</span>
                           @if (row.group.percent !== null) { <span class="rate"> {{ percent(row.group.percent) }}</span> }
                         </button>
+                        @if (lastPriceDay(row.group.lines); as day) { <small class="price-date">{{ day }}</small> }
                         @if (row.group.unmeasured >= 1) {
                           <ui-info [text]="unmeasuredHelp(row.group.unmeasured)" (click)="$event.stopPropagation()" />
                         }
                       } @else { <span aria-label="Sans objet">—</span> }
                     </td>
-                    @if (grouping() === 'type') {
+                    @if (grouping() !== 'account') {
                       <td class="extra">{{ share(row.group.share) }}</td>
                     } @else {
                       <td class="extra paid">

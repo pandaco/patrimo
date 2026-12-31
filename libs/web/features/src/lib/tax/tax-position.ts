@@ -1,6 +1,7 @@
 import { paymentsOf } from '@patrimo/contracts';
 import { INCOME_TAX_RATE, envelopeTax, formatDate, socialRate } from './envelope-tax';
-import { Household, TaxPart, WithdrawalAccount, contributionsLeft, isLifeInsurance, isPea, simulateWithdrawal, taxOn } from './withdrawal';
+import { planBasis } from './plan-basis';
+import { Household, TaxPart, WithdrawalAccount, contributionsLeft, isLifeInsurance, isPea, isPlan, simulateWithdrawal, taxOn } from './withdrawal';
 
 /**
  * Fiscalité appliquée à un compte : ce qui resterait après un retrait total aujourd'hui.
@@ -17,6 +18,8 @@ export interface TaxAccount {
   cash: number;
   invested: number;
   declaredContributions?: number | null;
+  fiscalBasis?: number | null;
+  fiscalBasisDate?: string | null;
 }
 
 export interface TaxOperation {
@@ -24,6 +27,9 @@ export interface TaxOperation {
   amount: number;
   fees: number;
   taxes: number;
+  date?: string;
+  etf?: string | null;
+  qty?: number;
 }
 
 export type ContributionSource = 'declared' | 'deposits' | 'purchases';
@@ -43,11 +49,19 @@ export interface TaxPosition {
   inconsistent?: boolean;
 }
 
+const referenceOf = ({ fiscalBasis, fiscalBasisDate }: Pick<TaxAccount, 'fiscalBasis' | 'fiscalBasisDate'>) =>
+  fiscalBasis != null && fiscalBasisDate ? { basis: fiscalBasis, date: fiscalBasisDate } : null;
+
 /** Versements encore sur le compte. Un retrait de PEA ou d'assurance vie n'en emporte qu'une part. */
 export function contributionsOf(
-  account: Pick<TaxAccount, 'glyph' | 'value'>,
+  account: Pick<TaxAccount, 'glyph' | 'value' | 'fiscalBasis' | 'fiscalBasisDate'>,
   operations: readonly TaxOperation[],
 ): { amount: number; source: 'deposits' | 'purchases' } | null {
+  // Un plan d'épargne salariale se calcule au prix d'achat moyen des parts, pas au prorata des versements.
+  if (isPlan(account.glyph)) {
+    const basis = planBasis(operations, referenceOf(account));
+    return basis === null ? null : { amount: basis, source: 'deposits' };
+  }
   const payments = paymentsOf(operations);
   if (!payments || payments.source === 'declared') return null;
   const { paidIn, withdrawn, source } = payments;
@@ -120,6 +134,8 @@ function availabilityOf(account: TaxAccount, now: Date): string {
       return !tax?.milestone || tax.milestone.reached
         ? 'À tout moment, sans fermer le plan'
         : `Après le ${formatDate(tax.milestone.date)} (avant : le plan ferme)`;
+    case 'pee':
+      return '5 ans après chaque versement';
     case 'per':
       return 'À la retraite';
     default:
@@ -150,7 +166,7 @@ export function taxPosition(
   if (glyph === 'livret') {
     return result(contributed === null ? null : value - contributed, 0, null);
   }
-  if (!['pea', 'peapme', 'cto', 'av'].includes(glyph)) return unknown('Impôt non estimé pour ce type de compte.');
+  if (!['pea', 'peapme', 'cto', 'av', 'pee'].includes(glyph)) return unknown('Impôt non estimé pour ce type de compte.');
 
   if (glyph === 'cto') {
     const securities = securitiesTax(account, contributed, now);
@@ -164,6 +180,13 @@ export function taxPosition(
   const basis = withdrawalAccount(account, operations, household, now) as WithdrawalAccount;
   const { tax } = simulateWithdrawal(basis, value);
   if (isPea(glyph)) return result(gain, tax, null);
+  if (isPlan(glyph)) {
+    const reference = referenceOf(account);
+    const origin = reference
+      ? `Prix d’achat repris du ${formatDate(reference.date)}, suivi des opérations depuis.`
+      : 'Prix d’achat moyen des parts, d’après les opérations.';
+    return result(gain, tax, `${origin} Une partie peut être encore bloquée.`);
+  }
   const socialNote = basis.socialDue
     ? 'Un peu surestimé : la part en fonds euros a déjà payé ses prélèvements sociaux.'
     : null;

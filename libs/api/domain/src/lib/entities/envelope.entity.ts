@@ -12,6 +12,9 @@ export interface Envelope {
   plafond: number | null;
   /** Total versé saisi par l'utilisateur ; absent tant qu'il est déduit des opérations. */
   declaredContributions?: number | null;
+  /** Plan d'épargne salariale : prix d'achat des parts repris du gestionnaire, et sa date. */
+  fiscalBasis?: number | null;
+  fiscalBasisDate?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

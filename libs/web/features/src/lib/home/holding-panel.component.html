@@ -10,9 +10,10 @@
   <p class="value">{{ euro(group().value) }}</p>
   @if (group().gain !== null && group().series.length > 0) {
     <p class="period">
-      <button app-explained class="figure" [class]="tone(group().gain)" (click)="explain.period(group().label, group().lines, account() !== null)">{{ signed(group().gain!) }}@if (group().percent !== null) { · {{ percent(group().percent!) }} }</button> {{ caption() }}
+      <button app-explained class="figure" [class]="tone(group().gain)" (click)="explain.period(group().label, group().lines, assetType() === null)">{{ signed(group().gain!) }}@if (group().percent !== null) { · {{ percent(group().percent!) }} }</button> {{ caption() }}
     </p>
   }
+  @for (notice of priceNotices(); track notice) { <p class="notice" data-testid="panel-price-date">{{ notice }}</p> }
   @if (gainSinceOpening(); as gain) {
     <p class="period" data-testid="gain-since-opening"><button app-explained class="figure" [class]="tone(gain)" (click)="explain.sinceOpening(account()!, account()!.contributions.payments!)">{{ signed(gain) }}</button> depuis l’ouverture</p>
   }
@@ -53,6 +54,22 @@
         </label>
       }
     }
+  }
+
+  @if (plan(); as plan) {
+    <h3>Disponibilité</h3>
+    <dl data-testid="plan-availability">
+      <div><dt>Disponible aujourd’hui</dt><dd>{{ euro(plan.available) }}</dd></div>
+      @for (step of plan.later; track step.date) {
+        <div><dt>À partir du {{ day(step.date) }}</dt><dd>{{ euro(step.value) }}</dd></div>
+      }
+    </dl>
+    <h3>Sommes placées <ui-info text="Retraits non déduits. Un transfert ne dit pas d’où venaient les sommes." /></h3>
+    <dl data-testid="plan-origins">
+      @for (origin of plan.paid; track origin.label) {
+        <div><dt>{{ origin.label }}</dt><dd>{{ euro(origin.amount) }}</dd></div>
+      }
+    </dl>
   }
 
   @if (!singleBalance()) {

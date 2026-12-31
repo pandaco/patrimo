@@ -1,4 +1,4 @@
-import type { StatementBankDto, TransactionTypeDto } from '@patrimo/contracts';
+import type { PaymentOriginDto, StatementBankDto, TransactionTypeDto } from '@patrimo/contracts';
 
 /** Une opération lue dans un fichier de banque, avant tout rapprochement. */
 export interface StatementLine {
@@ -12,6 +12,11 @@ export interface StatementLine {
   fees: number;
   taxes: number;
   amount: number;
+  /** Épargne salariale : origine du versement et date à partir de laquelle il est disponible. */
+  origin?: PaymentOriginDto | null;
+  availableOn?: string | null;
+  /** Ligne écrite à l'identique une seconde fois dans le même fichier : à confirmer. */
+  repeated?: boolean;
 }
 
 /** Ce que la banque dit détenir, pour signaler un écart après l'ajout. */

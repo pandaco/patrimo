@@ -44,4 +44,13 @@ export class CreateEnvelopeDtoBody {
   @IsNumber()
   @Min(0)
   declaredValue?: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  fiscalBasis?: number | null;
+
+  @IsOptional()
+  @IsDateString({ strict: true })
+  fiscalBasisDate?: string | null;
 }

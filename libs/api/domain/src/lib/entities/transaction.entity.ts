@@ -1,5 +1,8 @@
 import { TransactionType } from '../value-objects/transaction-type';
 
+/** Épargne salariale : d'où vient l'argent versé. */
+export type PaymentOrigin = 'voluntary' | 'employer-match' | 'profit-sharing' | 'incentive' | 'value-sharing';
+
 export interface Transaction {
   id: string;
   userId: string;
@@ -15,6 +18,9 @@ export interface Transaction {
   amount: number;
   /** Set on both legs of an inter-envelope transfer; null otherwise. */
   transferId: string | null;
+  origin?: PaymentOrigin | null;
+  /** Jour à partir duquel les sommes d'un plan sont disponibles. */
+  availableOn?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
