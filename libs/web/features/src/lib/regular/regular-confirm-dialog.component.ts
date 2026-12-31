@@ -64,10 +64,10 @@ export class RegularConfirmDialogComponent {
     const own = this.rows().filter(row => row.included && row.occurrence.series.accountId === account.id);
     const purchases = own.filter(row => row.occurrence.series.type === 'BUY');
     if (purchases.length === 0) return [];
-    // Le versement et les intérêts confirmés en même temps paient déjà une partie des achats.
-    const incoming = own.filter(row => row.occurrence.series.type !== 'BUY').reduce((sum, row) => sum + (row.amount ?? 0), 0);
-    const cost = purchases.reduce((sum, row) => sum + this.cost(row) + row.occurrence.series.fees, 0);
-    const missing = missingCash(account, this.transactions.all(), cost - incoming);
+    // Le versement et les intérêts confirmés en même temps paient déjà les achats faits à partir de leur date.
+    const incoming = own.filter(row => row.occurrence.series.type !== 'BUY').map(row => ({ date: row.date, amount: row.amount ?? 0 }));
+    const costs = purchases.map(row => ({ date: row.date, amount: this.cost(row) + row.occurrence.series.fees }));
+    const missing = missingCash(account, this.transactions.all(), costs, incoming);
     return missing ? [{ ...missing, account, date: purchases.map(row => row.date).sort()[0] }] : [];
   }));
 

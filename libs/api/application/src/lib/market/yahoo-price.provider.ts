@@ -24,14 +24,6 @@ export interface HistoricalPoint {
   close: number;
 }
 
-export interface SymbolCandidate {
-  symbol:   string;
-  name:     string;
-  exchange: string;
-  /** Yahoo quote type, e.g. `ETF`, `EQUITY`, `MUTUALFUND`. */
-  type:     string;
-}
-
 @Injectable()
 export class YahooPriceProvider {
   private readonly logger = new Logger(YahooPriceProvider.name);
@@ -59,70 +51,6 @@ export class YahooPriceProvider {
     } catch (err) {
       this.logger.warn(`Yahoo Finance metadata failed for ${symbol}: ${(err as Error).message}`);
       return null;
-    }
-  }
-
-  /**
-   * Currency, last price and — when Yahoo discloses it — the fund's expense
-   * ratio (TER) for a search candidate. US-listed funds usually expose the
-   * ratio, European UCITS only sometimes; `ter` is in percent (0.07 = 0.07 %).
-   * No cache: lookup-time only.
-   */
-  async fetchSearchDetail(symbol: string): Promise<{ currency: string | null; price: number | null; ter: number | null }> {
-    try {
-      const summary = await yahooFinance.quoteSummary(symbol, { modules: ['price', 'fundProfile'] }) as Record<string, unknown>;
-      const fundProfile = summary?.['fundProfile'] as Record<string, unknown> | undefined;
-      const feesExpensesInvestment = fundProfile?.['feesExpensesInvestment'] as Record<string, unknown> | undefined;
-      const ratio = pickNumber(feesExpensesInvestment, 'annualReportExpenseRatio');
-      const price = summary?.['price'] as Record<string, unknown> | undefined;
-      return {
-        currency: typeof price?.['currency'] === 'string' ? price['currency'] : null,
-        price:    pickNumber(price, 'regularMarketPrice'),
-        ter:      ratio !== null ? Number((ratio * 100).toFixed(2)) : null,
-      };
-    } catch {
-      // quoteSummary is rejected for some symbols where a plain quote works —
-      // degrade to price + currency without the expense ratio.
-      try {
-        const response = await yahooFinance.quote(symbol);
-        const quote = Array.isArray(response) ? response[0] : response;
-        const record = quote as Record<string, unknown>;
-        return {
-          currency: typeof record['currency'] === 'string' ? record['currency'] : null,
-          price:    pickNumber(quote, 'regularMarketPrice'),
-          ter:      null,
-        };
-      } catch {
-        return { currency: null, price: null, ter: null };
-      }
-    }
-  }
-
-  /**
-   * Free-text symbol search — Yahoo accepts an ISIN, a ticker or a fund name
-   * and returns scored candidates. Empty array on failure.
-   */
-  async searchSymbols(query: string): Promise<SymbolCandidate[]> {
-    try {
-      const response = await yahooFinance.search(query, { quotesCount: 8, newsCount: 0 });
-      const quotes = Array.isArray(response?.quotes) ? response.quotes : [];
-      const out: SymbolCandidate[] = [];
-      for (const q of quotes) {
-        const record = q as Record<string, unknown>;
-        const symbol = typeof record['symbol'] === 'string' ? record['symbol'] : null;
-        if (!symbol) continue;
-        const name = (record['longname'] ?? record['shortname']) as string | undefined;
-        out.push({
-          symbol,
-          name:     name ?? symbol,
-          exchange: typeof record['exchDisp'] === 'string' ? record['exchDisp'] : '',
-          type:     typeof record['quoteType'] === 'string' ? record['quoteType'] : '',
-        });
-      }
-      return out;
-    } catch (err) {
-      this.logger.warn(`Yahoo Finance search failed for "${query}": ${(err as Error).message}`);
-      return [];
     }
   }
 

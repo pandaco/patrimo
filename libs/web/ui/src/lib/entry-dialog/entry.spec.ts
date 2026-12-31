@@ -1,7 +1,7 @@
 import type { WealthLineDto } from '@patrimo/contracts';
 import type { Envelope, Etf, Transaction } from '@patrimo/data-access';
 import { describe, expect, it } from 'vitest';
-import { ValueTarget, brokerageFee, heldQuantity, latest, planValue, shiftedBalances, suggestedFees, valueTargets } from './entry';
+import { ValueTarget, brokerageFee, heldQuantity, latest, missingCash, planValue, shiftedBalances, suggestedFees, valueTargets } from './entry';
 
 const operation = (overrides: Partial<Transaction>): Transaction => ({
   id: 't', envelope: 'pea', etf: 'ESE', type: 'BUY', date: '2026-06-01', qty: 1, price: 10, fees: 0, taxes: 0, amount: 10, ...overrides,
@@ -121,5 +121,28 @@ describe('entry — deposit or withdrawal on hand-entered amounts', () => {
   it('leaves the value alone once the account holds purchases', () => {
     const operations = [operation({ envelope: 'av' })];
     expect(shiftedBalances(savings, operations, 200, '2026-07-01')).toEqual({ declaredContributions: 1100 });
+  });
+});
+
+describe('entry — cash missing for a purchase', () => {
+  const pea = { id: 'pea', glyph: 'pea' as const };
+  const op = (date: string, type: Transaction['type'], amount: number) =>
+    operation({ date, type, amount, fees: 0, taxes: 0, envelope: 'pea' });
+  const buy = (date: string, amount: number) => [{ date, amount }];
+
+  it('counts the cash of the day of the purchase, not of today', () => {
+    const later = [op('2027-03-01', 'DEPOSIT', 500)];
+    expect(missingCash(pea, later, buy('2027-02-01', 300))).toEqual({ amount: 300, tracked: true });
+    expect(missingCash(pea, later, buy('2027-03-01', 300))).toBeNull();
+  });
+
+  it('does not spend twice what a later purchase already used', () => {
+    const spent = [op('2027-01-01', 'DEPOSIT', 500), op('2027-03-01', 'BUY', 400)];
+    expect(missingCash(pea, spent, buy('2027-02-01', 300))).toEqual({ amount: 200, tracked: true });
+  });
+
+  it('lets a payment noted with the purchases pay only those made from its date on', () => {
+    const purchases = [{ date: '2027-01-08', amount: 100 }, { date: '2027-01-20', amount: 100 }];
+    expect(missingCash(pea, [], purchases, [{ date: '2027-01-15', amount: 200 }])).toEqual({ amount: 100, tracked: true });
   });
 });

@@ -174,7 +174,7 @@ export class EntryDialogComponent {
   /** Les espèces du compte ne paient pas tout l'achat. */
   protected readonly missing = computed(() => {
     const account = this.account();
-    return this.choice() === 'buy' && !this.editing && account ? missingCash(account, this.operations(), this.total()) : null;
+    return this.choice() === 'buy' && !this.editing && account ? missingCash(account, this.operations(), [{ date: this.date() || this.today, amount: this.total() }]) : null;
   });
   private readonly chosenFunding = signal<boolean | null>(null);
   /** Coché d'avance, sauf pour qui ne note pas ses versements. */

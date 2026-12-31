@@ -5,6 +5,7 @@ import { UpdateEtfDtoBody } from './dto/update-etf.dto';
 import { ETF_REPOSITORY, TRANSACTION_REPOSITORY } from '@patrimo/infrastructure';
 import { PriceService } from '../market/price.service';
 import { assetTypeOf } from './asset-type';
+import { InstrumentLookupService } from './instrument-lookup.service';
 
 function toDto(etf: Etf): EtfDto {
   return {
@@ -36,6 +37,7 @@ export class EtfService {
     @Inject(ETF_REPOSITORY)         private readonly etfs: EtfRepository,
     @Inject(TRANSACTION_REPOSITORY) private readonly transactions: TransactionRepository,
     private readonly prices: PriceService,
+    private readonly instruments: InstrumentLookupService,
   ) {}
 
   async list(): Promise<EtfDto[]> {
@@ -72,13 +74,13 @@ export class EtfService {
     return known ? { price: last.close, date: last.date } : { price: null, date: null };
   }
 
-  /** Yahoo free-text search (ISIN, ticker or name) feeding the add-ETF dialog. */
+  /** Free-text search (ISIN, ticker or name) feeding the add-ETF dialog. */
   async lookup(query: string): Promise<EtfLookupResultDto[]> {
     const trimmed = query.trim();
     if (trimmed.length < 2) {
       throw new BadRequestException('query must be at least 2 characters');
     }
-    return this.prices.searchSymbols(trimmed);
+    return this.instruments.lookup(trimmed);
   }
 
   /** Scrape JustETF to return exact metadata for a specific ISIN */
