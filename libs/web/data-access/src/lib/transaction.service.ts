@@ -1,6 +1,6 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, computed, inject } from '@angular/core';
-import { CreateTransactionDto, CreateTransferDto, ImportTransactionsResultDto, TransactionDto, UpdateTransactionDto } from '@patrimo/contracts';
+import { CreateTransactionDto, CreateTransferDto, TransactionDto, UpdateTransactionDto } from '@patrimo/contracts';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from './api-base-url';
 import { safeValue } from './safe';
@@ -91,16 +91,5 @@ export class TransactionService {
     );
     this.resource.update(list => [...legs, ...list]);
     this.refreshPositions();
-  }
-
-  async importCsv(file: File): Promise<ImportTransactionsResultDto> {
-    const formData = new FormData();
-    formData.append('file', file);
-    const result = await firstValueFrom(
-      this.http.post<ImportTransactionsResultDto>(`${this.baseUrl}/transactions/import`, formData),
-    );
-    this.reload();
-    this.refreshPositions();
-    return result;
   }
 }

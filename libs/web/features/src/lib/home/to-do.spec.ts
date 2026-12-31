@@ -127,8 +127,10 @@ describe('toDoList', () => {
         { envelope: 'av', type: 'DEPOSIT', date: '2024-01-01' },
         { envelope: 'av', type: 'INTEREST', date: '2026-01-10' },
       ];
-      expect(ids({ accounts: [account({})], lines: [line({})], operations })).toEqual([]);
-      expect(ids({ accounts: [account({})], lines: [line({})], operations: operations.slice(0, 1) })).toEqual(['euro-fund-line']);
+      // Une autre banque : le rappel des fichiers n'a rien à voir ici.
+      const insurer = account({ label: 'Assurance', broker: 'Assureur' });
+      expect(ids({ accounts: [insurer], lines: [line({})], operations })).toEqual([]);
+      expect(ids({ accounts: [insurer], lines: [line({})], operations: operations.slice(0, 1) })).toEqual(['euro-fund-line']);
     });
 
     it('flags a private equity value older than six months', () => {
@@ -149,5 +151,12 @@ describe('toDoList', () => {
   it('leaves out what was unticked in the settings, never what is missing', () => {
     const accounts = [account({ position: { missing: 'value', inconsistent: false, gain: null }, contributions: ceiling(149_000) })];
     expect(ids({ accounts, month: month(750, 0), wanted: { month: false, tax: false, ceiling: null } })).toEqual(['missing-av']);
+  });
+
+  it('asks once for the bank files when an account has had nothing for a month', () => {
+    const accounts = [account({ id: 'pea', label: 'PEA Fortuneo', glyph: 'pea' }), account({ id: 'av', label: 'Linxea' })];
+    const operations = [{ envelope: 'pea', type: 'BUY', date: '2026-05-01' }, { envelope: 'av', type: 'DEPOSIT', date: '2026-07-01' }];
+
+    expect(list({ accounts, operations })).toEqual([expect.objectContaining({ id: 'statements-2026-7', text: 'PEA Fortuneo : à mettre à jour' })]);
   });
 });

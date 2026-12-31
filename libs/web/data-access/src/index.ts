@@ -21,3 +21,4 @@ export * from './lib/audit-log.service';
 export * from './lib/exchange-rate.service';
 export * from './lib/toast.service';
 export * from './lib/goal.service';
+export * from './lib/statement.service';

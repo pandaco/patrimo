@@ -1,11 +1,11 @@
-import { ImportTransactionsResultDto } from '@patrimo/contracts';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { MatDialog } from '@angular/material/dialog';
 import { API_BASE_URL, EnvelopeService, EtfService, ExchangeRateService, ToastService, Transaction, TransactionService, TransactionType } from '@patrimo/data-access';
 import { AppIconComponent, ConfirmService, EntryDialogComponent, EnvGlyphComponent, formatDate, formatQuantity } from '@patrimo/ui';
 import { firstValueFrom } from 'rxjs';
+import { StatementDialogComponent } from './statement-dialog.component';
 
 type FilterType = TransactionType | 'ALL';
 
@@ -50,10 +50,16 @@ export class TransactionsComponent {
 
   constructor() {
     const route = inject(ActivatedRoute);
+    const router = inject(Router);
     route.queryParams.subscribe(params => {
       if (params['env']) this.envelopeFilter.set(params['env']);
       if (params['etf']) this.etfFilter.set(params['etf']);
       if (params['type']) this.activeFilter.set(params['type'] as FilterType);
+      if (params['update']) {
+        this.openStatements();
+        // Revenir sur la page ne doit pas rouvrir la fenêtre.
+        void router.navigate([], { queryParams: { update: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      }
     });
   }
 
@@ -128,7 +134,6 @@ export class TransactionsComponent {
 
   protected readonly displayCount = signal(30);
 
-  protected readonly importing = signal(false);
   private readonly toasts = inject(ToastService);
 
   protected readonly pagedGroups = computed<TxGroup[]>(() => {
@@ -168,8 +173,6 @@ export class TransactionsComponent {
     .filter(row => row.cashBalance < -0.005)
     .map(row => ({ id: row.envId, label: this.getEnv(row.envId)?.label ?? '', missing: -row.cashBalance })));
 
-  protected readonly importReport = signal<ImportTransactionsResultDto | null>(null);
-
   private readonly exchangeRateService = inject(ExchangeRateService);
   // Exchange-aware: converts EUR-base amounts into the display currency.
   protected readonly formatEuro = (n: number, d = 2): string => this.exchangeRateService.format(n, d);
@@ -197,6 +200,12 @@ export class TransactionsComponent {
     if (transaction.fees > 0) parts.push(`frais ${this.formatEuro(transaction.fees)}`);
     if (transaction.taxes > 0) parts.push(`impôt ${this.formatEuro(transaction.taxes)}`);
     return parts.join(', ');
+  }
+
+  protected openStatements(): void {
+    this.dialog.open(StatementDialogComponent, {
+      panelClass: 'transaction-dialog-panel', maxWidth: 'min(680px, calc(100vw - 24px))', width: '100%',
+    });
   }
 
   protected openEditTx(transaction: Transaction): void {
@@ -249,27 +258,5 @@ export class TransactionsComponent {
     a.download = 'patrimo_transactions_modele.csv';
     a.click();
     URL.revokeObjectURL(url);
-  }
-
-  protected async importFile(event: Event): Promise<void> {
-    const el   = event.target as HTMLInputElement;
-    const file = el.files?.[0];
-    if (!file || this.importing()) return;
-
-    this.importing.set(true);
-    this.importReport.set(null);
-    try {
-      const report = await this.transactionService.importCsv(file);
-      const { count, skipped } = report;
-      if (skipped > 0) this.importReport.set(report);
-      const skipNote = skipped > 0 ? ` (${skipped} ligne${skipped > 1 ? 's' : ''} ignorée${skipped > 1 ? 's' : ''})` : '';
-      this.toasts.success(`${count} opération${count > 1 ? 's' : ''} importée${count > 1 ? 's' : ''}${skipNote}.`);
-    } catch (err) {
-      console.error('Import failed', err);
-      this.toasts.error('Erreur lors de l\'import CSV. Format à vérifier.');
-    } finally {
-      this.importing.set(false);
-      el.value = '';
-    }
   }
 }

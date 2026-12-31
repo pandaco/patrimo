@@ -180,13 +180,15 @@ test.describe('Patrimo E2E Tests', () => {
     }
   });
 
-  test('should keep the CSV import and export one click away', async ({ page }) => {
+  test('should offer the bank files window and keep the CSV export one click away', async ({ page }) => {
     await page.goto(DEV_LOGIN_URL);
     await page.waitForURL(/\/dashboard(\?|#|$)/);
     await navigateTo(page, '/transactions');
+    await page.getByRole('button', { name: 'Mettre à jour les comptes' }).click();
+    await expect(page.getByTestId('statement-dialog')).toBeVisible();
+    await page.getByRole('button', { name: 'Fermer' }).click();
     await page.getByText('Fichier CSV').click();
-    await expect(page.getByRole('button', { name: 'Importer' })).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'Exporter' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Exporter' })).toBeEnabled();
   });
 
   test('should open an account from its address, then delete it in two steps', async ({ page }, testInfo) => {
