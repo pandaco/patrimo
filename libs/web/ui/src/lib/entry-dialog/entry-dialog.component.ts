@@ -22,6 +22,8 @@ export interface EntryDialogData {
   envelopeId?: string;
   etfIsin?: string;
   quantity?: number;
+  /** Date proposée, à la place d'aujourd'hui. */
+  date?: string;
   /** Montant d'un versement. */
   amount?: number;
   /** Opération à modifier. */
@@ -72,7 +74,7 @@ export class EntryDialogComponent {
     CHOICES.find(({ types }) => this.source && types.includes(this.source.type))?.id ?? this.data?.choice ?? 'buy');
   protected readonly isTrade = computed(() => this.choice() === 'buy' || this.choice() === 'sell');
 
-  protected readonly date = signal(this.source?.date ?? this.today);
+  protected readonly date = signal(this.source?.date ?? this.data?.date ?? this.today);
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
 

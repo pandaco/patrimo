@@ -11,9 +11,11 @@ export interface ToDo {
   text: string;
   detail: string;
   button: string;
-  /** `confirm`, `choose` : opérations du mois · `edit` : compléter le compte · `value` : saisir une valeur · `account` : l'ouvrir · `statements` : déposer les fichiers des banques · `done` : réglé ailleurs. */
-  action: 'confirm' | 'choose' | 'edit' | 'value' | 'account' | 'statements' | 'invest' | 'withdrawal' | 'done';
+  /** `confirm`, `choose` : opérations du mois · `edit` : compléter le compte · `value` : saisir une valeur · `interest` : noter des intérêts · `account` : l'ouvrir · `statements` : déposer les fichiers des banques · `done` : réglé ailleurs. */
+  action: 'confirm' | 'choose' | 'edit' | 'value' | 'interest' | 'account' | 'statements' | 'invest' | 'withdrawal' | 'done';
   accountId: string | null;
+  /** Date proposée à la saisie. */
+  date?: string;
 }
 
 export interface ToDoAccount {
@@ -51,7 +53,8 @@ export interface ToDoContext {
 }
 
 const DAY_MS = 86_400_000;
-const EURO_FUND_DAYS = 365;
+/** Un livret se vérifie chaque trimestre : Patrimo ne voit ni les versements ni les retraits. */
+const SAVINGS_BALANCE_DAYS = 92;
 const PRIVATE_EQUITY_DAYS = 183;
 /** Un PEA n'achète que des parts entières : un petit reste n'est pas un oubli. */
 const NEGLIGIBLE_REST = 0.05;
@@ -67,14 +70,6 @@ function ageInDays(isoDay: string, now: Date): number {
 
 function monthsAgo(isoDay: string, now: Date): string {
   return `il y a ${Math.round(ageInDays(isoDay, now) / 30.4)} mois`;
-}
-
-/** Dernière fois que la valeur d'un fonds euros a été mise à jour, faute de cours à suivre. */
-function euroFundDate(account: ToDoAccount, operations: readonly ToDoOperation[]): string | null {
-  const own = operations.filter(operation => operation.envelope === account.id);
-  if (own.length === 0) return account.declaredValue != null ? account.updatedOn ?? null : null;
-  const dates = own.map(operation => operation.date).sort();
-  return own.filter(operation => operation.type === 'INTEREST').map(operation => operation.date).sort().at(-1) ?? dates[0];
 }
 
 /** Ce qui manque fausse des montants : toujours signalé, et en premier. */
@@ -205,17 +200,68 @@ function nearCeilings({ accounts, wanted, euro }: ToDoContext): ToDo[] {
   });
 }
 
-function outdatedValues({ accounts, lines, operations, valuationDates }: ToDoContext, now: Date): ToDo[] {
+/**
+ * Les intérêts d'une année, versés au 31 décembre, se notent à la main : dès janvier pour un livret,
+ * dès février pour un fonds euros, le temps que l'assureur publie son taux.
+ */
+function yearlyInterest({ accounts, lines, operations }: ToDoContext, now: Date): ToDo[] {
+  // Passé juin, réclamer les intérêts de l'an dernier ne serait plus que du bruit.
+  if (now.getMonth() > 5) return [];
+  const year = now.getFullYear() - 1;
+  const waiting = (holds: (line: WealthLineDto) => boolean): ToDoAccount[] => accounts.filter(account =>
+    account.openedAt <= `${year}-12-31`
+    && lines.some(line => line.envelopeId === account.id && line.value > 0 && holds(line))
+    && !operations.some(operation => operation.envelope === account.id && operation.type === 'INTEREST' && operation.date >= `${year}-12-01`));
+  const reminder = (kind: string, late: ToDoAccount[], detail: string): ToDo[] => late.length === 0 ? [] : [{
+    id: `${kind}-interest-${year}-${late[0].id}`,
+    icon: 'edit',
+    text: late.length === 1 ? `${late[0].label} : intérêts ${year} à noter` : `Intérêts ${year} à noter sur ${late.length} comptes`,
+    detail: late.length === 1 ? detail : `${late.map(account => account.label).join(', ')}. ${detail}`,
+    button: 'Noter',
+    action: 'interest',
+    accountId: late[0].id,
+    date: `${year}-12-31`,
+  }];
+  const savings = accounts.filter(account => account.glyph === 'livret');
+  // Sans opération, une valeur saisie depuis le 1er janvier contient déjà les intérêts.
+  const typedSince = (account: ToDoAccount): boolean => account.declaredValue != null && (account.updatedOn ?? '') > `${year}-12-31`
+    && !operations.some(operation => operation.envelope === account.id);
+  return [
+    ...reminder('savings', waiting(line => savings.some(account => account.id === line.envelopeId)),
+      'La banque les affiche début janvier.'),
+    ...(now.getMonth() >= 1
+      ? reminder('euro-fund', waiting(line => line.assetType === 'euro-fund' && line.isin === null
+        && !savings.some(account => account.id === line.envelopeId)).filter(account => !typedSince(account)), 'Ils figurent sur le relevé annuel de l’assureur.')
+      : []),
+  ];
+}
+
+/** Un solde de livret ancien est à comparer avec celui de la banque. */
+function outdatedSavings({ accounts, lines, operations }: ToDoContext, now: Date): ToDo[] {
+  const late = accounts.filter(account => {
+    if (account.glyph !== 'livret' || READABLE_BANKS.test(`${account.label} ${account.broker}`)) return false;
+    if (!lines.some(line => line.envelopeId === account.id && line.value > 0)) return false;
+    const dates = operations.filter(operation => operation.envelope === account.id).map(operation => operation.date);
+    const last = [...dates, ...(account.updatedOn ? [account.updatedOn] : [])].sort().at(-1);
+    return last !== undefined && ageInDays(last, now) > SAVINGS_BALANCE_DAYS;
+  });
+  if (late.length === 0) return [];
+  return [{
+    id: 'savings-balance',
+    icon: 'refresh',
+    text: late.length === 1 ? `${late[0].label} : solde à vérifier` : `${late.length} livrets : soldes à vérifier`,
+    detail: 'Après un versement ou un retrait, noter l’opération.',
+    button: 'C’est à jour',
+    action: 'done',
+    accountId: null,
+  }];
+}
+
+function outdatedValues({ accounts, lines, valuationDates }: ToDoContext, now: Date): ToDo[] {
   return lines.flatMap((line): ToDo[] => {
     const account = accounts.find(item => item.id === line.envelopeId);
     if (!account || line.value <= 0) return [];
     const toDo = { icon: 'refresh' as const, button: 'Mettre à jour', action: 'value' as const, accountId: account.id };
-    if (line.assetType === 'euro-fund' && line.isin === null) {
-      const date = euroFundDate(account, operations);
-      return date && ageInDays(date, now) > EURO_FUND_DAYS
-        ? [{ ...toDo, id: `euro-fund-${line.id}`, text: `${account.label} : intérêts de l’année à ajouter`, detail: `Dernière mise à jour ${monthsAgo(date, now)}.` }]
-        : [];
-    }
     const date = line.assetType === 'private-equity' && line.isin ? valuationDates.get(line.isin) : undefined;
     return date && ageInDays(date, now) > PRIVATE_EQUITY_DAYS
       ? [{ ...toDo, id: `private-equity-${line.id}`, text: `${line.label} : sa valeur date`, detail: `Saisie ${monthsAgo(date, now)}. L’assureur publie la valeur à jour.` }]
@@ -247,10 +293,12 @@ export function toDoList(context: ToDoContext, now = new Date()): ToDo[] {
   return [
     ...missingInformation(context),
     ...regularOperations(context),
+    ...yearlyInterest(context, now),
     ...monthlyInvestment(context, now),
     ...taxDeadlines(context, now),
     ...nearCeilings(context),
     ...outdatedValues(context, now),
+    ...outdatedSavings(context, now),
     ...outdatedStatements(context, now),
   ];
 }

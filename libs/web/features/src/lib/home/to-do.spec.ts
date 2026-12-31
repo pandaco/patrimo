@@ -116,21 +116,29 @@ describe('toDoList', () => {
   });
 
   describe('values without a price', () => {
-    it('asks for the interest of a euro fund after a year, not before', () => {
-      const at = (updatedOn: string) => ids({ accounts: [account({ declaredValue: 1000, updatedOn })], lines: [line({})] });
-      expect(at('2025-08-01')).toEqual([]);
-      expect(at('2025-05-01')).toEqual(['euro-fund-line']);
+    // Une autre banque : le rappel des fichiers n'a rien à voir ici.
+    const insurer = account({ label: 'Assurance', broker: 'Assureur' });
+    const deposit = { envelope: 'av', type: 'DEPOSIT', date: '2024-01-01' };
+
+    it('asks in February for the interest of the year before, until it is noted', () => {
+      const at = (now: Date, ...operations: ToDoContext['operations']) => list({ accounts: [insurer], lines: [line({})], operations }, now);
+
+      expect(at(new Date(2027, 0, 20), deposit)).toEqual([]);
+      expect(at(new Date(2027, 1, 1), deposit)).toEqual([expect.objectContaining({
+        id: 'euro-fund-interest-2026-av', text: 'Assurance : intérêts 2026 à noter', action: 'interest', accountId: 'av', date: '2026-12-31',
+      })]);
+      expect(at(new Date(2027, 1, 1), deposit, { envelope: 'av', type: 'INTEREST', date: '2026-12-31' })).toEqual([]);
+      expect(at(new Date(2027, 6, 1), deposit)).toEqual([]);
     });
 
-    it('counts from the last interest once operations are entered', () => {
-      const operations = [
-        { envelope: 'av', type: 'DEPOSIT', date: '2024-01-01' },
-        { envelope: 'av', type: 'INTEREST', date: '2026-01-10' },
-      ];
-      // Une autre banque : le rappel des fichiers n'a rien à voir ici.
-      const insurer = account({ label: 'Assurance', broker: 'Assureur' });
-      expect(ids({ accounts: [insurer], lines: [line({})], operations })).toEqual([]);
-      expect(ids({ accounts: [insurer], lines: [line({})], operations: operations.slice(0, 1) })).toEqual(['euro-fund-line']);
+    it('takes a value typed since January as holding the interest, when nothing else is entered', () => {
+      const at = (updatedOn: string) => ids({ accounts: [account({ declaredValue: 1000, updatedOn })], lines: [line({})] }, new Date(2027, 2, 1));
+      expect(at('2027-01-15')).toEqual([]);
+      expect(at('2026-08-01')).toEqual(['euro-fund-interest-2026-av']);
+    });
+
+    it('asks nothing for an account opened this year', () => {
+      expect(ids({ accounts: [{ ...insurer, openedAt: '2027-01-02' }], lines: [line({})], operations: [] }, new Date(2027, 2, 1))).toEqual([]);
     });
 
     it('flags a private equity value older than six months', () => {
@@ -142,10 +150,37 @@ describe('toDoList', () => {
     });
   });
 
+  describe('savings accounts', () => {
+    const savings = (id: string, label: string, updatedOn: string) =>
+      account({ id, label, broker: 'BoursoBank', glyph: 'livret', declaredValue: 1000, updatedOn });
+    const held = (envelopeId: string) => line({ id: envelopeId, envelopeId, assetType: 'savings' });
+    const both = (updatedOn: string) => ({
+      accounts: [savings('a', 'Livret A', updatedOn), savings('l', 'LDDS', updatedOn)], lines: [held('a'), held('l')],
+    });
+
+    it('gathers from January the interest to note, one account after the other', () => {
+      const january = new Date(2027, 0, 4);
+      expect(list(both('2027-01-02'), january)).toEqual([expect.objectContaining({
+        id: 'savings-interest-2026-a', text: 'Intérêts 2026 à noter sur 2 comptes', accountId: 'a', date: '2026-12-31',
+        detail: 'Livret A, LDDS. La banque les affiche début janvier.',
+      })]);
+      const noted = [{ envelope: 'a', type: 'INTEREST', date: '2026-12-31' }];
+      expect(list({ ...both('2027-01-02'), operations: noted }, january)[0]).toMatchObject({ text: 'LDDS : intérêts 2026 à noter', accountId: 'l' });
+    });
+
+    it('asks to check a balance left untouched for three months', () => {
+      const noted = ['a', 'l'].map(envelope => ({ envelope, type: 'INTEREST', date: '2025-12-31' }));
+      expect(ids({ ...both('2026-06-01'), operations: noted })).toEqual([]);
+      expect(list({ ...both('2026-03-01'), operations: noted })).toEqual([expect.objectContaining({
+        id: 'savings-balance', text: '2 livrets : soldes à vérifier', action: 'done',
+      })]);
+    });
+  });
+
   it('puts what distorts an amount first', () => {
     const missing = account({ id: 'b', label: 'B', position: { missing: 'contributions', inconsistent: false, gain: null } });
-    expect(ids({ accounts: [account({ declaredValue: 1000, updatedOn: '2024-01-01' }), missing], lines: [line({})], month: month(750, 0) }))
-      .toEqual(['missing-b', 'invest-2026-7', 'euro-fund-line']);
+    expect(ids({ accounts: [account({ declaredValue: 1000, updatedOn: '2024-01-01' }), missing], lines: [line({})], month: month(750, 0) }, new Date(2026, 2, 15)))
+      .toEqual(['missing-b', 'euro-fund-interest-2025-av', 'invest-2026-3']);
   });
 
   it('leaves out what was unticked in the settings, never what is missing', () => {

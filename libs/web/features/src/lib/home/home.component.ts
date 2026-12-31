@@ -238,7 +238,7 @@ export class HomeComponent {
     this.dialog.open(EntryDialogComponent, { ...DIALOG, data: { choice: 'value', envelopeId } });
   }
 
-  protected follow({ id, action, accountId }: ToDo): void {
+  protected follow({ id, action, accountId, date }: ToDo): void {
     switch (action) {
       case 'confirm': this.dialog.open(RegularConfirmDialogComponent, DIALOG); break;
       case 'choose': this.dialog.open(RegularChoiceDialogComponent, DIALOG); break;
@@ -248,6 +248,9 @@ export class HomeComponent {
       case 'done': this.postponed.postpone(id, DONE_DAYS); break;
       case 'edit': this.editAccount(accountId ?? ''); break;
       case 'value': this.updateValue(accountId ?? ''); break;
+      case 'interest':
+        this.dialog.open(EntryDialogComponent, { ...DIALOG, data: { choice: 'income', envelopeId: accountId, date } });
+        break;
       case 'account':
         this.setGrouping('account');
         this.selectedId.set(accountId);

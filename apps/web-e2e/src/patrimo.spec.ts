@@ -393,7 +393,8 @@ test.describe('Patrimo E2E Tests', () => {
     await expect(page.getByTestId('regular-amount')).toHaveValue('120');
     await page.getByTestId('regular-confirm-save').click();
     await expect(confirmation).toBeHidden();
-    await expect(toDo).toHaveCount(0);
+    // D'autres rappels peuvent rester, comme les intérêts de l'an dernier.
+    await expect(toDo.getByText('Versement')).toHaveCount(0);
 
     await page.goto('/transactions');
     await expect(page.getByTestId('transactions-table').getByRole('row').filter({ hasText: label }).first()).toContainText('120,00 €');
