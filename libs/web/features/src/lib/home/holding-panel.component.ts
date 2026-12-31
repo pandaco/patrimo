@@ -13,6 +13,7 @@ import { TaxPosition } from '../tax/tax-position';
 import { Household, isLifeInsurance, isPea } from '../tax/withdrawal';
 import { ExplanationService } from './explanation.service';
 import { GainCurveComponent } from './gain-curve.component';
+import { priceDateNotices } from './price-dates';
 import { WealthGroup } from './wealth-groups';
 
 /** Détail d'un type d'actif ou d'un compte, à droite de l'accueil sans le quitter. */
@@ -43,6 +44,8 @@ export class HoldingPanelComponent {
   private readonly transactions = inject(TransactionService);
   private readonly householdService = inject(HouseholdService);
   protected readonly household = this.householdService.household;
+
+  protected readonly priceNotices = computed(() => priceDateNotices(this.group().lines, this.labels()[0] ?? ''));
 
   /** Des espèces toutes dépensées ne servent qu'au calcul du départ : rien à montrer ici. */
   protected readonly lines = computed(() => this.group().lines

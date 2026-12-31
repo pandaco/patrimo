@@ -75,7 +75,7 @@ describe('PerformanceService', () => {
   let transactionRepository: { findByUserId: jest.Mock };
   let etfRepository: { findAll: jest.Mock; findByIsin: jest.Mock };
   let preferencesRepository: { findByUserId: jest.Mock };
-  let priceService: { getHistorical: jest.Mock; getIntraday: jest.Mock; getQuote: jest.Mock };
+  let priceService: { getValuations: jest.Mock; getHistorical: jest.Mock; getIntraday: jest.Mock; getQuote: jest.Mock };
   let envelopeRepository: { findByUserId: jest.Mock };
   let wealthSnapshotRepository: { findByUserId: jest.Mock; findLatestDate: jest.Mock; upsertForDate: jest.Mock };
 
@@ -87,6 +87,7 @@ describe('PerformanceService', () => {
     };
     preferencesRepository = { findByUserId: jest.fn().mockResolvedValue(null) };
     priceService = {
+      getValuations: jest.fn().mockResolvedValue([]),
       getHistorical: jest.fn().mockResolvedValue([]),
       getIntraday: jest.fn().mockResolvedValue([]),
       getQuote: jest.fn().mockResolvedValue({ price: null }),
@@ -234,6 +235,63 @@ describe('PerformanceService', () => {
       const { lines } = await service.getOverview('user-1', '1W');
       expect(lines.find(l => l.assetType === 'cash')).toMatchObject({ value: 603, gain: 5, capital: [] });
       expect(lines.reduce((sum, l) => sum + l.value, 0)).toBe(1103);
+    });
+
+    describe('with a fund priced by hand', () => {
+      const priced = (values: [string, number][]) => {
+        priceService.getValuations.mockResolvedValue(values.map(([date, price]) => ({ date, price })));
+        mockHistory({ 'ISIN-ESE': values.map(([date, close]) => ({ date, close })) });
+        priceService.getQuote.mockResolvedValue({ price: values.at(-1)?.[1] ?? null });
+      };
+      const held = async () => (await service.getOverview('user-1', 'YTD')).lines[0];
+
+      beforeEach(() => {
+        envelopeRepository.findByUserId.mockResolvedValue([env({})]);
+        etfRepository.findAll.mockResolvedValue([etf({})]);
+        transactionRepository.findByUserId.mockResolvedValue([transaction({ date: new Date('2024-06-01'), quantity: 10, price: 40 })]);
+      });
+
+      it('gives the dates of the prices that do not match the bounds of the period', async () => {
+        priced([['2025-03-14', 50], ['2026-06-10', 60]]);
+        expect(await held()).toMatchObject({ gain: 100, priceDates: { opening: '2025-03-14', closing: '2026-06-10' } });
+      });
+
+      it('says when the purchase price stands for a missing opening price', async () => {
+        priced([['2026-12-20', 60]]);
+        expect((await held()).priceDates).toEqual({ opening: null });
+      });
+
+      it('stays silent when both prices are recent enough', async () => {
+        priced([['2025-12-30', 50], ['2026-12-18', 60]]);
+        expect((await held()).priceDates).toBeUndefined();
+      });
+
+      it('gives no closing date for a line sold since', async () => {
+        transactionRepository.findByUserId.mockResolvedValue([
+          transaction({ date: new Date('2024-06-01'), quantity: 10, price: 40 }),
+          transaction({ type: 'SELL', date: new Date('2026-03-01'), quantity: 10, price: 55 }),
+        ]);
+        priced([['2025-12-31', 50], ['2026-03-01', 55]]);
+        expect((await held()).priceDates).toBeUndefined();
+      });
+    });
+
+    it('dates nothing for a quoted fund', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([env({})]);
+      etfRepository.findAll.mockResolvedValue([etf({})]);
+      transactionRepository.findByUserId.mockResolvedValue([transaction({ date: new Date('2024-06-01') })]);
+      mockHistory({ 'ISIN-ESE': daily('2025-12-29', [50, 51, 52]) });
+
+      expect((await service.getOverview('user-1', 'YTD')).lines[0].priceDates).toBeUndefined();
+    });
+
+    it('measures no gain on a held fund without any price, rather than zero', async () => {
+      envelopeRepository.findByUserId.mockResolvedValue([env({})]);
+      etfRepository.findAll.mockResolvedValue([etf({})]);
+      transactionRepository.findByUserId.mockResolvedValue([transaction({ date: new Date('2026-06-01'), quantity: 10, price: 40 })]);
+
+      const { lines: [line] } = await service.getOverview('user-1', 'YTD');
+      expect(line).toMatchObject({ value: 400, gain: null, unrealisedGain: null, series: [], capital: [] });
     });
 
     it('gives the opening value, so that what was paid in is what remains', async () => {

@@ -85,6 +85,23 @@ export function groupByType(lines: readonly WealthLineDto[]): (WealthGroup & { i
     .sort(byValue);
 }
 
+/** Les comptes d'une même banque additionnés. Une banque sans rien détenu ni rapporté n'apparaît pas. */
+export function groupByBank(
+  lines: readonly WealthLineDto[],
+  accounts: readonly { id: string; broker: string }[],
+): WealthGroup[] {
+  const total = totalOf(lines);
+  const banks = new Map<string, Set<string>>();
+  for (const { id, broker } of accounts) {
+    const name = broker.trim() || 'Sans établissement';
+    banks.set(name, (banks.get(name) ?? new Set()).add(id));
+  }
+  return [...banks]
+    .map(([name, ids]) => groupOf(name, name, lines.filter(line => ids.has(line.envelopeId)), total))
+    .filter(group => group.value > CENT || Math.abs(group.gain ?? 0) > CENT)
+    .sort(byValue);
+}
+
 /** Tous les comptes, même vides : c'est là qu'on voit ce qu'il reste à compléter. */
 export function groupByAccount(
   lines: readonly WealthLineDto[],

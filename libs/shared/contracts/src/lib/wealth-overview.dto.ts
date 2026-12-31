@@ -40,6 +40,11 @@ export interface WealthLineDto {
   isin: string | null;
   label: string;
   assetType: AssetTypeDto;
+  /**
+   * Only for a fund priced by hand whose known prices miss the bounds of the period: the dates
+   * really used. `opening: null` means no price yet, so the purchase price stands for it.
+   */
+  priceDates?: { opening?: string | null; closing?: string };
   /** Value today, in EUR. 0 for a line sold during the period. */
   value: number;
   /**
