@@ -1,6 +1,7 @@
 import type { Payments, WealthLineDto } from '@patrimo/contracts';
 import { Calculation, CalculationBlock, CalculationStep, withSign } from '../shared/calculation/calculation';
 import type { MoneyService } from '../shared/money.service';
+import { priceDateNotices } from './price-dates';
 import { dayInYear } from './total-origin';
 import { averageCapital, summarise } from './wealth-groups';
 
@@ -72,9 +73,10 @@ export function periodGain(asked: PeriodGain, money: Money, now = new Date()): C
   }
   return {
     title: `D’où vient la ${nameOf(gain)} ?`, subtitle: `${label}, ${caption}`, blocks,
-    note: total.unmeasured >= 1
-      ? `${money.euro(total.unmeasured)} saisis à la main n’ont pas d’historique : leur évolution n’est pas comptée.`
-      : undefined,
+    note: [
+      ...(total.unmeasured >= 1 ? [`${money.euro(total.unmeasured)} sans historique : leur évolution n’est pas comptée.`] : []),
+      ...priceDateNotices(lines, openedOn, now),
+    ].join(' ') || undefined,
   };
 }
 

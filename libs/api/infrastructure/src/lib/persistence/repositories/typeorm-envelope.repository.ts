@@ -24,6 +24,8 @@ function toDomain(row: EnvelopeOrmEntity): Envelope {
     openedAt: toDate(row.openedAt),
     plafond: row.plafond,
     declaredContributions: row.declaredContributions ?? null,
+    fiscalBasis: row.fiscalBasis ?? null,
+    fiscalBasisDate: row.fiscalBasisDate ? toDate(row.fiscalBasisDate) : null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

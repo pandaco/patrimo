@@ -71,6 +71,13 @@ export class EnvelopeDialogComponent {
   protected declaredContributions = signal<number | null>(this.data?.envelope?.declaredContributions ?? null);
   protected declaredValue = signal<number | null>(this.data?.envelope?.declaredValue ?? null);
 
+  // Plan d'épargne salariale : les deux chiffres affichés par le gestionnaire donnent le prix d'achat.
+  protected readonly fiscalBasis = signal<number | null>(this.data?.envelope?.fiscalBasis ?? null);
+  protected readonly fiscalBasisDate = signal(this.data?.envelope?.fiscalBasisDate ?? new Date().toISOString().slice(0, 10));
+  protected readonly shownValue = signal<number | null>(null);
+  protected readonly shownGain = signal<number | null>(null);
+  protected readonly formatEuro = formatEuro;
+
   protected readonly submitting = signal(false);
   protected readonly error      = signal<string | null>(null);
 
@@ -90,6 +97,14 @@ export class EnvelopeDialogComponent {
     }
     const code = this.code || codeFor(label, this.envelopeService.all().map(envelope => envelope.code));
 
+    const value = this.shownValue();
+    const gain = this.shownGain();
+    if ((value === null) !== (gain === null) || (value !== null && gain !== null && value < gain)) {
+      this.error.set('Saisir la valeur et la plus-value fiscale affichées, toutes les deux.');
+      return;
+    }
+    const fiscalBasis = value !== null && gain !== null ? Math.round((value - gain) * 100) / 100 : this.fiscalBasis();
+
     const payload: CreateEnvelopeDto = {
       code,
       glyph,
@@ -99,6 +114,8 @@ export class EnvelopeDialogComponent {
       plafond: this.plafond(),
       declaredContributions: this.declaredContributions(),
       declaredValue: this.declaredValue(),
+      fiscalBasis,
+      fiscalBasisDate: fiscalBasis === null ? null : this.fiscalBasisDate(),
     };
 
     this.submitting.set(true);

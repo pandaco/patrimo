@@ -303,6 +303,33 @@ function measuredLine(
   };
 }
 
+/** Un cours saisi plus ancien que cela ne vaut plus pour le jour mesuré : week-end et jours fériés compris. */
+const PRICE_FRESHNESS_DAYS = 10;
+
+const isStale = (priceDate: string, day: string): boolean =>
+  Date.parse(day.slice(0, 10)) - Date.parse(priceDate) > PRICE_FRESHNESS_DAYS * 86_400_000;
+
+const quantityOf = (trades: Transaction[]): number =>
+  trades.reduce((sum, t) => sum + (t.type === 'BUY' ? t.quantity : -t.quantity), 0);
+
+/**
+ * Dates des cours réellement utilisés au départ et à l'arrivée, quand ils sont trop anciens
+ * pour la période. Une part non détenue à l'une des bornes n'y a pas besoin de cours.
+ */
+function stalePriceDates(labels: string[], trades: Transaction[], valuationDates: string[]): WealthLineDto['priceDates'] {
+  // Un fonds coté a un cours chaque jour de bourse : seuls les prix saisis peuvent dater.
+  if (valuationDates.length === 0) return undefined;
+  const [first, today] = [labels[0], labels[labels.length - 1]];
+  const dates: NonNullable<WealthLineDto['priceDates']> = {};
+  if (quantityOf(trades.filter(t => isoDate(t.date) < first.slice(0, 10))) > 1e-6) {
+    const opening = valuationDates.filter(date => date <= first.slice(0, 10)).at(-1) ?? null;
+    if (opening === null || isStale(opening, first)) dates.opening = opening;
+  }
+  const closing = valuationDates[valuationDates.length - 1];
+  if (quantityOf(trades) > 1e-6 && isStale(closing, today)) dates.closing = closing;
+  return Object.keys(dates).length > 0 ? dates : undefined;
+}
+
 interface TimeAxis {
   /** Jours, ou jour d'ouverture puis minutes locales quand la courbe entre dans la journée. */
   labels: string[];
@@ -768,8 +795,11 @@ export class PerformanceService {
     const { labels } = axis;
     const closesByIsin = await this.loadCloses(held, etfByIsin, days, axis);
 
-    const lines = envelopes.flatMap(envelope =>
-      this.overviewLinesOf(envelope, transactions.filter(t => t.envelopeId === envelope.id), labels, etfByIsin, closesByIsin));
+    const valuationDates = new Map(await Promise.all(Array.from(held, async isin =>
+      [isin, (await this.priceService.getValuations(isin)).map(valuation => valuation.date)] as const)));
+
+    const lines = envelopes.flatMap(envelope => this.overviewLinesOf(
+      envelope, transactions.filter(t => t.envelopeId === envelope.id), labels, etfByIsin, closesByIsin, valuationDates));
     return { period, labels, lines };
   }
 
@@ -834,6 +864,7 @@ export class PerformanceService {
     labels: string[],
     etfByIsin: Map<string, Etf>,
     closesByIsin: Map<string, Map<string, number>>,
+    valuationDates: Map<string, string[]>,
   ): WealthLineDto[] {
     const hasBuy = transactions.some(t => t.type === 'BUY' && t.etfIsin);
     const isLifeInsurance = envelope.glyph === 'av';
@@ -875,7 +906,17 @@ export class PerformanceService {
       const etf    = etfByIsin.get(isin);
       const income = incomeSeries(labels, transactions.filter(t => t.type === 'DIVIDEND' && t.etfIsin === isin));
       const line   = measuredLine(envelope.id, etf ? assetTypeOf(etf) : 'stocks', etf?.name ?? isin, base, this.buildEnvelopeInvestFlowDeltas(labels, trades), income);
-      lines.push({ ...line, id: `${envelope.id}:${isin}`, isin, unrealisedGain: Number((line.value - this.costBasisOf(trades)).toFixed(2)) });
+      const identity = { id: `${envelope.id}:${isin}`, isin };
+      // Sans aucun cours, la part vaut son prix d'achat : ce n'est pas une plus-value nulle, c'est une inconnue.
+      if (!closesByIsin.get(isin)?.size && quantityOf(trades) > 1e-6) {
+        lines.push({ ...line, ...identity, gain: null, capital: [], series: [], unrealisedGain: null });
+        continue;
+      }
+      const priceDates = stalePriceDates(labels, trades, valuationDates.get(isin) ?? []);
+      lines.push({
+        ...line, ...identity, unrealisedGain: Number((line.value - this.costBasisOf(trades)).toFixed(2)),
+        ...(priceDates && { priceDates }),
+      });
     }
 
     // Une assurance vie n'a pas de poche d'espèces : le reste est son fonds euros (ADR 006).

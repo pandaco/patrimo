@@ -77,6 +77,13 @@ export class TransactionOrmEntity {
   @Column({ name: 'transfer_id', type: 'uuid', nullable: true })
   transferId!: string | null;
 
+  // Épargne salariale seulement.
+  @Column({ type: 'varchar', length: 24, nullable: true })
+  origin!: string | null;
+
+  @Column({ name: 'available_on', type: 'date', nullable: true })
+  availableOn!: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

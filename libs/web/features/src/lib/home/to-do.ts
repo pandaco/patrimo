@@ -57,7 +57,7 @@ const PRIVATE_EQUITY_DAYS = 183;
 const NEGLIGIBLE_REST = 0.05;
 const STATEMENT_DAYS = 31;
 /** Banques dont Patrimo sait lire les fichiers. */
-const READABLE_BANKS = /trade republic|fortuneo|linxea/i;
+const READABLE_BANKS = /trade republic|fortuneo|linxea|amundi/i;
 /** En deçà, l'impôt à économiser ne vaut pas le geste. */
 const MINIMUM_TAXABLE_SALES = 100;
 

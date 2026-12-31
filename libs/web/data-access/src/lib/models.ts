@@ -1,4 +1,4 @@
-import { InstrumentAssetTypeDto } from '@patrimo/contracts';
+import { InstrumentAssetTypeDto, PaymentOriginDto } from '@patrimo/contracts';
 
 export interface User {
   firstName: string;
@@ -24,6 +24,8 @@ export interface Envelope {
   plafond: number | null;
   declaredContributions?: number | null;
   declaredValue?: number | null;
+  fiscalBasis?: number | null;
+  fiscalBasisDate?: string | null;
   /** Jour ISO de la dernière modification du compte. */
   updatedOn?: string;
 }
@@ -61,6 +63,8 @@ export interface Etf {
 
 export type TransactionType = 'BUY' | 'SELL' | 'DEPOSIT' | 'WITHDRAWAL' | 'DIVIDEND' | 'INTEREST';
 
+export type PaymentOrigin = PaymentOriginDto;
+
 export interface Transaction {
   id: string;
   date: string;
@@ -75,6 +79,9 @@ export interface Transaction {
   amount: number;
   /** Set on both legs of an inter-envelope transfer; null otherwise. */
   transferId: string | null;
+  /** Épargne salariale : origine du versement et jour de disponibilité. */
+  origin?: PaymentOrigin | null;
+  availableOn?: string | null;
 }
 
 export interface TransactionLabel {

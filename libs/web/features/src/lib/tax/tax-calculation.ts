@@ -4,7 +4,7 @@ import type { MoneyService } from '../shared/money.service';
 import { INCOME_TAX_RATE, socialRate } from './envelope-tax';
 import type { TaxEstimate } from './tax-estimate';
 import { TaxAccount, TaxOperation, securitiesTax, taxPosition, withdrawalAccount } from './tax-position';
-import { Household, LIFE_INSURANCE_ALLOWANCE, TaxPart, Withdrawal, WithdrawalAccount, isPea, simulateWithdrawal } from './withdrawal';
+import { Household, LIFE_INSURANCE_ALLOWANCE, TaxPart, Withdrawal, WithdrawalAccount, isPea, isPlan, simulateWithdrawal } from './withdrawal';
 
 /** L'impôt posé ligne par ligne : la même présentation dans Retirer, sur un compte et dans Analyse. */
 
@@ -37,7 +37,7 @@ export function withdrawalSteps(account: WithdrawalAccount, withdrawal: Withdraw
   const lost = account.value < account.contributed;
   const steps: CalculationStep[] = [
     { label: 'Valeur du compte', detail: estimated ? 'estimée, sans nouveau versement' : undefined, amount: money.cents(account.value) },
-    { label: 'Versements', detail: contributionsDetail(account, money), amount: withSign(-account.contributed, money.cents) },
+    { label: isPlan(account.glyph) ? 'Prix d’achat des parts' : 'Versements', detail: contributionsDetail(account, money), amount: withSign(-account.contributed, money.cents) },
     lost
       ? { label: 'Moins-value dans le compte', detail: 'rien à imposer', amount: withSign(account.value - account.contributed, money.cents), kind: 'sum' }
       : { label: 'Plus-value dans le compte', detail: `${share(gainShare)} de sa valeur`, amount: money.cents(account.value * gainShare), kind: 'sum' },

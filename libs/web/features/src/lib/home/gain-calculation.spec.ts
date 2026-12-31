@@ -60,7 +60,7 @@ describe('periodGain', () => {
 
   it('says what is left out for lack of history, and explains nothing without a gain', () => {
     const declared = line({ isin: null, assetType: 'commodities', value: 800, openingValue: 800 });
-    expect(periodGain(asked([fund, declared]), money, now)?.note).toContain('800 € saisis à la main');
+    expect(periodGain(asked([fund, declared]), money, now)?.note).toContain('800 € sans historique');
     expect(periodGain(asked([fund]), money, now)?.note).toBeUndefined();
     expect(periodGain(asked([declared]), money, now)).toBeNull();
   });
