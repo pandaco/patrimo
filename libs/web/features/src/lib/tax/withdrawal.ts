@@ -61,6 +61,8 @@ export interface Withdrawal {
 export const taxOn = (base: number, rate: number): number => Math.round(base * rate) / 100;
 
 export const isPea = (glyph: string): boolean => glyph === 'pea' || glyph === 'peapme';
+/** Plan d'épargne salariale : le gain n'y supporte que les prélèvements sociaux. */
+export const isPlan = (glyph: string): boolean => glyph === 'pee';
 export const isLifeInsurance = (glyph: string): boolean => glyph === 'av';
 
 /** Abattement annuel dont le compte profite : une assurance vie de plus de 8 ans seulement. */
@@ -73,6 +75,7 @@ const gainShareOf = ({ value, contributed }: WithdrawalAccount): number =>
 
 /** Gains soumis à l'impôt sur le revenu, taux par taux, abattement déduit. */
 function incomeBases(account: WithdrawalAccount, gain: number): { rate: number; base: number }[] {
+  if (isPlan(account.glyph)) return [];
   if (!account.matured) return [{ rate: INCOME_TAX_RATE, base: gain }];
   if (isPea(account.glyph)) return [];
   const reducedShare = Math.min(1, REDUCED_RATE_PREMIUMS / Math.max(1, account.contributed));

@@ -103,7 +103,8 @@ export function paymentsOf(operations: readonly AccountOperation[], declared?: n
     return sum;
   }, 0);
   // Des achats supérieurs aux versements : ceux-ci n'ont pas tous été saisis.
-  if (purchases > 0 && purchases > paidIn - withdrawn) return { paidIn: purchases, withdrawn: 0, source: 'purchases' };
+  // Un euro de marge : les banques arrondissent les arbitrages au centime, pas toujours dans le même sens.
+  if (purchases > 0 && purchases > paidIn - withdrawn + 1) return { paidIn: purchases, withdrawn: 0, source: 'purchases' };
   return paidIn > 0 ? { paidIn, withdrawn, source: 'deposits' } : null;
 }
 

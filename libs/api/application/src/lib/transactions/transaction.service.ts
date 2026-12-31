@@ -18,6 +18,8 @@ function toDto(transaction: Transaction): TransactionDto {
     taxes: transaction.taxes,
     amount: transaction.amount,
     transferId: transaction.transferId,
+    origin: transaction.origin ?? null,
+    availableOn: transaction.availableOn ? transaction.availableOn.toISOString().slice(0, 10) : null,
   };
 }
 

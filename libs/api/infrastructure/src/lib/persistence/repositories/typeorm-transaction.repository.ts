@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { Transaction, TransactionRepository, TransactionSeed, TransactionType } from '@patrimo/api-domain';
+import type { PaymentOrigin, Transaction, TransactionRepository, TransactionSeed, TransactionType } from '@patrimo/api-domain';
 import { Repository } from 'typeorm';
 import { TransactionOrmEntity } from '../orm-entities/transaction.orm-entity';
 
@@ -24,6 +24,8 @@ function toDomain(row: TransactionOrmEntity): Transaction {
     taxes: row.taxes,
     amount: row.amount,
     transferId: row.transferId,
+    origin: row.origin as PaymentOrigin | null,
+    availableOn: row.availableOn ? toDate(row.availableOn) : null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

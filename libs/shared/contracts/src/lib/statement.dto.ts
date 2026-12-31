@@ -1,6 +1,6 @@
-import type { TransactionTypeDto } from './transaction.dto';
+import type { PaymentOriginDto, TransactionTypeDto } from './transaction.dto';
 
-export type StatementBankDto = 'trade-republic' | 'fortuneo' | 'linxea' | 'patrimo';
+export type StatementBankDto = 'trade-republic' | 'fortuneo' | 'linxea' | 'amundi' | 'patrimo';
 
 /** `possible` : proche d'une opération déjà saisie, à vérifier avant de l'ajouter. */
 export type StatementStatusDto = 'new' | 'possible' | 'duplicate';
@@ -34,6 +34,10 @@ export interface StatementOperationDto {
   fees: number;
   taxes: number;
   amount: number;
+  origin?: PaymentOriginDto | null;
+  availableOn?: string | null;
+  /** Écrite deux fois à l'identique dans le fichier. */
+  repeated?: boolean;
   status: StatementStatusDto;
   /** Vrai quand le compte et le placement sont connus. */
   ready: boolean;

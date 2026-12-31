@@ -31,6 +31,13 @@ describe('accountTaxCalculation', () => {
     expect(detail).toBe('10000.00 € versés × 12000.00 € ÷ (12000.00 € + 3000.00 € déjà retirés) : chaque retrait passé en a emporté une part');
   });
 
+  it('does not explain the purchase price of an employee savings plan with the payments', () => {
+    const operations = [...deposit(10_000), { type: 'BUY', amount: 10_000, fees: 0, taxes: 0, etf: 'A', qty: 100 }];
+    const step = accountTaxCalculation(account({ glyph: 'pee' }), operations, 'single', money, now)?.blocks[0].steps[1];
+    expect(step?.label).toBe('Prix d’achat des parts');
+    expect(step?.detail).toBeUndefined();
+  });
+
   it('leaves the cash of a securities account out of the tax', () => {
     const calculation = accountTaxCalculation(account({ glyph: 'cto', value: 5000, cash: 500, invested: 4000 }), [], 'single', money, now);
     expect(read(calculation)).toEqual([

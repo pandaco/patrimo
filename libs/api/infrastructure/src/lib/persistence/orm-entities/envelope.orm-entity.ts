@@ -67,6 +67,12 @@ export class EnvelopeOrmEntity {
   })
   declaredContributions!: number | null;
 
+  @Column({ name: 'fiscal_basis', type: 'numeric', precision: 18, scale: 6, nullable: true, transformer: decimalTransformer })
+  fiscalBasis!: number | null;
+
+  @Column({ name: 'fiscal_basis_date', type: 'date', nullable: true })
+  fiscalBasisDate!: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

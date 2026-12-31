@@ -1,5 +1,7 @@
 export type TransactionTypeDto = 'BUY' | 'SELL' | 'DEPOSIT' | 'WITHDRAWAL' | 'DIVIDEND' | 'INTEREST';
 
+export type PaymentOriginDto = 'voluntary' | 'employer-match' | 'profit-sharing' | 'incentive' | 'value-sharing';
+
 export interface TransactionDto {
   id: string;
   envelopeId: string;
@@ -15,6 +17,10 @@ export interface TransactionDto {
   amount: number;
   /** Set on both legs of an inter-envelope transfer; null otherwise. */
   transferId: string | null;
+  /** Épargne salariale : origine du versement. */
+  origin?: PaymentOriginDto | null;
+  /** Épargne salariale : jour ISO à partir duquel les sommes sont disponibles. */
+  availableOn?: string | null;
 }
 
 export interface CreateTransferDto {

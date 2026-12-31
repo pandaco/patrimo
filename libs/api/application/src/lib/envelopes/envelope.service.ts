@@ -28,6 +28,8 @@ function toDto(envelope: Envelope, contributed = 0, storedValue = envelope.value
     plafond: envelope.plafond,
     declaredContributions: envelope.declaredContributions ?? null,
     declaredValue: storedValue > 0 ? storedValue : null,
+    fiscalBasis: envelope.fiscalBasis ?? null,
+    fiscalBasisDate: envelope.fiscalBasisDate ? envelope.fiscalBasisDate.toISOString().slice(0, 10) : null,
     updatedOn: envelope.updatedAt.toISOString().slice(0, 10),
   };
 }
@@ -41,6 +43,8 @@ function toPatch(input: UpdateEnvelopeDto): Partial<EnvelopeSeed> {
   if (input.openedAt !== undefined) patch.openedAt = new Date(input.openedAt);
   if (input.plafond  !== undefined) patch.plafond  = input.plafond;
   if (input.declaredContributions !== undefined) patch.declaredContributions = input.declaredContributions;
+  if (input.fiscalBasis !== undefined) patch.fiscalBasis = input.fiscalBasis;
+  if (input.fiscalBasisDate !== undefined) patch.fiscalBasisDate = input.fiscalBasisDate ? new Date(input.fiscalBasisDate) : null;
   if (input.declaredValue !== undefined) patch.value = input.declaredValue ?? 0;
   return patch;
 }
@@ -183,6 +187,8 @@ export class EnvelopeService {
       broker: input.broker,
       value: input.declaredValue ?? 0,
       declaredContributions: input.declaredContributions ?? null,
+      fiscalBasis: input.fiscalBasis ?? null,
+      fiscalBasisDate: input.fiscalBasisDate ? new Date(input.fiscalBasisDate) : null,
       invested: 0,
       cash: 0,
       openedAt: new Date(input.openedAt),

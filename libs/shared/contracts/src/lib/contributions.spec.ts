@@ -45,6 +45,11 @@ describe('paymentsOf', () => {
       .toEqual({ paidIn: 1500, withdrawn: 300, source: 'deposits' });
   });
 
+  it('keeps the deposits when the purchases exceed them by a rounding', () => {
+    expect(paymentsOf([operation('DEPOSIT', 100), operation('BUY', 100.01)]))
+      .toEqual({ paidIn: 100, withdrawn: 0, source: 'deposits' });
+  });
+
   it('falls back on the purchases, costs included, when the deposits are missing', () => {
     expect(paymentsOf([operation('BUY', 1000, { fees: 2 }), operation('SELL', 400, { fees: 1, taxes: 1 })]))
       .toEqual({ paidIn: 604, withdrawn: 0, source: 'purchases' });

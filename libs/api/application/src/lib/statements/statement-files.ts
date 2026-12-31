@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { unzipSync } from 'fflate';
+import type { PdfCell } from './amundi';
 
 export interface StatementFile {
   name: string;
@@ -20,33 +21,41 @@ function decode(data: Uint8Array): string {
   }
 }
 
-/** Remet le texte d'un PDF en lignes, de haut en bas puis de gauche à droite. */
-async function pdfText(data: Uint8Array): Promise<string> {
+/** Remet le texte d'un PDF en lignes, de haut en bas puis de gauche à droite, et garde sa place à chaque morceau. */
+async function readPdf(data: Uint8Array): Promise<{ text: string; cells: PdfCell[] }> {
   const { getDocumentProxy } = await import('unpdf');
   const document = await getDocumentProxy(new Uint8Array(data));
   const lines: string[] = [];
+  const cells: PdfCell[] = [];
   for (let number = 1; number <= Math.min(document.numPages, 50); number++) {
     const content = await (await document.getPage(number)).getTextContent();
     const rows = new Map<number, { x: number; text: string }[]>();
     for (const item of content.items) {
       if (!('str' in item)) continue;
       const y = Math.round(item.transform[5]);
+      if (item.str.trim()) cells.push({ page: number, x: item.transform[4], y, text: item.str });
       rows.set(y, [...(rows.get(y) ?? []), { x: item.transform[4], text: item.str }]);
     }
-    for (const [, cells] of [...rows].sort(([first], [second]) => second - first)) {
-      lines.push(cells.sort((first, second) => first.x - second.x).map(cell => cell.text).join(''));
+    for (const [, row] of [...rows].sort(([first], [second]) => second - first)) {
+      lines.push(row.sort((first, second) => first.x - second.x).map(cell => cell.text).join(''));
     }
   }
-  return lines.join('\n');
+  return { text: lines.join('\n'), cells };
 }
 
 /** Texte de chaque fichier déposé, archives et PDF compris. */
-export async function readStatementFiles(files: readonly StatementFile[]): Promise<{ name: string; text: string }[]> {
-  const texts: { name: string; text: string }[] = [];
+export interface StatementText {
+  name: string;
+  text: string;
+  cells?: PdfCell[];
+}
+
+export async function readStatementFiles(files: readonly StatementFile[]): Promise<StatementText[]> {
+  const texts: StatementText[] = [];
   for (const { name, data } of files) {
     try {
       if (isPdf(data)) {
-        texts.push({ name, text: await pdfText(data) });
+        texts.push({ name, ...await readPdf(data) });
       } else if (isZip(data)) {
         let total = 0;
         const entries = unzipSync(data, {

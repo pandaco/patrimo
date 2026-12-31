@@ -12,6 +12,7 @@ const BANKS: { bank: StatementBankDto; name: string; url: string; where: string 
   { bank: 'trade-republic', name: 'Trade Republic', url: 'https://app.traderepublic.com', where: 'Paramètres, relevés, export des opérations (CSV).' },
   { bank: 'fortuneo', name: 'Fortuneo', url: 'https://mabanque.fortuneo.fr', where: 'PEA, Historique, « Télécharger un historique » : une fois Titres, une fois Espèces.' },
   { bank: 'linxea', name: 'Linxea', url: 'https://www.linxea.com', where: 'Contrat, « Relevé de situation » (PDF).' },
+  { bank: 'amundi', name: 'Amundi', url: 'https://www.amundi-ee.com', where: 'Épargne salariale, export des opérations (PDF).' },
 ];
 
 @Component({
