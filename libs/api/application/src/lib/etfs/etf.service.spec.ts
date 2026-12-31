@@ -5,6 +5,7 @@ import { CreateEtfDto } from '@patrimo/contracts';
 import { ETF_REPOSITORY, TRANSACTION_REPOSITORY } from '@patrimo/infrastructure';
 import { EtfService } from './etf.service';
 import { PriceService } from '../market/price.service';
+import { InstrumentLookupService } from './instrument-lookup.service';
 
 function etf(overrides: Partial<Etf>): Etf {
   return {
@@ -45,9 +46,12 @@ describe('EtfService', () => {
     deleteByIsin: jest.Mock;
   };
   let transactionRepository: { findByUserId: jest.Mock };
-  let priceService: { getQuote: jest.Mock; getHistorical: jest.Mock; searchSymbols: jest.Mock; getValuations: jest.Mock; saveValuation: jest.Mock };
+  let priceService: { getQuote: jest.Mock; getHistorical: jest.Mock; getValuations: jest.Mock; saveValuation: jest.Mock };
+
+  let instruments: { lookup: jest.Mock };
 
   beforeEach(async () => {
+    instruments = { lookup: jest.fn().mockResolvedValue([]) };
     etfRepository = {
       findAll: jest.fn().mockResolvedValue([]),
       findByIsin: jest.fn().mockResolvedValue(null),
@@ -58,7 +62,6 @@ describe('EtfService', () => {
     priceService = {
       getQuote: jest.fn().mockResolvedValue({ price: 540.2 }),
       getHistorical: jest.fn().mockResolvedValue([]),
-      searchSymbols: jest.fn().mockResolvedValue([]),
       getValuations: jest.fn().mockResolvedValue([]),
       saveValuation: jest.fn(),
     };
@@ -69,6 +72,7 @@ describe('EtfService', () => {
         { provide: ETF_REPOSITORY, useValue: etfRepository },
         { provide: TRANSACTION_REPOSITORY, useValue: transactionRepository },
         { provide: PriceService, useValue: priceService },
+        { provide: InstrumentLookupService, useValue: instruments },
       ],
     }).compile();
 
@@ -119,15 +123,15 @@ describe('EtfService', () => {
   describe('lookup', () => {
     it('rejects queries shorter than 2 characters', async () => {
       await expect(service.lookup(' a ')).rejects.toBeInstanceOf(BadRequestException);
-      expect(priceService.searchSymbols).not.toHaveBeenCalled();
+      expect(instruments.lookup).not.toHaveBeenCalled();
     });
 
-    it('delegates the trimmed query to the price search', async () => {
+    it('delegates the trimmed query to the instrument lookup', async () => {
       const results = [{ symbol: 'SXR8.DE', name: 'iShares Core S&P 500', exchange: 'XETRA', type: 'ETF', currency: 'EUR', price: 540 }];
-      priceService.searchSymbols.mockResolvedValue(results);
+      instruments.lookup.mockResolvedValue(results);
 
       await expect(service.lookup('  SXR8 ')).resolves.toEqual(results);
-      expect(priceService.searchSymbols).toHaveBeenCalledWith('SXR8');
+      expect(instruments.lookup).toHaveBeenCalledWith('SXR8');
     });
   });
 

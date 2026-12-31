@@ -64,12 +64,17 @@ export function withdrawalAccount(
   household: Household,
   now = new Date(),
 ): WithdrawalAccount | null {
-  const contributed = account.declaredContributions ?? contributionsOf(account, operations)?.amount ?? null;
+  const declared = account.declaredContributions;
+  const contributed = declared ?? contributionsOf(account, operations)?.amount ?? null;
+  const payments = declared == null ? paymentsOf(operations) : null;
   if (contributed === null || !(account.value > 0)) return null;
   return {
     glyph: account.glyph,
     value: account.value,
     contributed,
+    origin: payments && payments.source !== 'declared'
+      ? { source: payments.source, paidIn: payments.paidIn, withdrawn: payments.withdrawn, value: account.value }
+      : { source: 'declared' },
     matured: envelopeTax(account, now)?.milestone?.reached ?? false,
     year: now.getUTCFullYear(),
     // En fonds euros, les prélèvements sociaux sont retenus chaque année.

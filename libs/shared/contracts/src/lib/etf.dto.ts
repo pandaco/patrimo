@@ -41,6 +41,8 @@ export interface EtfLookupResultDto {
   price:    number | null;
   /** Annual fee in percent when Yahoo discloses it — pre-fills the form, always worth checking against the KID. */
   ter:      number | null;
+  /** Known by its ISIN only, with no quote: `symbol` is empty and the value is typed by hand. */
+  unquoted?: boolean;
 }
 
 /**

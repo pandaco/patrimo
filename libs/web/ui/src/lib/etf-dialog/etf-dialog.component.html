@@ -38,6 +38,7 @@
         <button type="button" class="btn" (click)="restart()">Changer</button>
       </div>
     }
+    @if (recognised()) { <p class="hint" role="status">Fonds reconnu, mais son cours est introuvable : indiquer la valeur d’une part.</p> }
     <div class="form">
       @if (step() !== 'found') {
         <label class="wide">Nom

@@ -99,6 +99,16 @@ describe('EtfDialogComponent', () => {
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ ticker: 'FR0013301546', name: 'Private Equity', manualPrice: 104.5 }));
   });
 
+  it('takes the name of a fund known by its code but without a price', async () => {
+    await open();
+    lookup.mockResolvedValue([{ symbol: '', name: 'FCPE Actions', exchange: '', currency: null, price: null, ter: null, unquoted: true }]);
+    await type('fund-query', 'FR0013301546');
+    await click('fund-search');
+    await type('fund-manual-price', '12.5');
+    await click('fund-save');
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ isin: 'FR0013301546', ticker: 'FR0013301546', name: 'FCPE Actions', manualPrice: 12.5 }));
+  });
+
   it('keeps what is not on screen when editing', async () => {
     await open({ etf: saved });
     await type('fund-fees', '0.15');

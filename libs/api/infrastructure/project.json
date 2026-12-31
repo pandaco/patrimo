@@ -5,6 +5,13 @@
   "projectType": "library",
   "tags": ["type:lib", "scope:api", "layer:infrastructure"],
   "targets": {
+    "test": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/libs/api/infrastructure"],
+      "options": {
+        "jestConfig": "libs/api/infrastructure/jest.config.cts"
+      }
+    },
     "integration": {
       "executor": "@nx/jest:jest",
       "outputs": ["{workspaceRoot}/coverage/libs/api/infrastructure"],

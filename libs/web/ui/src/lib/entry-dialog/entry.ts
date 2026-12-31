@@ -140,10 +140,40 @@ export interface MissingCash {
   tracked: boolean;
 }
 
-/** Ce qu'il faut verser pour payer cet achat ; `null` quand les espèces suffisent. */
-export function missingCash(account: Pick<Envelope, 'id' | 'glyph'>, operations: readonly Transaction[], cost: number): MissingCash | null {
-  if (!CASH_ACCOUNTS.includes(account.glyph)) return null;
-  const cash = cashBalance(operations, account.id);
-  const amount = cents(cost - Math.max(0, cash));
-  return cost > 0 && amount >= CENT ? { amount, tracked: cash > -CENT } : null;
+/** Ce qu'un achat, ou un versement pas encore noté, ajoute au calcul des espèces. */
+export interface DatedAmount {
+  date: string;
+  amount: number;
+}
+
+/**
+ * Ce qu'il faut verser pour payer des achats à leur date ; `null` quand les espèces suffisent.
+ * Les espèces d'un jour passé sont le plus bas solde atteint depuis ce jour : un versement
+ * plus récent ne paie pas un achat plus ancien, et l'argent déjà dépensé depuis ne sert pas deux fois.
+ */
+export function missingCash(
+  account: Pick<Envelope, 'id' | 'glyph'>,
+  operations: readonly Transaction[],
+  purchases: readonly DatedAmount[],
+  /** Versements et revenus notés en même temps que les achats. */
+  incoming: readonly DatedAmount[] = [],
+): MissingCash | null {
+  if (!CASH_ACCOUNTS.includes(account.glyph) || purchases.length === 0) return null;
+  const own = operations.filter(operation => operation.envelope === account.id);
+  const balanceOn = (day: string) => cashBalance(own.filter(operation => operation.date <= day), account.id);
+  const total = (amounts: readonly DatedAmount[], day: string) =>
+    amounts.reduce((sum, item) => (item.date <= day ? sum + item.amount : sum), 0);
+
+  const first = purchases.map(purchase => purchase.date).sort()[0];
+  const later = [...own, ...purchases].map(item => item.date).filter(date => date > first);
+  const days = [...new Set([first, ...later])].sort();
+  let lowest = Infinity;
+  let amount = 0;
+  // Du plus récent au plus ancien, pour connaître le plus bas solde à partir de chaque jour.
+  for (const day of days.reverse()) {
+    lowest = Math.min(lowest, balanceOn(day));
+    const short = total(purchases, day) - Math.max(0, lowest) - total(incoming, day);
+    amount = Math.max(amount, cents(short));
+  }
+  return amount >= CENT ? { amount, tracked: cashBalance(own, account.id) > -CENT } : null;
 }
