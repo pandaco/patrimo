@@ -233,6 +233,7 @@ export class HomeComponent {
     switch (action) {
       case 'confirm': this.dialog.open(RegularConfirmDialogComponent, DIALOG); break;
       case 'choose': this.dialog.open(RegularChoiceDialogComponent, DIALOG); break;
+      case 'statements': void this.router.navigate(['/transactions'], { queryParams: { update: 1 } }); break;
       case 'invest': void this.router.navigate(['/invest']); break;
       case 'withdrawal': void this.router.navigate(['/withdrawal'], { queryParams: { account: accountId } }); break;
       case 'done': this.postponed.postpone(id, DONE_DAYS); break;

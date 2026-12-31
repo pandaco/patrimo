@@ -1,15 +1,16 @@
 <div class="page" [attr.data-loaded]="!loading()">
   <header>
     <h1 class="page-title">Opérations <span class="count" data-testid="transaction-count">{{ hasActiveFilters() ? filteredCount() + ' / ' + totalCount() : totalCount() }}</span></h1>
-    <details class="file" #menu>
-      <summary class="btn">Fichier CSV</summary>
-      <div class="menu">
-        <input type="file" #fileInput hidden (change)="importFile($event)" accept=".csv" [disabled]="importing()" />
-        <button type="button" (click)="fileInput.click(); menu.open = false" [disabled]="importing()" [attr.aria-busy]="importing()">{{ importing() ? 'Import en cours…' : 'Importer' }}</button>
-        <button type="button" (click)="exportCsv(); menu.open = false">Exporter</button>
-        <button type="button" (click)="downloadTemplate(); menu.open = false">Télécharger un modèle</button>
-      </div>
-    </details>
+    <div class="header-actions">
+      <button type="button" class="btn primary" (click)="openStatements()">Mettre à jour les comptes</button>
+      <details class="file" #menu>
+        <summary class="btn">Fichier CSV</summary>
+        <div class="menu">
+          <button type="button" (click)="exportCsv(); menu.open = false">Exporter</button>
+          <button type="button" (click)="downloadTemplate(); menu.open = false">Télécharger un modèle</button>
+        </div>
+      </details>
+    </div>
   </header>
 
   <div class="filters">
@@ -27,16 +28,6 @@
     </select>
     @if (hasActiveFilters()) { <button type="button" class="btn ghost" (click)="resetFilters()">Tout afficher</button> }
   </div>
-
-  @if (importReport(); as report) {
-    <div class="card" role="status">
-      <p>{{ report.count }} ajoutée(s), {{ report.duplicates }} déjà présente(s), {{ report.errors.length }} refusée(s).
-        <button type="button" class="btn sm ghost" (click)="importReport.set(null)">Fermer</button></p>
-      @if (report.errors.length > 0) {
-        <ul>@for (error of report.errors.slice(0, 20); track error.line) { <li>Ligne {{ error.line }} : {{ error.reason }}</li> }</ul>
-      }
-    </div>
-  }
 
   @for (account of unfunded(); track account.id) {
     <p class="notice" role="note" data-testid="unfunded">{{ account.label }} : il manque {{ formatEuro(account.missing) }} de versements pour couvrir les achats.</p>

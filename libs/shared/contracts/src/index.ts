@@ -16,3 +16,4 @@ export * from './lib/income.dto';
 export * from './lib/liability.dto';
 export * from './lib/goal.dto';
 export * from './lib/wealth-overview.dto';
+export * from './lib/statement.dto';

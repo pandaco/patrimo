@@ -12,6 +12,7 @@ import { PerformanceModule } from './performance/performance.module';
 import { PortfolioModule } from './portfolio/portfolio.module';
 import { PreferencesModule } from './preferences/preferences.module';
 import { StrategyModule } from './strategy/strategy.module';
+import { StatementModule } from './statements/statement.module';
 import { TransactionModule } from './transactions/transaction.module';
 
 @Module({
@@ -20,6 +21,7 @@ import { TransactionModule } from './transactions/transaction.module';
     EnvelopeModule,
     EtfModule,
     TransactionModule,
+    StatementModule,
     MarketModule,
     PortfolioModule,
     PerformanceModule,
@@ -36,6 +38,7 @@ import { TransactionModule } from './transactions/transaction.module';
     EnvelopeModule,
     EtfModule,
     TransactionModule,
+    StatementModule,
     MarketModule,
     PortfolioModule,
     PerformanceModule,

@@ -1,0 +1,18 @@
+.statements { display: grid; gap: 12px; padding: 22px 24px; max-height: 85vh; overflow: auto; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+h2 { margin: 0; font-size: 19px; }
+h3 { margin: 0 0 2px; font-size: 15px; }
+p { margin: 0; }
+small { display: block; font-size: 13px; color: var(--ink-3); }
+.drop { display: grid; gap: 8px; padding: 14px; border: 1px dashed var(--rule); border-radius: var(--r); input { min-height: 44px; } }
+.warning { padding: 10px 14px; border-radius: var(--r); background: var(--warn-soft); color: #5F4300; font-size: 14px; }
+.choice {
+  display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px;
+  select, input { min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface); color: var(--ink); font: inherit; }
+}
+ul { margin: 0; padding: 0; list-style: none; }
+li { border-top: 1px solid var(--rule-soft); }
+li label { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; min-height: 44px; padding: 8px 0; overflow-wrap: anywhere; }
+.doubt { color: #5F4300; font-weight: 600; }
+.amount { font-weight: 600; white-space: nowrap; }
+footer { position: sticky; bottom: -22px; display: flex; justify-content: flex-end; padding: 10px 0; background: var(--surface); .btn { min-height: 44px; } }
