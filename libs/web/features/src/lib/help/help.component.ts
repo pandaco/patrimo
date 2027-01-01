@@ -22,6 +22,7 @@ const HOW = [
   { question: 'Noter un versement', answer: 'Bouton « Ajouter », puis « Versement ou retrait ». L’argent peut venir de la banque ou d’un autre compte.' },
   { question: 'Préparer un achat qui revient chaque mois', answer: 'Au bout de trois mois, « À faire » propose de le préparer. Ensuite, il ne reste qu’à confirmer.' },
   { question: 'Ajouter les intérêts d’une assurance vie', answer: 'Bouton « Ajouter », puis « Mettre à jour une valeur ». La hausse est comptée dans la plus-value.' },
+  { question: 'Suivre un Livret A, un LDDS ou un LEP', answer: 'Ajouter un compte « Livret » avec son solde. Les intérêts de l’année se notent en janvier, depuis « À faire ».' },
   { question: 'Connaître le montant reçu après un retrait', answer: 'Page Retirer : le montant après impôt, et le calcul ligne par ligne.' },
   { question: 'Corriger une erreur', answer: 'Page Opérations : chaque ligne se modifie ou se supprime.' },
 ] as const;

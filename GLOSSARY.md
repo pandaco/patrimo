@@ -88,5 +88,5 @@ _Avoid_: net, valeur nette
 ## What the user is asked
 
 **À faire**:
-The few things that need a gesture now: a missing information, opérations régulières to confirm, what is left to invest this month, a tax deadline, a plafond nearly reached, an outdated valorisation. Nothing in it is only news, and each one can be put off with « Plus tard ».
+The few things that need a gesture now: a missing information, opérations régulières to confirm, what is left to invest this month, a tax deadline, a plafond nearly reached, an outdated valorisation, the yearly interest of a livret or fonds euros to record, a livret balance to check. Nothing in it is only news, and each one can be put off with « Plus tard ».
 _Avoid_: alerte, notification, rappel
